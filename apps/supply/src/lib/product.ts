@@ -13,6 +13,7 @@ export const Tag = z.enum([
   "carry",
   "bedroom",
   "bathroom",
+  "kitchen",
   "supplements"
 ])
 export type Tag = z.infer<typeof Tag>
