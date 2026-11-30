@@ -2,7 +2,7 @@
 name: "3M Disposable Earplugs"
 variant: "Light Blue, 80 Pairs"
 status: owned
-tag: bedroom
+tag: bathroom
 link: "https://www.amazon.com/dp/B087D5LMB6"
 ---
 
