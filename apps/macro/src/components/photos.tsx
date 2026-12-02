@@ -28,7 +28,7 @@ export function DayPhotos({ photos, viewer }: { photos: Photo[]; viewer: PhotoVi
             payload={{ photos, index }}
             title={caption(photo)}
             aria-label={`Photo ${index + 1} of ${photos.length}, ${describe(photo).toLowerCase()}`}
-            className="block size-10 overflow-hidden rounded-md border border-line bg-track transition-opacity hover:opacity-80"
+            className="block size-10 overflow-hidden rounded-md bg-track transition-opacity hover:opacity-80"
           >
             <img
               src={photo.src}
@@ -156,10 +156,10 @@ function Viewer({ photos, index: start, close }: Shown & { close: () => void }) 
                 aria-label={`Photo ${i + 1} of ${photos.length}, ${describe(each).toLowerCase()}`}
                 aria-current={i === index ? "true" : undefined}
                 onClick={() => setIndex(i)}
-                className={`block size-12 overflow-hidden rounded-md border transition-opacity ${
+                className={`block size-12 overflow-hidden rounded-md transition-opacity ${
                   i === index
-                    ? "border-transparent opacity-100 ring-2 ring-white ring-offset-2 ring-offset-black"
-                    : "border-line opacity-45 hover:opacity-80"
+                    ? "opacity-100 ring-2 ring-white ring-offset-2 ring-offset-black"
+                    : "opacity-45 hover:opacity-80"
                 }`}
               >
                 <img
