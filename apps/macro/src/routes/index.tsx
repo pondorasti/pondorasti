@@ -64,7 +64,7 @@ function Dashboard() {
         </div>
         <DayTargets totals={latest.totals} />
         <div className="mt-3">
-          <MealList meals={latest.meals} totals={latest.totals} />
+          <MealList date={latest.date} meals={latest.meals} totals={latest.totals} photos="link" />
         </div>
       </section>
 

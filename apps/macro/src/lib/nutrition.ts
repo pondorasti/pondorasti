@@ -30,6 +30,18 @@ export interface Entry {
   fiber: number | null
 }
 
+/** A photo sent while logging a meal: the dish, a label, a receipt or the table. */
+export interface Photo {
+  date: string
+  /** The time of the meal it belongs to, as logged in `meals.csv`. */
+  time: string
+  meal: Meal
+  /** Content-addressed, `/images/<hash>.webp`. */
+  src: string
+  width: number
+  height: number
+}
+
 export interface WeighIn {
   date: string
   time: string
@@ -73,6 +85,8 @@ export interface MealGroup {
   meal: Meal
   entries: Entry[]
   totals: Totals
+  /** Photos of the meal, in `photos.csv` order. */
+  photos: Photo[]
 }
 
 export interface WeightPoint {
@@ -196,16 +210,24 @@ export function energyBalance(
 
 /**
  * A day's entries in time order, grouped into runs of the same meal, so an afternoon snack
- * and an evening snack stay apart.
+ * and an evening snack stay apart. Each run takes the photos logged at one of its times.
  */
-export function groupMeals(entries: Entry[]): MealGroup[] {
+export function groupMeals(entries: Entry[], photos: Photo[] = []): MealGroup[] {
   const runs: { meal: Meal; entries: Entry[] }[] = []
   for (const entry of [...entries].sort(byTime)) {
     const last = runs.at(-1)
     if (last?.meal === entry.meal) last.entries.push(entry)
     else runs.push({ meal: entry.meal, entries: [entry] })
   }
-  return runs.map((run) => ({ ...run, totals: sumEntries(run.entries) }))
+  return runs.map((run) => ({
+    ...run,
+    totals: sumEntries(run.entries),
+    photos: photos.filter(
+      (photo) =>
+        photo.meal === run.meal &&
+        run.entries.some((entry) => entry.date === photo.date && entry.time === photo.time)
+    )
+  }))
 }
 
 /** The first reading before `MORNING_BEFORE` on each day, oldest first. */
