@@ -16,7 +16,7 @@ const Macros = ({ of }: { of: Pick<Entry, "protein" | "carbs" | "fat" | "fiber">
   </>
 )
 
-/** A meal's anchor on the day page, e.g. `lunch-1322`. */
+/** The day page's anchor for a meal, e.g. `lunch-1322`. */
 const anchor = ({ meal, entries }: MealGroup) => `${meal}-${entries[0].time.replace(":", "")}`
 
 /**
@@ -42,7 +42,7 @@ export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals
           <tr>
             <th className="w-21 pb-3 font-normal">Time</th>
             <th className="pb-3 font-normal sm:min-w-64">Food</th>
-            <th className="w-20 pb-3 pl-4 text-right font-normal sm:w-28">Calories</th>
+            <th className="w-24 pb-3 pl-4 text-right font-normal sm:w-28">Calories</th>
             <th className={`${column} w-20 pb-3 font-normal`}>Protein</th>
             <th className={`${column} w-20 pb-3 font-normal`}>Carbs</th>
             <th className={`${column} w-20 pb-3 font-normal`}>Fat</th>
@@ -72,7 +72,7 @@ export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals
                       </span>
                     </td>
                     <td className="py-2 pl-4 align-top">
-                      <span className="block text-right">{kcal(entry.kcal)}</span>
+                      <span className="block text-right">{kcal(entry.kcal)} kcal</span>
                       <span className="mt-1.5 block h-1 rounded-full bg-track">
                         <span
                           className="block h-full rounded-full bg-muted"
@@ -105,7 +105,7 @@ export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals
             <td className="hidden pt-4 pr-3 align-top sm:table-cell">
               {photos.length > 0 && <DayPhotos photos={photos} viewer={viewer} />}
             </td>
-            <td className="pt-4 pl-4 text-right align-top">{kcal(totals.kcal)}</td>
+            <td className="pt-4 pl-4 text-right align-top">{kcal(totals.kcal)} kcal</td>
             <td className={`${column} pt-4`}>{grams(totals.protein)} g</td>
             <td className={`${column} pt-4`}>{grams(totals.carbs)} g</td>
             <td className={`${column} pt-4`}>{grams(totals.fat)} g</td>
