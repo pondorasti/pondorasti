@@ -36,4 +36,4 @@ export const WEIGHT_DAYS = 90
 export const RECENT_DAYS = 14
 
 /** Weeks shown in the dashboard's weekly averages. */
-export const RECENT_WEEKS = 6
+export const RECENT_WEEKS = 12
