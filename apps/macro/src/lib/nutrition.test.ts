@@ -9,6 +9,7 @@ import {
   groupMeals,
   IsoDate,
   morningWeights,
+  type Photo,
   reachDate,
   rollingAverage,
   weekStart,
@@ -104,6 +105,38 @@ describe("groupMeals", () => {
       ["dinner", 400, 1],
       ["dessert", 310, 1],
       ["snack", 100, 1]
+    ])
+  })
+
+  it("gives each run the photos logged at one of its times and meal", () => {
+    const photo = (time: string, meal: Photo["meal"], src: string): Photo => ({
+      date: "2026-10-01",
+      time,
+      meal,
+      src,
+      width: 1200,
+      height: 1600
+    })
+    const groups = groupMeals(
+      [
+        entry("2026-10-01", "15:00", { meal: "snack" }),
+        entry("2026-10-01", "15:05", { meal: "snack" }),
+        entry("2026-10-01", "19:00", { meal: "dinner" }),
+        entry("2026-10-01", "21:30", { meal: "snack" })
+      ],
+      [
+        photo("15:05", "snack", "/a"),
+        photo("19:00", "dinner", "/b"),
+        photo("21:30", "snack", "/c"),
+        photo("15:00", "snack", "/d"),
+        // Same time as the dinner, but another meal: it belongs to no run.
+        photo("19:00", "dessert", "/e")
+      ]
+    )
+    expect(groups.map((group) => group.photos.map((photo) => photo.src))).toEqual([
+      ["/a", "/d"],
+      ["/b"],
+      ["/c"]
     ])
   })
 })

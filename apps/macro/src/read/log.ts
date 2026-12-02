@@ -1,4 +1,4 @@
-import { energy, meals, weighIns } from "virtual:macro-content"
+import { energy, meals, photos, weighIns } from "virtual:macro-content"
 import {
   ESTIMATE_DAYS,
   GOALS,
@@ -73,7 +73,10 @@ export function getDay(date: string): Day | null {
   const entries = meals.filter((entry) => entry.date === date)
   return {
     date,
-    meals: groupMeals(entries),
+    meals: groupMeals(
+      entries,
+      photos.filter((photo) => photo.date === date)
+    ),
     totals: sumEntries(entries),
     prev: dates[index - 1] ?? null,
     next: dates[index + 1] ?? null

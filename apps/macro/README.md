@@ -1,20 +1,22 @@
 # Macro
 
 Alexandru's nutrition dashboard: daily calories, protein and fiber against targets, the
-meals behind them, the morning-weight trend, and the energy balance of eating against
-burning. The logs live in this repository as three CSV files, and they're public, as is
-this repository's history.
+meals behind them and their photos, the morning-weight trend, and the energy balance of
+eating against burning. The logs live in this repository as four CSV files and a folder of
+photos, and they're public, as is this repository's history.
 
 ## Stack
 
 TanStack Start, Router and Query; React; Tailwind CSS with system light/dark mode; a
 Cloudflare Worker. No database: `content/` is validated at build time and bundled into
-the Worker. Pages are server-rendered on each request; changes to the logs reach the
-site by deploying.
+the Worker, and the photos are shipped as static assets. Pages are server-rendered on each
+request; changes to the logs reach the site by deploying. Photos are served at
+content-addressed `/images/<hash>.webp` URLs and cached by browsers for a year
+(`public/_headers`), as in `apps/supply`.
 
 ## Data
 
-All three files are UTF-8 CSV with the exact header shown, one row per line, appended in any
+All four files are UTF-8 CSV with the exact header shown, one row per line, appended in any
 order (rows are sorted by date and time when loaded). `date` is `YYYY-MM-DD` and `time`
 is 24-hour `HH:MM`, both America/Los_Angeles wall-clock time. Numbers are plain
 non-negative decimals with a `.` and no units or thousands separators. Quote a field
@@ -70,6 +72,39 @@ date,resting_kcal,active_kcal
 A date appears at most once. A day still in progress isn't logged, so today shows no
 balance until tomorrow.
 
+### `content/photos.csv` and `content/photos/`
+
+One row per photo sent while logging a meal: the dish, a nutrition label, a receipt or
+order screen, the table.
+
+```csv
+date,time,meal,file
+2026-10-27,13:22,lunch,photo-2026-10-27-at-13-22-03.webp
+2026-10-31,15:27,lunch,photo-2026-10-31-at-15-27-52.webp
+2026-10-31,15:27,lunch,photo-2026-10-31-at-15-27-52-2.webp
+```
+
+- `date`, `time` and `meal` name the meal the photo belongs to: they must match a row of
+  `meals.csv` exactly, so `time` is the meal's logged time, not when the photo was taken.
+  A photo shows on the day's page under the last item logged at that time, in file order,
+  and opens full size when clicked. On the dashboard, a meal with photos shows a camera
+  and a count that link to them.
+- `file` is the photo's name in `content/photos/`: a `.webp` named with letters, digits,
+  `-` and `_`. Every file in the folder must be listed once, and nothing else may be in it.
+
+To add a photo:
+
+1. Drop it into `content/photos/` as it came off the phone: JPEG, PNG, HEIC or any common
+   format, any name.
+2. Run `bun run images` from this directory. It saves every photo that isn't already clean
+   as WebP at most 1600px on its long side (quality 75, about 125 KB for a phone photo),
+   rotated upright, with its metadata (EXIF and XMP, including the location a phone records)
+   stripped. It names the file in lowercase letters, digits and hyphens and prints the new
+   name. It uses Bun's built-in `Bun.Image`, like `apps/supply`'s `bun run images`: JPEG, PNG
+   and WebP work anywhere, while HEIC, AVIF, TIFF and GIF rely on the OS codecs of macOS or
+   Windows. Photos that are already clean are left alone, so it's safe to rerun.
+3. Add its row to `photos.csv`, then run `bun run test` to validate.
+
 ### Validation
 
 `src/content/` parses every file whenever the site builds, the dev server loads them, or
@@ -77,7 +112,10 @@ the tests run, and exposes the rows as `virtual:macro-content` (server only). A 
 header, a malformed or impossible date, an unknown meal, a missing or non-numeric
 amount, a wrong number of fields, or a date logged twice in `energy.csv` fails with every
 problem listed as
-`content/<file>:<line>: <column>: <problem>`, so a broken log never deploys.
+`content/<file>:<line>: <column>: <problem>`, so a broken log never deploys. So does a
+photo row with no matching meal, a missing or repeated file, or a file that's over 1600px,
+carries metadata or isn't WebP, and a file in `content/photos/` that `photos.csv` doesn't
+list.
 
 ## Targets and settings
 
@@ -106,10 +144,11 @@ days), and how many days and weeks the dashboard shows.
 
 ## Layout
 
-- `content/`: the three CSV logs.
+- `content/`: the four CSV logs and `photos/`.
+- `scripts/images.ts`: `bun run images`, which prepares photos.
 - `src/config.ts`: targets and dashboard settings.
-- `src/content/`: the CSV parser, row validation, and the Vite plugin behind
-  `virtual:macro-content`.
+- `src/content/`: the CSV parser, row validation, the WebP header reader that checks
+  photos, and the Vite plugin behind `virtual:macro-content` and `/images/`.
 - `src/lib/`: daily totals, meal grouping, morning weights, energy balance, rolling and
   weekly averages, and formatting, shared by server and browser.
 - `src/read/`: the server functions and query options.
@@ -148,7 +187,7 @@ remain disabled. Regenerate Worker types with `bun run cf-typegen` after changin
 ## Checks
 
 `bun run test` in this directory runs the unit tests, colocated as `*.test.ts`: CSV
-parsing, row validation, daily totals, meal grouping, morning weights, energy balance,
-rolling and weekly averages, and a load of every file in `content/`. `bun run check` at the
+parsing, row validation, photo checks, daily totals, meal grouping, morning weights,
+energy balance, rolling and weekly averages, and a load of every file in `content/`. `bun run check` at the
 repository root runs formatting, lint and type checks, then every workspace's tests and
 builds.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test"
-import { parseEnergy, parseMeals, parseWeighIns } from "./parse"
+import { parseEnergy, parseMeals, parsePhotos, parseWeighIns } from "./parse"
 
 const MEALS = "date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g\n"
 
@@ -91,5 +91,25 @@ describe("energy.csv", () => {
         "content/energy.csv"
       )
     ).toThrow("content/energy.csv: date: 2026-10-13 is logged more than once")
+  })
+})
+
+describe("photos.csv", () => {
+  it("parses rows with the line each starts on and rejects unknown meals", () => {
+    const header = "date,time,meal,file\n"
+    expect(
+      parsePhotos(`${header}2026-10-27,13:22,lunch,photo-2026-10-27-at-13-22-03.webp\n`)
+    ).toEqual([
+      {
+        line: 2,
+        date: "2026-10-27",
+        time: "13:22",
+        meal: "lunch",
+        file: "photo-2026-10-27-at-13-22-03.webp"
+      }
+    ])
+    expect(() => parsePhotos(`${header}2026-10-27,1:22,brunch,\n`)).toThrow(
+      /photos\.csv:2: time[\s\S]*photos\.csv:2: meal[\s\S]*photos\.csv:2: file: file is required/
+    )
   })
 })

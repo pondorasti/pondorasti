@@ -9,7 +9,8 @@
     "deploy": "bun run build && wrangler deploy",
     "typecheck": "wrangler types --check && vp check --no-fmt --no-lint",
     "test": "vp test run",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "images": "bun scripts/images.ts"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
