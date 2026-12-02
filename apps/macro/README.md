@@ -86,9 +86,9 @@ date,time,meal,file
 
 - `date`, `time` and `meal` name the meal the photo belongs to: they must match a row of
   `meals.csv` exactly, so `time` is the meal's logged time, not when the photo was taken.
-  A photo shows as a small thumbnail beside the first item logged at that time, on the
-  day's page and the dashboard; several at one time stack with a count, in file order.
-  Clicking opens them full size, with arrows to step through a stack.
+  A day's photos show as a row of small thumbnails in the meal table's total row, in time
+  order (file order within a meal), on the day's page and the dashboard. Clicking one opens
+  it full size, with arrows and a strip of the day's photos to step through them.
 - `file` is the photo's name in `content/photos/`: a `.webp` named with letters, digits,
   `-` and `_`. Every file in the folder must be listed once, and nothing else may be in it.
 

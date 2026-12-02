@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { Entry, MealGroup, Totals } from "../lib/nutrition"
 import { grams, kcal, label } from "../lib/format"
-import { createPhotoViewer, PhotoThumb, PhotoViewer } from "./photos"
+import { createPhotoViewer, DayPhotos, PhotoViewer } from "./photos"
 
 /** "Orange juice (8 oz)" -> name "Orange juice", details "8 oz". */
 function describeItem(item: string) {
@@ -25,15 +25,13 @@ const anchor = ({ meal, entries }: MealGroup) => `${meal}-${entries[0].time.repl
  * under its calories is its share of the day. On small screens the macro columns fold into
  * a line under the food.
  *
- * Photos sit in a narrow column between the time and the food (under the meal on small
- * screens), on the first item logged at their time; several taken at once stack behind the
- * first with a count. Rows without one leave the cell empty so the food stays aligned, and
- * a day with no photos drops the column. A thumbnail opens its photos full size over the
- * page, stepping through the rest.
+ * The day's photos sit in the total row, beside "Total" (on a line of their own under it on
+ * small screens), in time order; each opens full size over the page, and the viewer steps
+ * through all of them.
  */
 export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals }) {
   const [viewer] = useState(createPhotoViewer)
-  const withPhotos = meals.some((group) => group.photos.length > 0)
+  const photos = meals.flatMap((group) => group.photos)
   const share = (value: number) =>
     `${Math.min(100, totals.kcal ? (value / totals.kcal) * 100 : 0)}%`
   const column = "hidden text-right align-top sm:table-cell"
@@ -43,11 +41,6 @@ export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals
         <thead className="text-left text-xs text-muted">
           <tr>
             <th className="w-21 pb-3 font-normal">Time</th>
-            {withPhotos && (
-              <th className="hidden w-13 pb-3 font-normal sm:table-cell">
-                <span className="sr-only">Photo</span>
-              </th>
-            )}
             <th className="pb-3 font-normal sm:min-w-64">Food</th>
             <th className="w-20 pb-3 pl-4 text-right font-normal sm:w-28">Calories</th>
             <th className={`${column} w-20 pb-3 font-normal`}>Protein</th>
@@ -62,28 +55,16 @@ export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals
             <tbody key={index} id={anchor(group)} className="scroll-mt-6 border-t border-muted">
               {entries.map((entry, i) => {
                 const { name, details } = describeItem(entry.item)
-                const first = i === 0 || entry.time !== entries[i - 1].time
-                const shown = first ? group.photos.filter((photo) => photo.time === entry.time) : []
                 return (
                   <tr key={i} className={i ? "border-t border-line" : ""}>
                     <td className="py-2 pr-3 align-top">
-                      {first && entry.time}
+                      {(i === 0 || entry.time !== entries[i - 1].time) && entry.time}
                       {i === 0 && (
                         <span className="block text-[11px] tracking-wide text-muted uppercase">
                           {label(meal)}
                         </span>
                       )}
-                      {shown.length > 0 && (
-                        <span className="mt-1.5 mb-1 block sm:hidden">
-                          <PhotoThumb photos={shown} viewer={viewer} />
-                        </span>
-                      )}
                     </td>
-                    {withPhotos && (
-                      <td className="hidden py-2 pr-3 align-top sm:table-cell">
-                        {shown.length > 0 && <PhotoThumb photos={shown} viewer={viewer} />}
-                      </td>
-                    )}
                     <td className="py-2 pr-3 align-top" title={details}>
                       {name}
                       <span className="block text-xs text-muted sm:hidden">
@@ -113,20 +94,30 @@ export function MealList({ meals, totals }: { meals: MealGroup[]; totals: Totals
         })}
         <tfoot>
           <tr className="border-t border-muted font-medium">
-            <td colSpan={2} className="pt-4">
+            {/* Small screens: "Total" spans the food column too, over the macros line. */}
+            <td colSpan={2} className="pt-4 sm:hidden">
               Total
-              <span className="block text-xs font-normal text-muted sm:hidden">
+              <span className="block text-xs font-normal text-muted">
                 <Macros of={totals} />
               </span>
             </td>
-            {/* The photo column is hidden on small screens, so the span can't include it. */}
-            {withPhotos && <td className="hidden sm:table-cell" />}
+            <td className="hidden pt-4 align-top sm:table-cell">Total</td>
+            <td className="hidden pt-4 pr-3 align-top sm:table-cell">
+              {photos.length > 0 && <DayPhotos photos={photos} viewer={viewer} />}
+            </td>
             <td className="pt-4 pl-4 text-right align-top">{kcal(totals.kcal)}</td>
             <td className={`${column} pt-4`}>{grams(totals.protein)} g</td>
             <td className={`${column} pt-4`}>{grams(totals.carbs)} g</td>
             <td className={`${column} pt-4`}>{grams(totals.fat)} g</td>
             <td className={`${column} pt-4`}>{grams(totals.fiber)} g</td>
           </tr>
+          {photos.length > 0 && (
+            <tr className="sm:hidden">
+              <td colSpan={3} className="pt-3">
+                <DayPhotos photos={photos} viewer={viewer} />
+              </td>
+            </tr>
+          )}
         </tfoot>
       </table>
       <PhotoViewer viewer={viewer} />
