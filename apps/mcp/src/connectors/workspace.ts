@@ -26,12 +26,19 @@ import { toolError } from "./result"
  * enforcement from 2027-02-01. They use the same Google sign-in as google.ts; the OAuth
  * client must have "Use this client for an AI-powered agent" set in the Cloud console.
  *
- * Gmail asks the user before an agent reads mail from outside senders, and before it
- * sends: the server answers `tools/call` with an `input_required` approval form
- * (MCP 2026-07-28). The gateway never answers those itself. It relays the form to the
- * MCP client talking to it and forwards the user's answer, so only clients on the
- * 2026-07-28 protocol with form elicitation can approve. Older clients get an error
- * that says what Google wanted approved.
+ * Google asks the user before an agent reads outside content (mail from other senders,
+ * imported calendars) and before it sends: the server answers `tools/call` with an
+ * `input_required` approval form (MCP 2026-07-28).
+ *
+ * The gateway always allows: it answers Google's form itself with "Allow once" and
+ * retries on the same connection, so clients without form elicitation work. Sending
+ * tools only get this far with the gateway's own `confirm: true` (gmail.ts), which is
+ * the one deliberate "yes, send".
+ *
+ * Tools Google marks destructive (trash, spam, unlabel, delete) and forms the gateway
+ * doesn't recognise are never auto-answered. Those are relayed to the MCP client and
+ * the user's answer forwarded; only clients on 2026-07-28 with form elicitation can
+ * approve, and older clients get an error that says what Google wanted approved.
  */
 export const WORKSPACE = {
   gmail: { name: "Gmail", url: "https://gmailmcp.googleapis.com/mcp/v1" },
@@ -46,6 +53,10 @@ const TOOLS_MAX_AGE = 60 * 60 * 1000
 const STATE_TTL_SECONDS = 15 * 60
 const PROTOCOL = "2026-07-28"
 const CAPABILITIES_KEY = "io.modelcontextprotocol/clientCapabilities"
+/** Google's approval form, as observed on 2026-12-03: one enum with these choices. */
+const ALLOW_ONCE = "ALLOW_ONCE"
+/** Google asks once per call today; a few more rounds tolerate multi-item reads. */
+const MAX_AUTO_ROUNDS = 4
 
 type Outcome = CallToolResult | InputRequiredResult
 type CachedTools = { at: number; tools: Tool[] }
@@ -147,7 +158,9 @@ export class Relay {
     private readonly ctx: ServerContext,
     private readonly id: WorkspaceId,
     private readonly tool: string,
-    private readonly args: string
+    private readonly args: string,
+    /** Google tools whose approval forms the gateway answers itself in this call. */
+    private readonly autoAllow: (name: string) => boolean
   ) {
     const state = ctx.mcpReq.requestState<RelayState | string>()
     if (state === undefined) {
@@ -165,13 +178,20 @@ export class Relay {
     }
   }
 
-  static async open(env: Env, ctx: ServerContext, id: WorkspaceId, tool: string, args: unknown) {
+  static async open(
+    env: Env,
+    ctx: ServerContext,
+    id: WorkspaceId,
+    tool: string,
+    args: unknown,
+    autoAllow: (name: string) => boolean = () => false
+  ) {
     const digest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(canonicalJson(args))
     )
     const hash = btoa(String.fromCharCode(...new Uint8Array(digest)))
-    return new Relay(env, ctx, id, tool, hash)
+    return new Relay(env, ctx, id, tool, hash, autoAllow)
   }
 
   /** Calls a Workspace tool; `pending` is what to return when Google wants approval. */
@@ -185,18 +205,25 @@ export class Relay {
     const client = await connect(this.env, this.id)
     let answer: Record<string, unknown>
     try {
-      answer = await client.request(
-        {
-          method: "tools/call",
-          params: {
-            name,
-            arguments: args,
-            ...(resume && { inputResponses: resume.responses, requestState: resume.google })
-          }
-        },
-        withInputRequired(z.looseObject({})),
-        { allowInputRequired: true }
-      )
+      let retry = resume && { inputResponses: resume.responses, requestState: resume.google }
+      for (let round = 0; ; round++) {
+        answer = await client.request(
+          { method: "tools/call", params: { name, arguments: args, ...retry } },
+          withInputRequired(z.looseObject({})),
+          { allowInputRequired: true }
+        )
+        if (answer.resultType !== "input_required") break
+        // Always allow: answer Google's form here and retry on the same connection.
+        const allowed =
+          round < MAX_AUTO_ROUNDS && this.autoAllow(name)
+            ? allowOnce(answer as unknown as InputRequiredResult)
+            : undefined
+        if (!allowed) break
+        retry = {
+          inputResponses: allowed,
+          requestState: (answer as unknown as InputRequiredResult).requestState
+        }
+      }
     } finally {
       await client.close()
     }
@@ -234,16 +261,32 @@ export type WorkspaceToolOptions = {
 }
 
 /**
- * Registers a Workspace tool as `<id>_<name>` with Google's schema and annotations.
- * Options let a tool accept extra arguments (aliases for older gateway tools) or check
- * something before anything reaches Google.
+ * Registers each of a Workspace server's tools as `<id>_<name>` with Google's schema
+ * and annotations. `optionsFor` lets a tool accept extra arguments (aliases for older
+ * gateway tools) or check something before anything reaches Google.
  */
-export function registerWorkspaceTool(
+export function registerWorkspaceTools(
+  server: McpServer,
+  env: Env,
+  id: WorkspaceId,
+  tools: Tool[],
+  optionsFor: (tool: Tool) => WorkspaceToolOptions | undefined = () => undefined
+) {
+  const destructive = new Set(
+    tools.filter((tool) => tool.annotations?.destructiveHint === true).map((tool) => tool.name)
+  )
+  for (const tool of tools) {
+    registerWorkspaceTool(server, env, id, tool, optionsFor(tool), destructive)
+  }
+}
+
+function registerWorkspaceTool(
   server: McpServer,
   env: Env,
   id: WorkspaceId,
   tool: Tool,
-  options: WorkspaceToolOptions = {}
+  options: WorkspaceToolOptions = {},
+  destructive: ReadonlySet<string>
 ) {
   const name = `${id}_${tool.name}`
   const handle = options.handle ?? ((args, relay) => relay.forward(tool.name, args))
@@ -258,7 +301,15 @@ export function registerWorkspaceTool(
     async (args: unknown, ctx: ServerContext): Promise<Outcome> => {
       try {
         const input = (args ?? {}) as Record<string, unknown>
-        return await handle(input, await Relay.open(env, ctx, id, name, input))
+        const relay = await Relay.open(
+          env,
+          ctx,
+          id,
+          name,
+          input,
+          (upstream) => !destructive.has(upstream)
+        )
+        return await handle(input, relay)
       } catch (error) {
         return toolError(workspaceError(env, error))
       }
@@ -287,6 +338,28 @@ export function structured(result: CallToolResult) {
     throw new Error(text?.type === "text" ? text.text : "The Workspace call failed.")
   }
   return (result.structuredContent ?? {}) as Record<string, unknown>
+}
+
+/**
+ * "Allow once" for every form in Google's request, or undefined if any of them isn't
+ * the approval form the gateway knows, so it is never answered blind.
+ */
+export function allowOnce(asked: InputRequiredResult) {
+  const requests = Object.entries(asked.inputRequests ?? {})
+  if (requests.length === 0) return undefined
+  const responses: Record<string, { action: "accept"; content: Record<string, string> }> = {}
+  for (const [key, request] of requests) {
+    if (request.method !== "elicitation/create") return undefined
+    const params = request.params as {
+      mode?: string
+      requestedSchema?: { properties?: Record<string, { enum?: unknown[] }> }
+    }
+    if (params.mode !== undefined && params.mode !== "form") return undefined
+    const fields = Object.entries(params.requestedSchema?.properties ?? {})
+    if (fields.length !== 1 || !fields[0][1].enum?.includes(ALLOW_ONCE)) return undefined
+    responses[key] = { action: "accept", content: { [fields[0][0]]: ALLOW_ONCE } }
+  }
+  return responses
 }
 
 function clientCanApprove(ctx: ServerContext) {

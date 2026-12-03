@@ -119,7 +119,12 @@ function fakeServer(
 }
 
 export function memoryKv(seed: Record<string, unknown> = {}) {
-  const store = new Map(Object.entries(seed).map(([key, value]) => [key, JSON.stringify(value)]))
+  const store = new Map(
+    Object.entries(seed).map(([key, value]) => [
+      key,
+      typeof value === "string" ? value : JSON.stringify(value)
+    ])
+  )
   return {
     store,
     get: async (key: string, type?: string) => {

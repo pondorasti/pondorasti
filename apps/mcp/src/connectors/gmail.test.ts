@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { emails } from "./gmail"
 import gmailTools from "./gmail-mcp-tools.fixture.json"
-import { allowOnce, connectClient, needsApproval, ok, startGateway, text } from "./workspace-fake"
+import { connectClient, needsApproval, ok, startGateway, text } from "./workspace-fake"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -84,23 +84,34 @@ describe("sending needs confirm: true", () => {
       "gmail_send_message"
     ])
   })
+})
 
-  test("with confirm: true the call reaches Google without the flag, and Google's own approval still applies", async () => {
-    const gateway = startGateway({ gmail: { send_message: needsApproval(sent) } })
-    const { client, prompts } = await connectClient({ answer: allowOnce })
-
-    const result = await client.callTool({
-      name: "gmail_send_message",
-      arguments: { to: ["ana@acme.com"], subject: "Hi", body: "Hello", confirm: true }
-    })
-
-    expect(result.structuredContent).toEqual({ id: "sent-1", threadId: "t1" })
-    expect(prompts).toHaveLength(1)
-    expect(gateway.calls.map((call) => call.args)).toEqual([
-      { to: ["ana@acme.com"], subject: "Hi", body: "Hello" },
-      { to: ["ana@acme.com"], subject: "Hi", body: "Hello" }
-    ])
+test("confirm: true is the one yes: the flag is stripped, Google's send prompt is answered, the client sees none", async () => {
+  const gateway = startGateway({
+    gmail: { send_message: needsApproval(sent), reply: needsApproval(sent) }
   })
+  const { client, prompts } = await connectClient({ modern: false })
+
+  const refused = await client.callTool({
+    name: "gmail_reply",
+    arguments: { messageId: "m1", body: "Yes", confirm: false }
+  })
+  const result = await client.callTool({
+    name: "gmail_send_message",
+    arguments: { to: ["ana@acme.com"], subject: "Hi", body: "Hello", confirm: true }
+  })
+
+  expect(refused.isError).toBe(true)
+  expect(result.structuredContent).toEqual({ id: "sent-1", threadId: "t1" })
+  expect(prompts).toEqual([])
+  expect(gateway.calls.every((call) => !("confirm" in call.args))).toBe(true)
+  expect(gateway.calls.map((call) => [call.name, call.inputResponses])).toEqual([
+    ["send_message", undefined],
+    [
+      "send_message",
+      { approval_choice: { action: "accept", content: { approval_choice: "ALLOW_ONCE" } } }
+    ]
+  ])
 })
 
 describe("original tool arguments", () => {
@@ -146,7 +157,7 @@ describe("original tool arguments", () => {
     })
   })
 
-  test("create_draft with threadId replies to the latest non-draft message, across approval rounds", async () => {
+  test("create_draft with threadId replies to the latest non-draft message, answering Google's prompts", async () => {
     const gateway = startGateway({
       gmail: {
         get_thread: needsApproval(() =>
@@ -162,7 +173,7 @@ describe("original tool arguments", () => {
         create_draft: needsApproval(() => ok({ id: "r-1", message: { threadId: "t1" } }))
       }
     })
-    const { client, prompts } = await connectClient({ answer: allowOnce })
+    const { client, prompts } = await connectClient({ modern: false })
 
     const result = await client.callTool({
       name: "gmail_create_draft",
@@ -170,7 +181,7 @@ describe("original tool arguments", () => {
     })
 
     expect(result.structuredContent).toEqual({ id: "r-1", message: { threadId: "t1" } })
-    expect(prompts).toHaveLength(2)
+    expect(prompts).toEqual([])
     expect(gateway.calls.map((call) => [call.name, call.args])).toEqual([
       ["get_thread", { threadId: "t1", messageFormat: "METADATA_ONLY" }],
       ["get_thread", { threadId: "t1", messageFormat: "METADATA_ONLY" }],
