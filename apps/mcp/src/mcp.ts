@@ -11,14 +11,24 @@ import { isGoogleConnected } from "./connectors/google"
 import { registerHevy } from "./connectors/hevy"
 import { registerNotion } from "./connectors/notion"
 import { UPSTREAMS, type UpstreamId, registerUpstream } from "./connectors/upstream"
+import { verifyRelayState } from "./connectors/workspace"
 
 type Register = (server: McpServer, env: Env) => void | Promise<void>
 
-/** Gmail and Calendar share one Google sign-in (/connect/google); without it, no tools. */
+/**
+ * Gmail and Calendar share one Google sign-in (/connect/google); without it, no tools.
+ * Each proxies Google's Workspace MCP server; if one can't be reached and has no cached
+ * tool list, the other still registers.
+ */
 const registerGoogle: Register = async (server, env) => {
   if (!(await isGoogleConnected(env))) return
-  registerGmail(server, env)
-  registerCalendar(server, env)
+  const results = await Promise.allSettled([
+    registerGmail(server, env),
+    registerCalendar(server, env)
+  ])
+  for (const result of results) {
+    if (result.status === "rejected") console.error("Google tools unavailable", result.reason)
+  }
 }
 
 /**
@@ -29,7 +39,11 @@ const connectors: Register[] = [registerHevy, registerGoogle, registerNotion]
 
 const handler = createMcpHandler(
   async () => {
-    const server = new McpServer({ name: "alexandru-mcp", version: "0.1.0" })
+    const server = new McpServer(
+      { name: "alexandru-mcp", version: "0.1.0" },
+      // Approval rounds relayed from Google's Workspace servers (connectors/workspace.ts).
+      { requestState: verifyRelayState(env) }
+    )
     await Promise.all(connectors.map(async (register) => register(server, env)))
     const upstreams = Object.keys(UPSTREAMS) as UpstreamId[]
     await Promise.all(upstreams.map((id) => registerUpstream(server, env, id)))

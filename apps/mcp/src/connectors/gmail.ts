@@ -1,273 +1,146 @@
+import type { Tool } from "@modelcontextprotocol/client"
 import type { McpServer } from "@modelcontextprotocol/server"
-import { z } from "zod"
-import { googleApi } from "./google"
-import { call } from "./result"
+import { toolError } from "./result"
+import {
+  type Relay,
+  type WorkspaceToolOptions,
+  extendSchema,
+  registerWorkspaceTool,
+  structured,
+  workspaceTools
+} from "./workspace"
 
-const API = "https://gmail.googleapis.com/gmail/v1/users/me"
-const BODY_LIMIT = 15_000
-const readOnly = { readOnlyHint: true, openWorldHint: true } as const
+/**
+ * Google tools that send mail. The gateway adds its own approval flag in front of them,
+ * and in front of any tool Google marks as a write that reaches outside the mailbox
+ * (open-world): today that's exactly these three, so a new sending tool is gated too.
+ */
+export const SENDING_TOOLS = ["send_message", "reply", "forward"]
 
-type Header = { name: string; value: string }
-type Part = {
-  mimeType: string
-  filename?: string
-  headers?: Header[]
-  body: { data?: string; size: number; attachmentId?: string }
-  parts?: Part[]
+const sends = (tool: Tool) =>
+  SENDING_TOOLS.includes(tool.name) ||
+  (tool.annotations?.openWorldHint === true && tool.annotations.readOnlyHint !== true)
+
+const CONFIRM =
+  "Set true only after showing the user the exact recipients, subject and body (or the " +
+  "draft being sent) and getting their explicit approval to send."
+
+/**
+ * Gmail through Google's Gmail MCP server: every Google tool as `gmail_<name>`, with
+ * Google's arguments. Google also asks the user before reading outside mail and before
+ * sending; see workspace.ts.
+ *
+ * The gateway's first four Gmail tools share names with Google's and keep accepting
+ * their old arguments: gmail_search_threads (`maxResults`), gmail_get_thread,
+ * gmail_list_labels, and gmail_create_draft (comma-separated recipients, `threadId`).
+ */
+export async function registerGmail(server: McpServer, env: Env) {
+  for (const tool of await workspaceTools(env, "gmail")) {
+    registerWorkspaceTool(server, env, "gmail", tool, gmailOptions(tool))
+  }
 }
-type Message = {
-  id: string
-  threadId: string
-  labelIds?: string[]
-  snippet: string
-  internalDate: string
-  payload: Part
+
+function gmailOptions(tool: Tool): WorkspaceToolOptions | undefined {
+  if (sends(tool)) return requireConfirm(tool)
+  if (tool.name === "search_threads") return searchThreads(tool)
+  if (tool.name === "create_draft") return createDraft(tool)
+  return undefined
 }
-type Thread = { id: string; messages: Message[] }
 
-/** Gmail for the signed-in Google account. Drafts only: nothing here sends mail. */
-export function registerGmail(server: McpServer, env: Env) {
-  const gmail = <T>(path: string, init?: { method?: string; body?: unknown }) =>
-    googleApi<T>(env, `${API}${path}`, init)
-
-  server.registerTool(
-    "gmail_search_threads",
-    {
-      title: "Search Gmail",
-      description:
-        "Search email threads with Gmail search syntax, e.g. 'from:alice newer_than:7d', " +
-        "'is:unread in:inbox', 'subject:invoice has:attachment'. Returns one summary per " +
-        "thread; read a thread with gmail_get_thread.",
-      inputSchema: z.object({
-        query: z.string().describe("Gmail search query; empty string lists recent threads"),
-        maxResults: z.number().int().min(1).max(25).default(10),
-        pageToken: z.string().optional().describe("nextPageToken from a previous call")
-      }),
-      annotations: readOnly
-    },
-    call(async ({ query, maxResults, pageToken }) => {
-      const params = new URLSearchParams({ q: query, maxResults: String(maxResults) })
-      if (pageToken) params.set("pageToken", pageToken)
-      const list = await gmail<{ threads?: { id: string }[]; nextPageToken?: string }>(
-        `/threads?${params.toString()}`
-      )
-      const threads = await Promise.all(
-        (list.threads ?? []).map(({ id }) =>
-          gmail<Thread>(
-            `/threads/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`
-          )
+function requireConfirm(tool: Tool): WorkspaceToolOptions {
+  return {
+    description:
+      `${tool.description ?? ""}\n\nRequires the user's explicit approval: confirm must be ` +
+      "true. Prefer gmail_create_draft unless the user asked to send.",
+    inputSchema: extendSchema(
+      tool.inputSchema,
+      { confirm: { type: "boolean", description: CONFIRM } },
+      { required: ["confirm"] }
+    ),
+    handle: async ({ confirm, ...args }, relay) => {
+      if (confirm !== true) {
+        return toolError(
+          `gmail_${tool.name} requires confirm: true. Show the user the exact recipients, ` +
+            "subject and body, and get their explicit approval first."
         )
-      )
-      return {
-        threads: threads.map((thread) => {
-          const first = thread.messages[0]
-          const last = thread.messages.at(-1)!
-          return {
-            threadId: thread.id,
-            subject: header(first.payload, "Subject"),
-            participants: [...new Set(thread.messages.map((m) => header(m.payload, "From")))],
-            lastMessageAt: new Date(Number(last.internalDate)).toISOString(),
-            messageCount: thread.messages.length,
-            labels: [...new Set(thread.messages.flatMap((m) => m.labelIds ?? []))],
-            snippet: decodeEntities(last.snippet)
-          }
-        }),
-        nextPageToken: list.nextPageToken
       }
-    })
-  )
-
-  server.registerTool(
-    "gmail_get_thread",
-    {
-      title: "Read Gmail thread",
-      description:
-        "Every message in a thread with headers and the body as plain text (HTML-only " +
-        "emails are converted). Attachments are listed, not downloaded.",
-      inputSchema: z.object({ threadId: z.string().min(1) }),
-      annotations: readOnly
-    },
-    call(async ({ threadId }) => {
-      const thread = await gmail<Thread>(`/threads/${encodeURIComponent(threadId)}?format=full`)
-      return {
-        threadId: thread.id,
-        messages: thread.messages.map((message) => {
-          const { text, attachments } = readBody(message.payload)
-          return {
-            messageId: message.id,
-            from: header(message.payload, "From"),
-            to: header(message.payload, "To"),
-            cc: header(message.payload, "Cc") || undefined,
-            date: header(message.payload, "Date"),
-            subject: header(message.payload, "Subject"),
-            labels: message.labelIds,
-            body:
-              text.length > BODY_LIMIT
-                ? `${text.slice(0, BODY_LIMIT)}\n[… truncated, ${text.length} chars]`
-                : text,
-            attachments: attachments.length ? attachments : undefined
-          }
-        })
-      }
-    })
-  )
-
-  server.registerTool(
-    "gmail_list_labels",
-    {
-      title: "List Gmail labels",
-      description: "System and user labels, for use in searches like 'label:receipts'.",
-      inputSchema: z.object({}),
-      annotations: readOnly
-    },
-    call(async () => {
-      const { labels } = await gmail<{ labels: { id: string; name: string; type: string }[] }>(
-        "/labels"
-      )
-      return { labels: labels.map(({ id, name, type }) => ({ id, name, type })) }
-    })
-  )
-
-  server.registerTool(
-    "gmail_create_draft",
-    {
-      title: "Create Gmail draft",
-      description:
-        "Save a plain-text draft for the user to review and send from Gmail. Never sends. " +
-        "With threadId it becomes a reply to the thread's last message: `to` and `subject` " +
-        "default to that message's sender and 'Re: <subject>'.",
-      inputSchema: z.object({
-        to: z.string().optional().describe("Comma-separated addresses; required unless replying"),
-        cc: z.string().optional(),
-        subject: z.string().optional(),
-        body: z.string().describe("Plain-text body"),
-        threadId: z.string().optional().describe("Reply within this thread")
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
-    },
-    call(async ({ to, cc, subject, body, threadId }) => {
-      const headers: Record<string, string> = {}
-      if (threadId) {
-        const thread = await gmail<Thread>(
-          `/threads/${encodeURIComponent(threadId)}?format=metadata` +
-            "&metadataHeaders=From&metadataHeaders=Reply-To&metadataHeaders=Subject" +
-            "&metadataHeaders=Message-ID&metadataHeaders=References"
-        )
-        const last = thread.messages.at(-1)!.payload
-        const messageId = header(last, "Message-ID")
-        to ??= header(last, "Reply-To") || header(last, "From")
-        const original = header(last, "Subject")
-        subject ??= /^re:/i.test(original) ? original : `Re: ${original}`
-        if (messageId) {
-          headers["In-Reply-To"] = messageId
-          headers.References = [header(last, "References"), messageId].filter(Boolean).join(" ")
-        }
-      }
-      if (!to) throw new Error("`to` is required when not replying to a thread.")
-
-      const raw = buildMessage({ To: to, Cc: cc, Subject: subject ?? "", ...headers }, body)
-      const draft = await gmail<{ id: string; message: { id: string; threadId: string } }>(
-        "/drafts",
-        { method: "POST", body: { message: { raw, threadId } } }
-      )
-      return {
-        draftId: draft.id,
-        threadId: draft.message.threadId,
-        to,
-        subject,
-        openInGmail: "https://mail.google.com/mail/u/0/#drafts"
-      }
-    })
-  )
-}
-
-function header(part: Part, name: string) {
-  const lower = name.toLowerCase()
-  return part.headers?.find((h) => h.name.toLowerCase() === lower)?.value ?? ""
-}
-
-/** Prefers text/plain, falls back to converted text/html; collects attachment names. */
-function readBody(root: Part) {
-  let plain: string | undefined
-  let html: string | undefined
-  const attachments: { filename: string; mimeType: string; size: number }[] = []
-  const walk = (part: Part) => {
-    if (part.filename && part.body.attachmentId) {
-      attachments.push({ filename: part.filename, mimeType: part.mimeType, size: part.body.size })
-    } else if (part.mimeType === "text/plain" && part.body.data && plain === undefined) {
-      plain = decodeBase64Url(part.body.data)
-    } else if (part.mimeType === "text/html" && part.body.data && html === undefined) {
-      html = decodeBase64Url(part.body.data)
+      return relay.forward(tool.name, args)
     }
-    part.parts?.forEach(walk)
   }
-  walk(root)
-  const text = plain ?? (html === undefined ? "" : htmlToText(html))
-  return { text: text.replace(/\r\n/g, "\n").trim(), attachments }
 }
 
-function decodeBase64Url(data: string) {
-  const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/"))
-  return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))
-}
-
-function htmlToText(html: string) {
-  return decodeEntities(
-    html
-      .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<li[^>]*>/gi, "- ")
-      .replace(/<\/(p|div|tr|li|h[1-6]|table|blockquote)>/gi, "\n")
-      .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 ($1)")
-      .replace(/<[^>]+>/g, "")
-  )
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-}
-
-function decodeEntities(text: string) {
-  const named: Record<string, string> = {
-    nbsp: " ",
-    amp: "&",
-    lt: "<",
-    gt: ">",
-    quot: '"',
-    apos: "'"
+function searchThreads(tool: Tool): WorkspaceToolOptions {
+  return {
+    inputSchema: extendSchema(tool.inputSchema, {
+      maxResults: { type: "integer", minimum: 1, maximum: 50, description: "Same as pageSize." }
+    }),
+    handle: ({ maxResults, ...args }, relay) =>
+      relay.forward("search_threads", { ...args, pageSize: args.pageSize ?? maxResults })
   }
-  return text.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, code: string) => {
-    if (code[0] !== "#") return named[code.toLowerCase()] ?? entity
-    const value =
-      code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1))
-    return Number.isFinite(value) ? String.fromCodePoint(value) : entity
+}
+
+function createDraft(tool: Tool): WorkspaceToolOptions {
+  const recipients = (name: string) => ({
+    description:
+      `${(tool.inputSchema.properties?.[name] as { description?: string })?.description ?? ""} ` +
+      "A comma-separated string such as `Ana <ana@example.com>, bo@example.com` also works.",
+    anyOf: [{ type: "array", items: { type: "string" } }, { type: "string" }]
   })
-}
-
-/** RFC 2822 message, UTF-8 throughout, returned base64url-encoded for the Gmail API. */
-function buildMessage(headers: Record<string, string | undefined>, body: string) {
-  const encodeHeader = (value: string) =>
-    /^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${bytesToBase64(utf8(value))}?=`
-  const lines = Object.entries(headers)
-    .filter((entry): entry is [string, string] => Boolean(entry[1]))
-    .map(([name, value]) => `${name}: ${name === "Subject" ? encodeHeader(value) : value}`)
-  lines.push(
-    "MIME-Version: 1.0",
-    'Content-Type: text/plain; charset="UTF-8"',
-    "Content-Transfer-Encoding: base64",
-    "",
-    bytesToBase64(utf8(body)).replace(/.{76}/g, "$&\r\n")
-  )
-  return bytesToBase64(utf8(lines.join("\r\n")))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "")
-}
-
-const utf8 = (text: string) => new TextEncoder().encode(text)
-
-function bytesToBase64(bytes: Uint8Array) {
-  let binary = ""
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return {
+    inputSchema: extendSchema(tool.inputSchema, {
+      to: recipients("to"),
+      cc: recipients("cc"),
+      bcc: recipients("bcc"),
+      threadId: {
+        type: "string",
+        description: "Reply to this thread's latest message (instead of replyToMessageId)."
+      }
+    }),
+    handle: async ({ threadId, to, cc, bcc, ...args }, relay) => {
+      const draft: Record<string, unknown> = {
+        ...args,
+        to: emails(to),
+        cc: emails(cc),
+        bcc: emails(bcc)
+      }
+      if (typeof threadId === "string" && draft.replyToMessageId === undefined) {
+        const latest = await latestMessage(relay, threadId)
+        if (typeof latest !== "string") return latest
+        draft.replyToMessageId = latest
+      }
+      return relay.forward("create_draft", draft)
+    }
   }
-  return btoa(binary)
+}
+
+/** The thread's last message that isn't a draft, or the approval Google needs first. */
+async function latestMessage(relay: Relay, threadId: string) {
+  if (typeof relay.carry.replyToMessageId === "string") return relay.carry.replyToMessageId
+  const outcome = await relay.call("thread", "get_thread", {
+    threadId,
+    messageFormat: "METADATA_ONLY"
+  })
+  if ("pending" in outcome) return outcome.pending
+  const { messages = [] } = structured(outcome.result) as {
+    messages?: { id: string; labelIds?: string[] }[]
+  }
+  const latest =
+    messages.filter((message) => !message.labelIds?.includes("DRAFT")).at(-1) ?? messages.at(-1)
+  if (!latest) throw new Error(`Thread ${threadId} has no message to reply to.`)
+  relay.carry.replyToMessageId = latest.id
+  return latest.id
+}
+
+/** Google takes plain addresses; older callers send `Name <a@b>, c@d` strings. */
+export function emails(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined
+  const parts = Array.isArray(value)
+    ? value.filter((part): part is string => typeof part === "string")
+    : typeof value === "string"
+      ? (value.match(/(?:"[^"]*"|<[^>]*>|[^,])+/g) ?? [])
+      : []
+  return parts
+    .map((part) => /<([^>]+)>/.exec(part)?.[1] ?? part)
+    .map((address) => address.trim())
+    .filter(Boolean)
 }

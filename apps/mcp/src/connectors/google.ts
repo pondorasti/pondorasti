@@ -8,7 +8,15 @@ export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.compose",
   "https://www.googleapis.com/auth/calendar.readonly",
-  "https://www.googleapis.com/auth/calendar.events"
+  "https://www.googleapis.com/auth/calendar.events",
+  // Google's Workspace MCP servers (workspace.ts) document these per server. Tokens
+  // granted before they were added keep working for most tools; the rest ask for a
+  // reconnect. Gmail: labels, trash, spam (modify) and create_filter (settings.basic).
+  "https://www.googleapis.com/auth/gmail.modify",
+  "https://www.googleapis.com/auth/gmail.settings.basic",
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+  "https://www.googleapis.com/auth/calendar.events.freebusy",
+  "https://www.googleapis.com/auth/calendar.events.readonly"
 ]
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -140,6 +148,9 @@ export async function googleApi<T>(
     try {
       message = (JSON.parse(body) as { error: { message: string } }).error.message
     } catch {}
+    if (res.status === 403 && /insufficient authentication scopes/i.test(message)) {
+      throw new GoogleReconnectError(env, "is missing a permission this tool needs")
+    }
     throw new Error(`Google ${res.status}: ${message}`)
   }
   return res.json<T>()
