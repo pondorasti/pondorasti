@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import { z } from "zod"
 import { connect } from "../../connect"
 import { settled } from "../../../tests/workers"
+import { TEST_CREDENTIALS_KEY, fakeCredentials } from "../../credentials/fake-namespace"
 import { registerUpstream } from "./proxy"
 
 vi.mock("../../auth", async (importOriginal) => ({
@@ -40,6 +41,7 @@ const serverMetadata = {
 
 const store = new Map<string, string>()
 let env: Env
+let credentials: ReturnType<typeof fakeCredentials>
 let request: ReturnType<typeof vi.fn<typeof fetch>>
 let tokenRequests: URLSearchParams[]
 let upstreamAuth: (string | null)[]
@@ -91,8 +93,11 @@ beforeEach(() => {
   liveRefresh = undefined
   beforeTokenResponse = async () => {}
   hanging = new Set()
+  credentials = fakeCredentials(() => env)
   env = {
     PUBLIC_ORIGIN: origin,
+    CREDENTIALS_KEY: TEST_CREDENTIALS_KEY,
+    CREDENTIALS: credentials.namespace,
     OAUTH_KV: {
       get: vi.fn<(name: string, type?: string) => Promise<unknown>>(async (name, type) => {
         const value = store.get(name)
@@ -205,6 +210,18 @@ async function gateway() {
   return client
 }
 
+type Working = {
+  client?: { client_id: string }
+  tokens?: { access_token: string; refresh_token?: string }
+  dead?: true
+}
+/** The working sign-in, decrypted from Luma's credential store. */
+const working = () => credentials.peek<Working>("upstream:luma", "working")
+const pending = (name: string) => credentials.peek("upstream:luma", `pending:${name}`)
+/** Sign-in-in-progress fields, as stored (sealed). */
+const pendingEntries = () =>
+  [...credentials.storage("upstream:luma").data].filter(([key]) => key.startsWith("vault:pending:"))
+
 test("the Luma client ID is a public metadata document allowing only the gateway's callback", async () => {
   const response = await connect(new Request(clientId), env)
   expect(response?.status).toBe(200)
@@ -235,13 +252,11 @@ test("connecting Luma uses the metadata URL as client_id instead of registering"
     redirect_uri: callback,
     code_challenge_method: "S256",
     resource: "https://mcp.luma.com",
-    state: store.get("upstream:luma:pending:state")
+    state: await pending("state")
   })
   // Kept aside until the callback succeeds.
-  expect(JSON.parse(store.get("upstream:luma:pending:client")!)).toMatchObject({
-    client_id: clientId
-  })
-  expect(store.has("upstream:luma:client")).toBe(false)
+  expect(await pending("client")).toMatchObject({ client_id: clientId })
+  expect(await working()).toBeUndefined()
   expect(request.mock.calls.every(([, init]) => (init?.method ?? "GET") === "GET")).toBe(true)
 })
 
@@ -258,12 +273,13 @@ test("the callback exchanges the code as a public client and stores refreshable 
   })
   expect(tokenRequests[0].get("code_verifier")).toHaveLength(43)
   expect(tokenRequests[0].has("client_secret")).toBe(false)
-  expect(JSON.parse(store.get("upstream:luma:tokens")!)).toMatchObject({
-    access_token: "luma-access",
-    refresh_token: "refresh-1"
+  expect(await working()).toMatchObject({
+    client: { client_id: clientId },
+    tokens: { access_token: "luma-access", refresh_token: "refresh-1" }
   })
-  expect(JSON.parse(store.get("upstream:luma:client")!)).toMatchObject({ client_id: clientId })
-  expect([...store.keys()].filter((key) => key.includes(":pending:"))).toEqual([])
+  expect(pendingEntries()).toEqual([])
+  // Nothing about the sign-in is left in KV.
+  expect([...store.keys()].filter((key) => key.startsWith("upstream:luma:"))).toEqual([])
   const replay = await connect(new Request(`${callback}?code=luma-code&state=${state}`), env)
   expect(replay?.status).toBe(400)
 })
@@ -296,7 +312,7 @@ test("an expired Luma access token is refreshed and saved before the call is ret
     refresh_token: "refresh-1",
     client_id: clientId
   })
-  expect(JSON.parse(store.get("upstream:luma:tokens")!)).toMatchObject({
+  expect((await working())?.tokens).toMatchObject({
     access_token: "luma-refreshed-2",
     refresh_token: "refresh-2"
   })
@@ -326,7 +342,10 @@ test("a lapsed Luma sign-in asks for /connect/luma instead of failing opaquely",
   await link()
   const client = await gateway()
   validToken = "revoked"
-  store.set("upstream:luma:tokens", JSON.stringify({ access_token: "stale", token_type: "Bearer" }))
+  await credentials.seed("upstream:luma", "working", {
+    ...(await working()),
+    tokens: { access_token: "stale", token_type: "Bearer" }
+  })
   const result = await client.callTool({ name: "luma_get_event", arguments: { event_id: "evt-3" } })
   expect(result).toMatchObject({
     isError: true,
@@ -334,33 +353,25 @@ test("a lapsed Luma sign-in asks for /connect/luma instead of failing opaquely",
   })
 })
 
-const TOKENS = "upstream:luma:tokens"
-const tokens = () =>
-  JSON.parse(store.get(TOKENS)!) as { access_token: string; refresh_token: string }
+const tokens = async () => (await working())!.tokens!
 const call = (client: Client, event_id = "evt-1") =>
   client.callTool({ name: "luma_get_event", arguments: { event_id } })
 const names = async (client: Client) => (await client.listTools()).tools.map((tool) => tool.name)
 const reconnectText = `Luma sign-in expired. Reconnect at ${origin}/connect/luma`
 
 describe("concurrent refreshes", () => {
-  test("two calls with an expired token both succeed when one rotates the refresh token first", async () => {
+  const refreshes = () => tokenRequests.filter((body) => body.get("grant_type") === "refresh_token")
+  /** Both calls were refused with the expired token, so both are asking for a refresh. */
+  const bothRefused = () => upstreamAuth.filter((auth) => auth === "Bearer luma-access").length >= 2
+
+  test("two calls with an expired token share one refresh, so the rotated token is spent once", async () => {
     await link()
     const [a, b] = [await gateway(), await gateway()]
     const cachedTools = store.get("upstream:luma:tools")
     validToken = "expired"
-    let release!: () => void
-    const loserArrived = new Promise<void>((resolve) => (release = resolve))
-    let refreshes = 0
+    // Luma's answer waits until the second call is queued behind the first's refresh.
     beforeTokenResponse = async (body) => {
-      if (body.get("grant_type") !== "refresh_token") return
-      const n = ++refreshes
-      // Both calls read refresh-1; the first rotates it, and only answers once the
-      // second has sent the same token. The second is refused after the first saved.
-      if (n === 1) await loserArrived
-      if (n === 2) {
-        release()
-        await until(() => tokens().refresh_token !== "refresh-1")
-      }
+      if (body.get("grant_type") === "refresh_token") await until(bothRefused)
     }
 
     const results = await Promise.all([call(a, "evt-a"), call(b, "evt-b")])
@@ -368,35 +379,29 @@ describe("concurrent refreshes", () => {
       { content: [{ text: "event evt-a" }] },
       { content: [{ text: "event evt-b" }] }
     ])
-    // The refused call re-read KV and retried once with the rotated token.
-    expect(tokenRequests.filter((body) => body.get("grant_type") === "refresh_token")).toHaveLength(
-      3
-    )
-    expect(tokens().refresh_token).toBe(liveRefresh)
-    expect(store.has("upstream:luma:expired")).toBe(false)
+    // The second call found the token already replaced and retried with it.
+    expect(refreshes()).toHaveLength(1)
+    expect(refreshes()[0].get("refresh_token")).toBe("refresh-1")
+    expect((await tokens()).refresh_token).toBe(liveRefresh)
+    expect((await working())?.dead).toBeUndefined()
     expect(store.get("upstream:luma:tools")).toBe(cachedTools)
     expect(await names(await gateway())).toEqual(["luma_get_event", "luma_add_ticket_type"])
   })
 
-  test("a refusal that beats the other call's save marks only the old token, so tools stay", async () => {
+  test("calls queued behind a refused refresh get the reconnect link without trying again", async () => {
     await link()
     const [a, b] = [await gateway(), await gateway()]
     validToken = "expired"
-    let refreshes = 0
+    liveRefresh = "revoked"
     beforeTokenResponse = async (body) => {
-      if (body.get("grant_type") !== "refresh_token" || ++refreshes !== 1) return
-      // The winner's response is slow: the loser sees refresh-1 still in KV, as a
-      // data centre with a stale copy would, and marks it before the winner saves.
-      await until(() => store.has("upstream:luma:expired"))
+      if (body.get("grant_type") === "refresh_token") await until(bothRefused)
     }
     const results = await Promise.all([call(a, "evt-a"), call(b, "evt-b")])
-    expect(results[0]).toMatchObject({ content: [{ text: "event evt-a" }] })
-    expect(results[1]).toMatchObject({ isError: true, content: [{ text: reconnectText }] })
-    // The marker names refresh-1; the winner's refresh-2 is live, so nothing is lost.
-    expect(tokens().refresh_token).toBe(liveRefresh)
-    const next = await gateway()
-    expect(await names(next)).toEqual(["luma_get_event", "luma_add_ticket_type"])
-    expect(await call(next, "evt-c")).toMatchObject({ content: [{ text: "event evt-c" }] })
+    expect(results).toMatchObject([
+      { isError: true, content: [{ text: reconnectText }] },
+      { isError: true, content: [{ text: reconnectText }] }
+    ])
+    expect(refreshes()).toHaveLength(1)
   })
 
   test("a revoked sign-in leaves one tool that returns the reconnect link, until reconnecting", async () => {
@@ -406,9 +411,9 @@ describe("concurrent refreshes", () => {
     liveRefresh = "revoked"
     expect(await call(client)).toMatchObject({ isError: true, content: [{ text: reconnectText }] })
     // Marked, not deleted; and the failed fallback didn't start a sign-in.
-    expect(tokens().refresh_token).toBe("refresh-1")
-    expect(store.has("upstream:luma:expired")).toBe(true)
-    expect([...store.keys()].filter((key) => key.includes(":pending:"))).toEqual([])
+    expect((await tokens()).refresh_token).toBe("refresh-1")
+    expect((await working())?.dead).toBe(true)
+    expect(pendingEntries()).toEqual([])
 
     const expired = await gateway()
     const { tools } = await expired.listTools()
@@ -420,7 +425,7 @@ describe("concurrent refreshes", () => {
     })
 
     await link()
-    expect(store.has("upstream:luma:expired")).toBe(false)
+    expect((await working())?.dead).toBeUndefined()
     const reconnected = await gateway()
     expect(await names(reconnected)).toEqual(["luma_get_event", "luma_add_ticket_type"])
     expect(await call(reconnected)).toMatchObject({ content: [{ text: "event evt-1" }] })
@@ -431,12 +436,13 @@ describe("concurrent refreshes", () => {
     const client = await gateway()
     const started = await connect(post("/connect/luma"), env)
     const state = new URL(started!.headers.get("Location")!).searchParams.get("state")!
-    const pending = [...store.entries()].filter(([key]) => key.includes(":pending:"))
+    const before = pendingEntries()
+    expect(before.length).toBeGreaterThan(0)
 
     validToken = "expired"
     liveRefresh = "revoked"
     expect(await call(client)).toMatchObject({ content: [{ text: reconnectText }] })
-    expect([...store.entries()].filter(([key]) => key.includes(":pending:"))).toEqual(pending)
+    expect(pendingEntries()).toEqual(before)
 
     const finished = await connect(
       new Request(`${callback}?code=luma-code&state=${state}&iss=https://api.luma.com`),
@@ -451,10 +457,10 @@ describe("reconnecting", () => {
   /** Links Luma, then checks the working sign-in survives `attempt` untouched. */
   async function keepsWorkingTokens(attempt: () => Promise<Response | undefined>) {
     await link()
-    const before = store.get(TOKENS)
+    const before = await working()
     const response = await attempt()
-    expect(store.get(TOKENS)).toBe(before)
-    expect(store.get("upstream:luma:client")).toBeDefined()
+    expect(await working()).toEqual(before)
+    expect(before?.client).toBeDefined()
     expect(await call(await gateway())).toMatchObject({ content: [{ text: "event evt-1" }] })
     return response
   }
@@ -470,7 +476,7 @@ describe("reconnecting", () => {
     // An abandoned consent page: started, never finished.
     const response = await keepsWorkingTokens(() => connect(post("/connect/luma"), env))
     expect(response?.status).toBe(302)
-    expect(store.has("upstream:luma:pending:verifier")).toBe(true)
+    expect(await pending("verifier")).toEqual(expect.any(String))
   })
 
   test("discovery failing shows an error page and keeps the working sign-in", async () => {
@@ -505,14 +511,15 @@ describe("reconnecting", () => {
 
   test("the authorization server is recorded with the verifier and checked on the callback", async () => {
     await connect(post("/connect/luma"), env)
-    expect(JSON.parse(store.get("upstream:luma:pending:discovery")!)).toMatchObject({
+    expect(await pending("discovery")).toMatchObject({
       authorizationServerUrl: "https://api.luma.com",
       authorizationServerMetadata: { issuer: "https://api.luma.com" }
     })
+    const storage = credentials.storage("upstream:luma")
     for (const name of ["state", "verifier", "discovery"]) {
-      expect(kvPut).toHaveBeenCalledWith(`upstream:luma:pending:${name}`, expect.any(String), {
-        expirationTtl: 600
-      })
+      const entry = storage.data.get(`vault:pending:${name}`) as { expiresAt: number }
+      expect(entry.expiresAt - Date.now()).toBeGreaterThan(590_000)
+      expect(entry.expiresAt - Date.now()).toBeLessThanOrEqual(600_000)
     }
   })
 
@@ -523,7 +530,9 @@ describe("reconnecting", () => {
     const response = await keepsWorkingTokens(async () => {
       const started = await connect(post("/connect/luma"), env)
       const state = new URL(started!.headers.get("Location")!).searchParams.get("state")!
-      if (params.includes("drop=discovery")) store.delete("upstream:luma:pending:discovery")
+      if (params.includes("drop=discovery")) {
+        await credentials.storage("upstream:luma").delete("vault:pending:discovery")
+      }
       return connect(new Request(`${callback}?state=${state}&${params}`), env)
     })
     expect(response?.status).toBe(502)

@@ -1,10 +1,13 @@
 /**
  * One Google sign-in shared by the Gmail and Calendar connectors. The gateway is a
  * confidential OAuth client (GOOGLE_CLIENT_ID/SECRET, project alexandru-mcp); the
- * refresh token and a cached access token live in OAUTH_KV under `google:tokens`.
+ * refresh token and a cached access token live, encrypted, in the `google` credential
+ * store (src/credentials/store.ts, refresh logic in credential.ts).
  */
 
+import { credentialStore } from "../../credentials/client"
 import { timedFetch } from "../shared/fetch"
+import type { GoogleTokens } from "./credential"
 
 export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/gmail.readonly",
@@ -23,16 +26,7 @@ export const GOOGLE_SCOPES = [
 
 const AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 const TOKEN_URL = "https://oauth2.googleapis.com/token"
-const TOKENS_KEY = "google:tokens"
 const FLOW_TTL = 10 * 60
-
-type StoredTokens = {
-  refresh_token: string
-  access_token: string
-  /** Epoch milliseconds. */
-  expires_at: number
-  scope: string
-}
 
 type TokenResponse = {
   access_token: string
@@ -91,7 +85,7 @@ export async function finishGoogleSignIn(env: Env, params: URLSearchParams) {
   const error = params.get("error")
   if (error) throw new Error(`Google sign-in failed: ${error}`)
 
-  const tokens = await tokenRequest(env, {
+  const tokens = await requestGoogleToken(env, {
     grant_type: "authorization_code",
     code: params.get("code") ?? "",
     code_verifier: verifier,
@@ -102,32 +96,27 @@ export async function finishGoogleSignIn(env: Env, params: URLSearchParams) {
   if (missing.length) {
     throw new Error(`Some permissions were left unchecked: ${missing.join(", ")}. Start again.`)
   }
-  await saveTokens(env, tokens, tokens.refresh_token)
+  await credentialStore(env, "google").googleSave({
+    refresh_token: tokens.refresh_token,
+    access_token: tokens.access_token,
+    expires_at: Date.now() + tokens.expires_in * 1000,
+    scope: tokens.scope
+  } satisfies GoogleTokens)
 }
 
 export async function isGoogleConnected(env: Env) {
-  return (await env.OAUTH_KV.get(TOKENS_KEY)) !== null
+  return (await credentialStore(env, "google").googleStatus()) === "connected"
 }
 
-/** A valid access token, refreshed when it is within a minute of expiring. */
+/**
+ * A valid access token. The credential store refreshes it when it is within a minute
+ * of expiring, one refresh at a time.
+ */
 export async function googleAccessToken(env: Env) {
-  const stored = await env.OAUTH_KV.get<StoredTokens>(TOKENS_KEY, "json")
-  if (!stored) throw new GoogleReconnectError(env, "is missing")
-  if (stored.expires_at - 60_000 > Date.now()) return stored.access_token
-
-  try {
-    const tokens = await tokenRequest(env, {
-      grant_type: "refresh_token",
-      refresh_token: stored.refresh_token
-    })
-    return (await saveTokens(env, tokens, tokens.refresh_token ?? stored.refresh_token))
-      .access_token
-  } catch (error) {
-    if (String(error).includes("invalid_grant")) {
-      throw new GoogleReconnectError(env, "expired or was revoked")
-    }
-    throw error
-  }
+  const access = await credentialStore(env, "google").googleAccessToken()
+  if ("token" in access) return access.token
+  if ("reconnect" in access) throw new GoogleReconnectError(env, access.reconnect)
+  throw new Error(access.error)
 }
 
 /** Authenticated JSON call to a Google API; throws with Google's error message. */
@@ -158,7 +147,8 @@ export async function googleApi<T>(
   return res.json<T>()
 }
 
-async function tokenRequest(env: Env, params: Record<string, string>) {
+/** Google's token endpoint; throws with its status and error body. */
+export async function requestGoogleToken(env: Env, params: Record<string, string>) {
   const res = await timedFetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -170,15 +160,4 @@ async function tokenRequest(env: Env, params: Record<string, string>) {
   })
   if (!res.ok) throw new Error(`Google token ${res.status}: ${(await res.text()).slice(0, 300)}`)
   return res.json<TokenResponse>()
-}
-
-async function saveTokens(env: Env, tokens: TokenResponse, refreshToken: string) {
-  const stored: StoredTokens = {
-    refresh_token: refreshToken,
-    access_token: tokens.access_token,
-    expires_at: Date.now() + tokens.expires_in * 1000,
-    scope: tokens.scope
-  }
-  await env.OAUTH_KV.put(TOKENS_KEY, JSON.stringify(stored))
-  return stored
 }
