@@ -17,13 +17,13 @@ import {
   type ServerContext
 } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { GoogleReconnectError, googleAccessToken } from "./google"
-import { toolError } from "./result"
+import { GoogleReconnectError, googleAccessToken } from "./auth"
+import { toolError } from "../shared/result"
 
 /**
  * Google's hosted Workspace MCP servers. Google's policy is that AI agents reach
  * Workspace data through these (or the Workspace CLI) rather than the REST APIs, with
- * enforcement from 2027-02-01. They use the same Google sign-in as google.ts; the OAuth
+ * enforcement from 2027-02-01. They use the same Google sign-in as auth.ts; the OAuth
  * client must have "Use this client for an AI-powered agent" set in the Cloud console.
  *
  * Google asks the user before an agent reads outside content (mail from other senders,

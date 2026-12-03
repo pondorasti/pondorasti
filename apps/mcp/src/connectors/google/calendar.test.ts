@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { instanceId, seriesId } from "./calendar"
-import calendarTools from "./calendar-mcp-tools.fixture.json"
+import calendarTools from "./fixtures/calendar-mcp-tools.fixture.json"
 import { connectClient, ok, startGateway, text, type Rest } from "./workspace-fake"
 
 afterEach(() => vi.unstubAllGlobals())

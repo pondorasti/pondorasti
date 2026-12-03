@@ -17,15 +17,15 @@ authorization server and the MCP server; the upstream credentials never leave it
   last eight hours; session identifiers are stored hashed in `OAUTH_KV`.
 - `src/mcp.ts`: stateless MCP server (`createMcpHandler` from MCP SDK v2). Each
   connector registers prefixed tools.
-- `src/connectors/hevy.ts`: Hevy tools using `HEVY_API_KEY`: read workouts, routines and
+- `src/connectors/hevy/hevy.ts`: Hevy tools using `HEVY_API_KEY`: read workouts, routines and
   exercise history; create and update routines, routine folders and custom exercises.
-- `src/connectors/notion.ts`: Notion API tools using the `NOTION_TOKEN` internal
+- `src/connectors/notion/notion.ts`: Notion API tools using the `NOTION_TOKEN` internal
   integration secret. Notion enforces access to explicitly shared pages and their
   children; the gateway never signs into the hosted Notion MCP service.
-- `src/connectors/google.ts`: one Google sign-in for Gmail and Calendar, using the
+- `src/connectors/google/auth.ts`: one Google sign-in for Gmail and Calendar, using the
   OAuth client in the `alexandru-mcp` Google Cloud project. Client credentials are
   Cloudflare secrets; account tokens stay in `OAUTH_KV`.
-- `src/connectors/workspace.ts`, `gmail.ts`, `calendar.ts`: Gmail and Calendar proxy
+- `src/connectors/google/mcp-proxy.ts`, `gmail.ts`, `calendar.ts`: Gmail and Calendar proxy
   Google's hosted Workspace MCP servers, which Google requires AI agents to use instead
   of the REST APIs from 2027-02-01. Every Google tool appears as `gmail_<tool>` or
   `calendar_<tool>`. The older gateway tool names keep their old arguments. Sending
@@ -39,14 +39,14 @@ authorization server and the MCP server; the upstream credentials never leave it
   (trash, spam, unlabel, delete) are never auto-answered; they go to your MCP client,
   which needs MCP 2026-07-28 with form elicitation, and older clients get an error
   describing what Google wanted approved.
-- `src/connectors/upstream.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
+- `src/connectors/upstream/proxy.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
   (YC, Robinhood and Luma). Link YC at `/connect/yc` and Luma at `/connect/luma` after
   signing in with Google; link Robinhood with the local helper below. Registration and
   tokens stay in `OAUTH_KV`. Tool lists are cached there for an hour; calls always go live.
 
-To add an API-key service, write `src/connectors/<name>.ts` exporting a
+To add an API-key service, write `src/connectors/<name>/<name>.ts` exporting a
 `register<Name>(server, env)` and add it to `connectors` in `src/mcp.ts`. To add a remote
-MCP server, add its URL to `UPSTREAMS` in `src/connectors/upstream.ts`; set
+MCP server, add its URL to `UPSTREAMS` in `src/connectors/upstream/proxy.ts`; set
 `clientIdMetadataDocument: true` if it only accepts Client ID Metadata Documents.
 
 ## Local development
@@ -85,7 +85,7 @@ For Robinhood, use the local helper below; `/connect/robinhood` shows its status
 The Google OAuth client must have **Use this client for an AI-powered agent** turned on,
 and the project needs `gmailmcp.googleapis.com` and `calendarmcp.googleapis.com` enabled
 alongside the Gmail and Calendar APIs. Reconnect `/connect/google` whenever
-`GOOGLE_SCOPES` in `google.ts` changes.
+`GOOGLE_SCOPES` in `src/connectors/google/auth.ts` changes.
 Google needs the callback URL
 `https://mcp.alexandru.so/connect/google/callback` on its OAuth client; local
 development uses `http://localhost:8787/connect/google/callback`.
@@ -168,4 +168,4 @@ search, and agent tools are not exposed by this connector.
 
 Run `bun run test` for the login, consent, Notion permission-error, and Workspace
 proxy checks. The Workspace tests run against fake servers registered with Google's
-recorded tool schemas (`*-mcp-tools.fixture.json`, from `tools/list` on 2026-12-03).
+recorded tool schemas (`src/connectors/google/fixtures/*-mcp-tools.fixture.json`, from `tools/list` on 2026-12-03).

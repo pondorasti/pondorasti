@@ -1,14 +1,14 @@
 import type { Tool } from "@modelcontextprotocol/client"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { googleApi } from "./google"
-import { call } from "./result"
+import { googleApi } from "./auth"
+import { call } from "../shared/result"
 import {
   type WorkspaceToolOptions,
   extendSchema,
   registerWorkspaceTools,
   workspaceTools
-} from "./workspace"
+} from "./mcp-proxy"
 
 const API = "https://www.googleapis.com/calendar/v3"
 const dateOnly = /^\d{4}-\d{2}-\d{2}$/

@@ -5,8 +5,8 @@ import {
 } from "@modelcontextprotocol/client"
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { z } from "zod"
-import calendarTools from "./calendar-mcp-tools.fixture.json"
-import { allowOnce as allowOnceFor } from "./workspace"
+import calendarTools from "./fixtures/calendar-mcp-tools.fixture.json"
+import { allowOnce as allowOnceFor } from "./mcp-proxy"
 import {
   APPROVAL_MESSAGE,
   GOOGLE_STATE,

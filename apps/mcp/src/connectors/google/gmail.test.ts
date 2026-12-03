@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { emails } from "./gmail"
-import gmailTools from "./gmail-mcp-tools.fixture.json"
+import gmailTools from "./fixtures/gmail-mcp-tools.fixture.json"
 import { connectClient, needsApproval, ok, startGateway, text } from "./workspace-fake"
 
 afterEach(() => vi.unstubAllGlobals())

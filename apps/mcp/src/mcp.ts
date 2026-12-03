@@ -5,13 +5,13 @@ import {
   localhostAllowedOrigins,
   originValidationResponse
 } from "@modelcontextprotocol/server"
-import { registerCalendar } from "./connectors/calendar"
-import { registerGmail } from "./connectors/gmail"
-import { isGoogleConnected } from "./connectors/google"
-import { registerHevy } from "./connectors/hevy"
-import { registerNotion } from "./connectors/notion"
-import { UPSTREAMS, type UpstreamId, registerUpstream } from "./connectors/upstream"
-import { verifyRelayState } from "./connectors/workspace"
+import { registerCalendar } from "./connectors/google/calendar"
+import { registerGmail } from "./connectors/google/gmail"
+import { isGoogleConnected } from "./connectors/google/auth"
+import { registerHevy } from "./connectors/hevy/hevy"
+import { registerNotion } from "./connectors/notion/notion"
+import { UPSTREAMS, type UpstreamId, registerUpstream } from "./connectors/upstream/proxy"
+import { verifyRelayState } from "./connectors/google/mcp-proxy"
 
 type Register = (server: McpServer, env: Env) => void | Promise<void>
 
@@ -41,7 +41,7 @@ const handler = createMcpHandler(
   async () => {
     const server = new McpServer(
       { name: "alexandru-mcp", version: "0.1.0" },
-      // Approval rounds relayed from Google's Workspace servers (connectors/workspace.ts).
+      // Approval rounds relayed from Google's Workspace servers (connectors/google/mcp-proxy.ts).
       { requestState: verifyRelayState(env) }
     )
     await Promise.all(connectors.map(async (register) => register(server, env)))

@@ -1,6 +1,6 @@
 import type { Tool } from "@modelcontextprotocol/client"
 import type { McpServer } from "@modelcontextprotocol/server"
-import { toolError } from "./result"
+import { toolError } from "../shared/result"
 import {
   type Relay,
   type WorkspaceToolOptions,
@@ -8,7 +8,7 @@ import {
   registerWorkspaceTools,
   structured,
   workspaceTools
-} from "./workspace"
+} from "./mcp-proxy"
 
 /**
  * Google tools that send mail. The gateway adds its own approval flag in front of them,
@@ -28,7 +28,7 @@ const CONFIRM =
 /**
  * Gmail through Google's Gmail MCP server: every Google tool as `gmail_<name>`, with
  * Google's arguments. Google also asks before reading outside mail and before sending;
- * workspace.ts answers or relays those prompts.
+ * mcp-proxy.ts answers or relays those prompts.
  *
  * The gateway's first four Gmail tools share names with Google's and keep accepting
  * their old arguments: gmail_search_threads (`maxResults`), gmail_get_thread,

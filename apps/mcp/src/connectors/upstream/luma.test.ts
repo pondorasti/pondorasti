@@ -6,11 +6,11 @@ import {
 } from "@modelcontextprotocol/server"
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { z } from "zod"
-import { connect } from "../connect"
-import { registerUpstream } from "./upstream"
+import { connect } from "../../connect"
+import { registerUpstream } from "./proxy"
 
-vi.mock("../auth", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../auth")>()),
+vi.mock("../../auth", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../auth")>()),
   getSession: vi.fn<() => Promise<{ email: string }>>(async () => ({
     email: "pondorasti@gmail.com"
   }))
