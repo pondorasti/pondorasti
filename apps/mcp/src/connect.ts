@@ -75,7 +75,16 @@ Sharing a parent page includes its child pages.</p>`
     )
   }
   const { name } = UPSTREAMS[id]
-  const provider = new KvOAuthProvider(id, env)
+  // Flow mode: the new sign-in is kept apart and only replaces the working one once
+  // the callback succeeds, so an abandoned or failed reconnect changes nothing.
+  const provider = new KvOAuthProvider(id, env, "flow")
+  const unchanged = () =>
+    new KvOAuthProvider(id, env)
+      .status()
+      .then((status) =>
+        status === "disconnected" ? "" : ` The existing ${name} connection is unchanged.`
+      )
+      .catch(() => "")
 
   if (callback) {
     const params = new URL(request.url).searchParams
@@ -83,19 +92,36 @@ Sharing a parent page includes its child pages.</p>`
       return text("This sign-in link expired or was already used. Start again.", 400)
     }
     const error = params.get("error")
-    if (error) return text(`${name} sign-in failed: ${error}`, 400)
-    await authorizeUpstream(id, provider, {
-      code: params.get("code") ?? "",
-      iss: params.get("iss") ?? undefined
-    })
+    if (error) return text(`${name} sign-in failed: ${error}.${await unchanged()}`, 400)
+    try {
+      const result = await authorizeUpstream(id, provider, {
+        code: params.get("code") ?? "",
+        iss: params.get("iss") ?? undefined
+      })
+      if (result !== "AUTHORIZED") throw new Error(`${name} asked to sign in again (${result}).`)
+    } catch (error) {
+      console.error(`upstream ${id}: finishing sign-in failed`, error)
+      return text(
+        `${name} sign-in could not be completed: ${message(error)}${await unchanged()}`,
+        502
+      )
+    }
     return html(
       page(`${escape(name)} connected`, `<p>Its tools now show up as <b>${id}_*</b>.</p>`)
     )
   }
 
   if (request.method === "POST") {
-    await provider.invalidateCredentials("tokens")
-    const result = await authorizeUpstream(id, provider)
+    let result
+    try {
+      result = await authorizeUpstream(id, provider)
+    } catch (error) {
+      console.error(`upstream ${id}: starting sign-in failed`, error)
+      return text(
+        `${name} sign-in could not be started: ${message(error)}${await unchanged()}`,
+        502
+      )
+    }
     if (result === "REDIRECT" && provider.authorizationUrl) {
       return Response.redirect(provider.authorizationUrl.href, 302)
     }
@@ -105,10 +131,15 @@ Sharing a parent page includes its child pages.</p>`
   return connectForm(
     name,
     `${id}_*`,
-    (await provider.tokens()) !== undefined,
+    (await new KvOAuthProvider(id, env).status()) !== "disconnected",
     session,
     `/connect/${id}`
   )
+}
+
+const message = (error: unknown) => {
+  const text = error instanceof Error ? error.message : String(error)
+  return /[.!?]$/.test(text) ? text : `${text}.`
 }
 
 /** Fetched by the upstream's authorization server, so it is public and cacheable. */

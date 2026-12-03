@@ -18,7 +18,9 @@ import {
 } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import { GoogleReconnectError, googleAccessToken } from "./auth"
+import { timedFetch } from "../shared/fetch"
 import { toolError } from "../shared/result"
+import { cachedTools } from "../shared/tool-cache"
 
 /**
  * Google's hosted Workspace MCP servers. Google's policy is that AI agents reach
@@ -47,8 +49,6 @@ export const WORKSPACE = {
 
 export type WorkspaceId = keyof typeof WORKSPACE
 
-/** Google's tool lists change rarely; refresh hourly, keep the last good copy forever. */
-const TOOLS_MAX_AGE = 60 * 60 * 1000
 /** Long enough for the user to read an approval form and answer it. */
 const STATE_TTL_SECONDS = 15 * 60
 const PROTOCOL = "2026-07-28"
@@ -59,7 +59,6 @@ const ALLOW_ONCE = "ALLOW_ONCE"
 const MAX_AUTO_ROUNDS = 4
 
 type Outcome = CallToolResult | InputRequiredResult
-type CachedTools = { at: number; tools: Tool[] }
 
 /** What travels through the client between approval rounds. Signed, not encrypted. */
 export type RelayState = {
@@ -87,31 +86,23 @@ async function connect(env: Env, id: WorkspaceId) {
   const token = await googleAccessToken(env)
   await client.connect(
     new StreamableHTTPClientTransport(new URL(WORKSPACE[id].url), {
-      requestInit: { headers: { Authorization: `Bearer ${token}` } }
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+      fetch: timedFetch
     })
   )
   return client
 }
 
 /** Google's tool list for one server, cached in KV; a stale copy beats losing the tools. */
-export async function workspaceTools(env: Env, id: WorkspaceId): Promise<Tool[]> {
-  const key = `workspace:${id}:tools`
-  const cached = await env.OAUTH_KV.get<CachedTools>(key, "json")
-  if (cached && Date.now() - cached.at < TOOLS_MAX_AGE) return cached.tools
-  try {
+export function workspaceTools(env: Env, id: WorkspaceId): Promise<Tool[]> {
+  return cachedTools(env.OAUTH_KV, `workspace:${id}:tools`, async () => {
     const client = await connect(env, id)
     try {
-      const { tools } = await client.listTools()
-      await env.OAUTH_KV.put(key, JSON.stringify({ at: Date.now(), tools } satisfies CachedTools))
-      return tools
+      return (await client.listTools()).tools
     } finally {
       await client.close()
     }
-  } catch (error) {
-    if (!cached) throw error
-    console.error(`workspace ${id}: refreshing tools failed, using the cached list`, error)
-    return cached.tools
-  }
+  })
 }
 
 let codec: { secret: string; codec: Promise<RequestStateCodec<RelayState>> } | undefined

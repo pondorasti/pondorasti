@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
+import { timedFetch } from "../shared/fetch"
 import { call } from "../shared/result"
 
 const API = "https://api.hevyapp.com/v1"
@@ -111,12 +112,10 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY">) 
     }
     const headers: Record<string, string> = { "api-key": env.HEVY_API_KEY }
     if (body !== undefined) headers["Content-Type"] = "application/json"
-    const res = await fetch(url, {
+    const res = await timedFetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      redirect: "manual",
-      signal: AbortSignal.timeout(30_000)
+      body: body === undefined ? undefined : JSON.stringify(body)
     })
     const text = await res.text()
     if (!res.ok) throw new Error(`Hevy ${res.status}: ${text.slice(0, 300)}`)

@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, afterEach, expect, test, vi } from "vite-plus/te
 import { finishLogin, getSession, logout, startLogin } from "./auth"
 import { authorize } from "./authorize"
 import { connect } from "./connect"
+import { UPSTREAMS } from "./connectors/upstream/proxy"
 
 const origin = "https://mcp.example.com"
 const owner = "pondorasti@gmail.com"
@@ -234,6 +235,21 @@ test.each([
   expect((await startLogin(post("/login/google", { returnTo }), env)).status).toBe(400)
   expect(store.size).toBe(0)
 })
+
+test.each(["google", "notion", ...Object.keys(UPSTREAMS)])(
+  "signing in from /connect/%s while signed out returns to that page",
+  async (id) => {
+    const page = await connect(new Request(`${origin}/connect/${id}`), env)
+    expect(page?.status).toBe(200)
+    const html = await page!.text()
+    // Notion's page needs no session; the others offer Google sign-in that returns there.
+    const returnTo = html.match(/name="returnTo" value="([^"]+)"/)?.[1] ?? `/connect/${id}`
+    expect(id === "notion" || html.includes('formaction="/login/google"')).toBe(true)
+    expect(returnTo).toBe(`/connect/${id}`)
+    const { response } = await signIn(returnTo)
+    expect(response.headers.get("Location")).toBe(`${origin}/connect/${id}`)
+  }
+)
 
 test("cross-origin forms cannot start login or mutate a connection", async () => {
   expect(
