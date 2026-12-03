@@ -26,13 +26,14 @@ authorization server and the MCP server; the upstream credentials never leave it
   OAuth client in the `alexandru-mcp` Google Cloud project. Client credentials are
   Cloudflare secrets; account tokens stay in `OAUTH_KV`.
 - `src/connectors/upstream.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
-  (YC and Robinhood). Link YC at `/connect/yc` after signing in with Google; link
-  Robinhood with the local helper below. Registration and tokens stay in `OAUTH_KV`.
-  Tool lists are cached there for an hour; calls always go live.
+  (YC, Robinhood and Luma). Link YC at `/connect/yc` and Luma at `/connect/luma` after
+  signing in with Google; link Robinhood with the local helper below. Registration and
+  tokens stay in `OAUTH_KV`. Tool lists are cached there for an hour; calls always go live.
 
 To add an API-key service, write `src/connectors/<name>.ts` exporting a
 `register<Name>(server, env)` and add it to `connectors` in `src/mcp.ts`. To add a remote
-MCP server, add its URL to `UPSTREAMS` in `src/connectors/upstream.ts`.
+MCP server, add its URL to `UPSTREAMS` in `src/connectors/upstream.ts`; set
+`clientIdMetadataDocument: true` if it only accepts Client ID Metadata Documents.
 
 ## Local development
 
@@ -64,7 +65,8 @@ bunx wrangler secret put NOTION_TOKEN     # internal integration token, not a pe
 bun run deploy
 ```
 
-Link Google and YC once at `https://mcp.alexandru.so/connect/google` and `/connect/yc`.
+Link Google, YC and Luma once at `https://mcp.alexandru.so/connect/google`, `/connect/yc`
+and `/connect/luma`.
 For Robinhood, use the local helper below; `/connect/robinhood` shows its status.
 Google needs the callback URL
 `https://mcp.alexandru.so/connect/google/callback` on its OAuth client; local
@@ -79,7 +81,7 @@ Sign-in starts are limited to five per minute per IP.
 
 In your MCP client, add `https://mcp.alexandru.so/mcp` as a custom connector and
 sign in with Google, then approve the app. Hevy is available immediately after its API
-key is configured. Google, YC, and Robinhood tools appear after their account sign-in completes.
+key is configured. Google, YC, Robinhood, and Luma tools appear after their account sign-in completes.
 
 ## Robinhood
 
@@ -106,6 +108,26 @@ It does not start the unsupported hosted flow or erase existing credentials.
 Tools use the `robinhood_` prefix and preserve upstream schemas and annotations.
 They include account, market-data, and trading tools. Linking places no orders.
 Robinhood may require account onboarding, which you complete directly with Robinhood.
+
+## Luma
+
+Luma uses its official hosted MCP at `https://mcp.luma.com`. It has no dynamic client
+registration and issues no client IDs, so the gateway identifies itself with a Client ID
+Metadata Document: its `client_id` is
+`https://mcp.alexandru.so/connect/luma/client-metadata.json`, a public client (PKCE, no
+secret) whose only redirect URI is `https://mcp.alexandru.so/connect/luma/callback`.
+Luma fetches that document during sign-in, so nothing needs to be registered with Luma
+and no secret is required.
+
+After deploying, sign in with Google at `/connect/luma` and authorize in Luma. Tokens live in
+`OAUTH_KV` under `upstream:luma:*` and are refreshed by the Worker. Tools use the `luma_`
+prefix and keep Luma's schemas and annotations. Luma can't cancel events or issue refunds.
+Local development can't link Luma, because Luma can only fetch an HTTPS metadata document.
+
+The gateway does not advertise elicitation upstream. Each gateway request is stateless,
+so it can't hold a Luma call open while relaying a prompt to you, and Luma uses its
+non-interactive path instead. If Luma needs you in a browser (URL elicitation), the tool
+returns the link with an error asking you to open it and retry.
 
 ## Notion page access
 

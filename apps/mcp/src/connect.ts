@@ -1,17 +1,27 @@
 import { finishGoogleSignIn, isGoogleConnected, startGoogleSignIn } from "./connectors/google"
 import { getSession, rejectForeignPost, type Session } from "./auth"
-import { KvOAuthProvider, UPSTREAMS, authorizeUpstream, isUpstreamId } from "./connectors/upstream"
+import {
+  KvOAuthProvider,
+  UPSTREAMS,
+  authorizeUpstream,
+  clientMetadataDocument,
+  isUpstreamId
+} from "./connectors/upstream"
 import { STYLE, escape, html, text } from "./login"
 
 /**
- * Links the gateway to an account, for proxied MCP upstreams (yc, robinhood) and for
+ * Links the gateway to an account, for proxied MCP upstreams (yc, robinhood, luma) and for
  * Google (gmail_* and calendar_* tools):
  *   GET  /connect/<id>           Google sign-in or connection form
  *   POST /connect/<id>           owner session → redirect to the provider's sign-in
  *   GET  /connect/<id>/callback  exchange the code, store tokens in KV
+ *   GET  /connect/<id>/client-metadata.json  public OAuth client ID (CIMD upstreams, e.g. luma)
  */
 export async function connect(request: Request, env: Env): Promise<Response | undefined> {
-  const match = new URL(request.url).pathname.match(/^\/connect\/([a-z]+)(\/callback)?$/)
+  const { pathname } = new URL(request.url)
+  const metadata = pathname.match(/^\/connect\/([a-z]+)\/client-metadata\.json$/)
+  if (metadata) return clientMetadata(request, env, metadata[1])
+  const match = pathname.match(/^\/connect\/([a-z]+)(\/callback)?$/)
   if (!match) return undefined
   const [, id, callback] = match
   if (id === "notion") {
@@ -99,6 +109,14 @@ Sharing a parent page includes its child pages.</p>`
     session,
     `/connect/${id}`
   )
+}
+
+/** Fetched by the upstream's authorization server, so it is public and cacheable. */
+function clientMetadata(request: Request, env: Env, id: string) {
+  const document = isUpstreamId(id) ? clientMetadataDocument(id, env) : undefined
+  if (!document) return text("Not found", 404)
+  if (request.method !== "GET" && request.method !== "HEAD") return text("Method not allowed", 405)
+  return Response.json(document, { headers: { "Cache-Control": "public, max-age=3600" } })
 }
 
 async function connectGoogle(request: Request, env: Env, callback: boolean, session: Session) {

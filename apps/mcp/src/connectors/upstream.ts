@@ -2,6 +2,7 @@ import {
   Client,
   StreamableHTTPClientTransport,
   UnauthorizedError,
+  UrlElicitationRequiredError,
   auth,
   type OAuthClientMetadata,
   type OAuthClientProvider,
@@ -16,14 +17,27 @@ import {
 } from "@modelcontextprotocol/server"
 import { type ToolResult, toolError } from "./result"
 
+type Upstream = {
+  name: string
+  url: string
+  /**
+   * Identify the gateway with a Client ID Metadata Document instead of dynamic client
+   * registration: the client_id is the URL of the document served at
+   * /connect/<id>/client-metadata.json, which the upstream fetches during sign-in.
+   */
+  clientIdMetadataDocument?: true
+}
+
 /**
  * Remote MCP servers the gateway signs into once (via /connect/<id>) and proxies as
  * <id>_<tool>. Their OAuth client registration and tokens live in OAUTH_KV.
  */
 export const UPSTREAMS = {
   yc: { name: "YC", url: "https://api.ycombinator.com/v1/mcp" },
-  robinhood: { name: "Robinhood", url: "https://agent.robinhood.com/mcp/trading" }
-} as const
+  robinhood: { name: "Robinhood", url: "https://agent.robinhood.com/mcp/trading" },
+  // Luma has no dynamic client registration and issues no client IDs; CIMD only.
+  luma: { name: "Luma", url: "https://mcp.luma.com", clientIdMetadataDocument: true }
+} as const satisfies Record<string, Upstream>
 
 export type UpstreamId = keyof typeof UPSTREAMS
 
@@ -48,6 +62,13 @@ export class KvOAuthProvider implements OAuthClientProvider {
 
   get redirectUrl() {
     return `${this.env.PUBLIC_ORIGIN}/connect/${this.id}/callback`
+  }
+
+  /** Set only for CIMD upstreams; auth() then uses it as the client_id instead of registering. */
+  get clientMetadataUrl() {
+    const upstream: Upstream = UPSTREAMS[this.id]
+    if (!upstream.clientIdMetadataDocument) return undefined
+    return `${this.env.PUBLIC_ORIGIN}/connect/${this.id}/client-metadata.json`
   }
 
   get clientMetadata(): OAuthClientMetadata {
@@ -131,6 +152,17 @@ export class KvOAuthProvider implements OAuthClientProvider {
   }
 }
 
+/**
+ * The document a CIMD upstream fetches to resolve our client_id: a public client
+ * (PKCE, no secret) whose only redirect URI is /connect/<id>/callback.
+ */
+export function clientMetadataDocument(id: UpstreamId, env: Env) {
+  const provider = new KvOAuthProvider(id, env)
+  const clientId = provider.clientMetadataUrl
+  if (!clientId) return undefined
+  return { client_id: clientId, ...provider.clientMetadata }
+}
+
 /** Starts or finishes the upstream sign-in; see src/connect.ts. */
 export function authorizeUpstream(
   id: UpstreamId,
@@ -145,6 +177,10 @@ export function authorizeUpstream(
 }
 
 async function connect(id: UpstreamId, provider: KvOAuthProvider) {
+  // No elicitation capability: each gateway request is stateless and short-lived, so a
+  // prompt from the upstream can't be relayed to the person and answered mid-call.
+  // Spec-compliant upstreams therefore take their non-interactive path; a URL
+  // elicitation (-32042) is returned to the model as a link to open (see below).
   const client = new Client({ name: "alexandru-mcp", version: "0.1.0" })
   await client.connect(
     new StreamableHTTPClientTransport(new URL(UPSTREAMS[id].url), { authProvider: provider })
@@ -200,9 +236,21 @@ export async function registerUpstream(server: McpServer, env: Env, id: Upstream
               `${UPSTREAMS[id].name} sign-in expired. Reconnect at ${env.PUBLIC_ORIGIN}/connect/${id}`
             )
           }
+          if (error instanceof UrlElicitationRequiredError) {
+            return toolError(urlElicitationMessage(UPSTREAMS[id].name, error))
+          }
           return toolError(error)
         }
       }
     )
   }
+}
+
+/** The upstream needs the person in a browser (e.g. to confirm or pay); hand them the link. */
+function urlElicitationMessage(name: string, error: UrlElicitationRequiredError) {
+  const steps = error.elicitations.map((step) => `- ${step.message}: ${step.url}`)
+  return [
+    `${name} needs you to finish this in a browser. Open the link, then retry the tool:`,
+    ...steps
+  ].join("\n")
 }
