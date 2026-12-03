@@ -25,6 +25,18 @@ authorization server and the MCP server; the upstream credentials never leave it
 - `src/connectors/google.ts`: one Google sign-in for Gmail and Calendar, using the
   OAuth client in the `alexandru-mcp` Google Cloud project. Client credentials are
   Cloudflare secrets; account tokens stay in `OAUTH_KV`.
+- `src/connectors/workspace.ts`, `gmail.ts`, `calendar.ts`: Gmail and Calendar proxy
+  Google's hosted Workspace MCP servers, which Google requires AI agents to use instead
+  of the REST APIs from 2027-02-01. Every Google tool appears as `gmail_<tool>` or
+  `calendar_<tool>`. The older gateway tool names keep their old arguments. Sending
+  (`gmail_send_message`, `gmail_reply`, `gmail_forward`) also needs `confirm: true`.
+  `calendar_free_busy` and "this and following" recurring edits still use the Calendar
+  REST API, because Google's server can't do them yet.
+- Google asks you to approve some actions, such as reading mail from outside senders
+  and sending, through an MCP approval form. The gateway passes the form to your MCP
+  client and never answers it. Only clients on MCP protocol 2026-07-28 with form
+  elicitation can show the form; older clients get an error describing what Google
+  wanted approved.
 - `src/connectors/upstream.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
   (YC, Robinhood and Luma). Link YC at `/connect/yc` and Luma at `/connect/luma` after
   signing in with Google; link Robinhood with the local helper below. Registration and
@@ -68,6 +80,10 @@ bun run deploy
 Link Google, YC and Luma once at `https://mcp.alexandru.so/connect/google`, `/connect/yc`
 and `/connect/luma`.
 For Robinhood, use the local helper below; `/connect/robinhood` shows its status.
+The Google OAuth client must have **Use this client for an AI-powered agent** turned on,
+and the project needs `gmailmcp.googleapis.com` and `calendarmcp.googleapis.com` enabled
+alongside the Gmail and Calendar APIs. Reconnect `/connect/google` whenever
+`GOOGLE_SCOPES` in `google.ts` changes.
 Google needs the callback URL
 `https://mcp.alexandru.so/connect/google/callback` on its OAuth client; local
 development uses `http://localhost:8787/connect/google/callback`.
@@ -148,4 +164,6 @@ to page access take effect on subsequent API calls without redeploying. Search i
 title-based over shared pages/data sources; hosted Notion MCP's AI, connected-app
 search, and agent tools are not exposed by this connector.
 
-Run `bun run test` for the login, consent, and Notion permission-error checks.
+Run `bun run test` for the login, consent, Notion permission-error, and Workspace
+proxy checks. The Workspace tests run against fake servers registered with Google's
+recorded tool schemas (`*-mcp-tools.fixture.json`, from `tools/list` on 2026-12-03).

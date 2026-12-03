@@ -1,189 +1,368 @@
+import type { Tool } from "@modelcontextprotocol/client"
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import { googleApi } from "./google"
 import { call } from "./result"
+import {
+  type WorkspaceToolOptions,
+  extendSchema,
+  registerWorkspaceTool,
+  workspaceTools
+} from "./workspace"
 
 const API = "https://www.googleapis.com/calendar/v3"
-const readOnly = { readOnlyHint: true, openWorldHint: true } as const
+const dateOnly = /^\d{4}-\d{2}-\d{2}$/
 
-const calendarId = z
-  .string()
-  .default("primary")
-  .describe("Calendar id from calendar_list_calendars; 'primary' is the main calendar")
-const dateTime = z.iso.datetime({ offset: true })
+/**
+ * Google Calendar through Google's Calendar MCP server: every Google tool as
+ * `calendar_<name>`, with Google's arguments. On top of Google's tools:
+ *
+ * - calendar_list_events and calendar_create_event still accept the gateway's older
+ *   arguments (timeMin/timeMax/query/maxResults; start/end/attendee emails/
+ *   notifyAttendees). calendar_list_calendars needs no adapting.
+ * - update, delete and respond take a `modificationScope` for recurring events:
+ *   one instance, the whole series, or (update only) this and following instances.
+ * - calendar_free_busy, which Google's server has no equivalent of.
+ *
+ * calendar_free_busy and "this and following" edits call the Calendar REST API, which
+ * Google's agent policy rules out from 2027-02-01; move them when Google's server can.
+ */
+export async function registerCalendar(server: McpServer, env: Env) {
+  for (const tool of await workspaceTools(env, "calendar")) {
+    registerWorkspaceTool(server, env, "calendar", tool, calendarOptions(tool, env))
+  }
+  registerFreeBusy(server, env)
+}
+
+function calendarOptions(tool: Tool, env: Env): WorkspaceToolOptions | undefined {
+  switch (tool.name) {
+    case "list_events":
+      return listEvents(tool)
+    case "create_event":
+      return createEvent(tool)
+    case "update_event":
+      return recurring(tool, env, ["thisEventOnly", "thisAndFollowing", "all"])
+    case "delete_event":
+    case "respond_to_event":
+      return recurring(tool, env, ["thisEventOnly", "all"])
+  }
+  return undefined
+}
+
+function listEvents(tool: Tool): WorkspaceToolOptions {
+  return {
+    inputSchema: extendSchema(tool.inputSchema, {
+      timeMin: { type: "string", description: "Same as startTime." },
+      timeMax: { type: "string", description: "Same as endTime." },
+      query: { type: "string", description: "Same as fullText." },
+      maxResults: { type: "integer", minimum: 1, maximum: 250, description: "Same as pageSize." }
+    }),
+    handle: ({ timeMin, timeMax, query, maxResults, ...args }, relay) =>
+      relay.forward("list_events", {
+        ...args,
+        startTime: args.startTime ?? timeMin,
+        endTime: args.endTime ?? timeMax,
+        fullText: args.fullText ?? query,
+        pageSize: args.pageSize ?? maxResults
+      })
+  }
+}
+
+function createEvent(tool: Tool): WorkspaceToolOptions {
+  const attendees = tool.inputSchema.properties?.attendees as { items?: object } | undefined
+  return {
+    inputSchema: extendSchema(
+      tool.inputSchema,
+      {
+        start: { type: "string", description: "Same as startTime; YYYY-MM-DD makes it all-day." },
+        end: { type: "string", description: "Same as endTime; YYYY-MM-DD is exclusive." },
+        attendees: {
+          ...attendees,
+          items: { anyOf: [{ type: "string", description: "Email address" }, attendees?.items] }
+        },
+        notifyAttendees: {
+          type: "boolean",
+          description: "true for notificationLevel ALL, false for NONE."
+        }
+      },
+      { optional: ["startTime", "endTime"] }
+    ),
+    handle: ({ start, end, notifyAttendees, ...args }, relay) => {
+      const legacy = start !== undefined || end !== undefined
+      const event = {
+        ...args,
+        startTime: args.startTime ?? localTime(start),
+        endTime: args.endTime ?? localTime(end),
+        allDay: args.allDay ?? (dateOnly.test(String(start)) || undefined),
+        attendees: (args.attendees as unknown[] | undefined)?.map((attendee) =>
+          typeof attendee === "string" ? { email: attendee } : attendee
+        ),
+        // The old tool emailed attendees only when asked; Google's default is ALL.
+        notificationLevel:
+          args.notificationLevel ??
+          (notifyAttendees !== undefined
+            ? notifyAttendees
+              ? "ALL"
+              : "NONE"
+            : legacy
+              ? "NONE"
+              : undefined)
+      }
+      if (!event.startTime || !event.endTime) throw new Error("startTime and endTime are required.")
+      return relay.forward("create_event", event)
+    }
+  }
+}
+
+type Scope = "thisEventOnly" | "thisAndFollowing" | "all"
+
+function recurring(tool: Tool, env: Env, scopes: Scope[]): WorkspaceToolOptions {
+  const following = scopes.includes("thisAndFollowing")
+  return {
+    inputSchema: extendSchema(tool.inputSchema, {
+      modificationScope: {
+        type: "string",
+        enum: scopes,
+        description:
+          "For recurring events: thisEventOnly (needs originalStartTime), all (the whole " +
+          "series)" +
+          (following ? ", or thisAndFollowing (needs futureStartDate)" : "") +
+          ". Leave out to act on eventId as given; an instance id from list_events " +
+          "already targets one occurrence."
+      },
+      originalStartTime: {
+        type: "string",
+        description:
+          "With thisEventOnly: the occurrence's original start, as an ISO 8601 time with " +
+          "offset, or YYYY-MM-DD for all-day series."
+      },
+      ...(following && {
+        futureStartDate: {
+          type: "string",
+          description:
+            "With thisAndFollowing: original start of the first occurrence to change " +
+            "(ISO 8601 with offset, or YYYY-MM-DD for all-day series)."
+        }
+      })
+    }),
+    handle: async ({ modificationScope, originalStartTime, futureStartDate, ...args }, relay) => {
+      const eventId = String(args.eventId)
+      switch (modificationScope as Scope | undefined) {
+        case "thisEventOnly":
+          if (typeof originalStartTime !== "string") {
+            throw new Error("thisEventOnly needs originalStartTime.")
+          }
+          return relay.forward(tool.name, {
+            ...args,
+            eventId: instanceId(seriesId(eventId), originalStartTime)
+          })
+        case "all":
+          return relay.forward(tool.name, { ...args, eventId: seriesId(eventId) })
+        case "thisAndFollowing":
+          if (typeof futureStartDate !== "string") {
+            throw new Error("thisAndFollowing needs futureStartDate.")
+          }
+          return call(() => updateFollowing(env, { ...args, eventId, futureStartDate }))({})
+        default:
+          return relay.forward(tool.name, args)
+      }
+    }
+  }
+}
+
+/** Instance ids are `<series>_<UTC start>`; strip that suffix to get the series. */
+export function seriesId(eventId: string) {
+  return eventId.replace(/_\d{8}(T\d{6}Z)?$/, "")
+}
+
+export function instanceId(series: string, originalStart: string) {
+  if (dateOnly.test(originalStart)) return `${series}_${originalStart.replace(/-/g, "")}`
+  const start = new Date(originalStart)
+  if (Number.isNaN(start.getTime())) throw new Error(`Can't read "${originalStart}" as a time.`)
+  return `${series}_${basicUtc(start)}`
+}
+
+const basicUtc = (time: Date) => `${time.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`
+
+/** YYYY-MM-DD → local midnight, which is how Google's tools take all-day bounds. */
+function localTime(value: unknown) {
+  if (typeof value !== "string") return undefined
+  return dateOnly.test(value) ? `${value}T00:00:00` : value
+}
+
+// "This and following" over REST: end the series before the given occurrence, then
+// start a copy of it there with the changes applied. Google's update_event can't
+// change a series' recurrence, so this can't go through the MCP server yet.
 
 type EventTime = { dateTime?: string; date?: string; timeZone?: string }
 type Event = {
   id: string
-  status: string
   summary?: string
   description?: string
   location?: string
+  colorId?: string
+  visibility?: string
+  transparency?: string
   start: EventTime
   end: EventTime
+  recurrence?: string[]
+  attendees?: unknown[]
+  reminders?: unknown
+  guestsCanModify?: boolean
+  guestsCanInviteOthers?: boolean
+  guestsCanSeeOtherGuests?: boolean
   htmlLink: string
-  hangoutLink?: string
-  organizer?: { email: string; self?: boolean }
-  attendees?: { email: string; responseStatus: string; self?: boolean; optional?: boolean }[]
-  recurringEventId?: string
 }
 
-/** Google Calendar for the signed-in Google account. */
-export function registerCalendar(server: McpServer, env: Env) {
-  const calendar = <T>(path: string, init?: { method?: string; body?: unknown }) =>
-    googleApi<T>(env, `${API}${path}`, init)
+const FOLLOWING_FIELDS = [
+  "calendarId",
+  "eventId",
+  "futureStartDate",
+  "notificationLevel",
+  "summary",
+  "description",
+  "location",
+  "colorId",
+  "visibility",
+  "availability",
+  "startTime",
+  "endTime",
+  "timeZone"
+]
 
-  server.registerTool(
-    "calendar_list_calendars",
-    {
-      title: "List calendars",
-      description: "Calendars the account can see, with ids for the other calendar_* tools.",
-      inputSchema: z.object({}),
-      annotations: readOnly
-    },
-    call(async () => {
-      const { items } = await calendar<{
-        items: {
-          id: string
-          summary: string
-          primary?: boolean
-          accessRole: string
-          timeZone: string
-        }[]
-      }>("/users/me/calendarList")
-      return {
-        calendars: items.map(({ id, summary, primary, accessRole, timeZone }) => ({
-          id,
-          summary,
-          primary,
-          accessRole,
-          timeZone
-        }))
-      }
-    })
+export async function updateFollowing(env: Env, args: Record<string, unknown>) {
+  const unsupported = Object.keys(args).filter((key) => !FOLLOWING_FIELDS.includes(key))
+  if (unsupported.length) {
+    throw new Error(
+      `thisAndFollowing can't change ${unsupported.join(", ")}; it supports ` +
+        `${FOLLOWING_FIELDS.slice(4).join(", ")}.`
+    )
+  }
+  const calendarId = typeof args.calendarId === "string" ? args.calendarId : "primary"
+  const cut = String(args.futureStartDate)
+  const level = typeof args.notificationLevel === "string" ? args.notificationLevel : "ALL"
+  const sendUpdates =
+    ({ ALL: "all", EXTERNAL_ONLY: "externalOnly", NONE: "none" } as Record<string, string>)[
+      level
+    ] ?? "all"
+  const events = `${API}/calendars/${encodeURIComponent(calendarId)}/events`
+  const query = `?sendUpdates=${sendUpdates}`
+
+  const series = await googleApi<Event>(
+    env,
+    `${events}/${encodeURIComponent(seriesId(String(args.eventId)))}`
   )
+  if (!series.recurrence?.some((rule) => rule.startsWith("RRULE:"))) {
+    throw new Error("This event isn't recurring; update it without modificationScope.")
+  }
+  const allDay = series.start.date !== undefined
+  if (allDay !== dateOnly.test(cut)) {
+    throw new Error(
+      allDay
+        ? "This series is all-day: give futureStartDate as YYYY-MM-DD."
+        : "Give futureStartDate as an ISO 8601 time with offset."
+    )
+  }
+  const cutAt = new Date(allDay ? `${cut}T00:00:00Z` : cut)
+  if (Number.isNaN(cutAt.getTime())) throw new Error(`Can't read "${cut}" as a time.`)
 
-  server.registerTool(
-    "calendar_list_events",
-    {
-      title: "List calendar events",
-      description:
-        "Events in a time window (default: the next 7 days), recurring events expanded, " +
-        "ordered by start time. Optional free-text query matches title, description, " +
-        "location and attendees.",
-      inputSchema: z.object({
-        calendarId,
-        timeMin: dateTime.optional().describe("ISO 8601 with offset; default now"),
-        timeMax: dateTime.optional().describe("ISO 8601 with offset; default timeMin + 7 days"),
-        query: z.string().optional(),
-        maxResults: z.number().int().min(1).max(100).default(25)
-      }),
-      annotations: readOnly
-    },
-    call(async ({ calendarId, timeMin, timeMax, query, maxResults }) => {
-      const start = timeMin ? new Date(timeMin) : new Date()
-      const end = timeMax ? new Date(timeMax) : new Date(start.getTime() + 7 * 86_400_000)
-      const params = new URLSearchParams({
-        timeMin: start.toISOString(),
-        timeMax: end.toISOString(),
-        singleEvents: "true",
-        orderBy: "startTime",
-        maxResults: String(maxResults)
-      })
-      if (query) params.set("q", query)
-      const result = await calendar<{ items: Event[]; timeZone: string }>(
-        `/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`
-      )
-      return {
-        timeZone: result.timeZone,
-        events: result.items.filter((e) => e.status !== "cancelled").map(summarize)
-      }
-    })
+  // UNTIL is inclusive, so end the old series just before the cut.
+  const until = allDay
+    ? new Date(cutAt.getTime() - 86_400_000).toISOString().slice(0, 10).replace(/-/g, "")
+    : basicUtc(new Date(cutAt.getTime() - 1000))
+  const capped = series.recurrence.map((rule) =>
+    rule.startsWith("RRULE:") ? `${rule.replace(/;(UNTIL|COUNT)=[^;]*/g, "")};UNTIL=${until}` : rule
   )
+  const duration =
+    Date.parse(series.end.dateTime ?? `${series.end.date}T00:00:00Z`) -
+    Date.parse(series.start.dateTime ?? `${series.start.date}T00:00:00Z`)
 
+  const timeZone = (args.timeZone as string | undefined) ?? series.start.timeZone
+  const time = (value: string): EventTime =>
+    allDay ? { date: value.slice(0, 10) } : { dateTime: value, timeZone }
+  const startValue = (args.startTime as string | undefined) ?? cut
+  const endValue = (args.endTime as string | undefined) ?? shift(startValue, duration, allDay)
+  const next = {
+    summary: args.summary ?? series.summary,
+    description: args.description ?? series.description,
+    location: args.location ?? series.location,
+    colorId: args.colorId ?? series.colorId,
+    visibility: args.visibility ?? series.visibility,
+    transparency:
+      args.availability === "AVAILABILITY_FREE"
+        ? "transparent"
+        : args.availability === "AVAILABILITY_BUSY"
+          ? "opaque"
+          : series.transparency,
+    start: time(startValue),
+    end: time(endValue),
+    // A COUNT applied to the whole series; the remainder can't be worked out reliably.
+    recurrence: series.recurrence.map((rule) => rule.replace(/;COUNT=[^;]*/g, "")),
+    attendees: series.attendees,
+    reminders: series.reminders,
+    guestsCanModify: series.guestsCanModify,
+    guestsCanInviteOthers: series.guestsCanInviteOthers,
+    guestsCanSeeOtherGuests: series.guestsCanSeeOtherGuests
+  }
+
+  await googleApi(env, `${events}/${encodeURIComponent(series.id)}${query}`, {
+    method: "PATCH",
+    body: { recurrence: capped }
+  })
+  let created: Event
+  try {
+    created = await googleApi<Event>(env, `${events}${query}`, { method: "POST", body: next })
+  } catch (error) {
+    // Put the series back rather than silently dropping its later occurrences.
+    await googleApi(env, `${events}/${encodeURIComponent(series.id)}?sendUpdates=none`, {
+      method: "PATCH",
+      body: { recurrence: series.recurrence }
+    })
+    throw error
+  }
+  return {
+    endedSeries: { id: series.id, recurrence: capped },
+    newSeries: { id: created.id, start: created.start, end: created.end, link: created.htmlLink }
+  }
+}
+
+/** Adds a duration to a start time, keeping its form (date, local, or with offset). */
+function shift(start: string, duration: number, allDay: boolean) {
+  if (allDay) {
+    return new Date(Date.parse(`${start.slice(0, 10)}T00:00:00Z`) + duration)
+      .toISOString()
+      .slice(0, 10)
+  }
+  const local = !/(Z|[+-]\d{2}:\d{2})$/.test(start)
+  const shifted = new Date(Date.parse(local ? `${start}Z` : start) + duration).toISOString()
+  return local ? shifted.slice(0, 19) : shifted
+}
+
+function registerFreeBusy(server: McpServer, env: Env) {
+  const dateTime = z.iso.datetime({ offset: true })
   server.registerTool(
     "calendar_free_busy",
     {
       title: "Check free/busy",
-      description: "Busy intervals across one or more calendars, for finding open slots.",
+      description:
+        "Busy intervals across one or more calendars, including other people's calendars " +
+        "shared with free/busy access, for finding open slots. To get suggested meeting " +
+        "times instead, use calendar_suggest_time.",
       inputSchema: z.object({
         timeMin: dateTime,
         timeMax: dateTime,
         calendarIds: z.array(z.string()).min(1).default(["primary"])
       }),
-      annotations: readOnly
+      annotations: { readOnlyHint: true, openWorldHint: true }
     },
     call(async ({ timeMin, timeMax, calendarIds }) => {
-      const result = await calendar<{
+      const result = await googleApi<{
         calendars: Record<string, { busy: { start: string; end: string }[]; errors?: unknown[] }>
-      }>("/freeBusy", {
+      }>(env, `${API}/freeBusy`, {
         method: "POST",
         body: { timeMin, timeMax, items: calendarIds.map((id) => ({ id })) }
       })
       return result.calendars
     })
   )
-
-  server.registerTool(
-    "calendar_create_event",
-    {
-      title: "Create calendar event",
-      description:
-        "Add an event. Pass start/end as ISO 8601 date-times with offset, or as YYYY-MM-DD " +
-        "dates for an all-day event (end date is exclusive). Attendees are only emailed " +
-        "when notifyAttendees is true.",
-      inputSchema: z.object({
-        calendarId,
-        summary: z.string().min(1),
-        start: z.string().describe("ISO 8601 date-time with offset, or YYYY-MM-DD"),
-        end: z.string().describe("ISO 8601 date-time with offset, or YYYY-MM-DD"),
-        description: z.string().optional(),
-        location: z.string().optional(),
-        attendees: z.array(z.email()).optional(),
-        notifyAttendees: z.boolean().default(false)
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
-    },
-    call(async ({ calendarId, summary, start, end, description, location, attendees, ...rest }) => {
-      const time = (value: string): EventTime =>
-        /^\d{4}-\d{2}-\d{2}$/.test(value) ? { date: value } : { dateTime: value }
-      const params = new URLSearchParams({ sendUpdates: rest.notifyAttendees ? "all" : "none" })
-      const event = await calendar<Event>(
-        `/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
-        {
-          method: "POST",
-          body: {
-            summary,
-            description,
-            location,
-            start: time(start),
-            end: time(end),
-            attendees: attendees?.map((email) => ({ email }))
-          }
-        }
-      )
-      return summarize(event)
-    })
-  )
-}
-
-function summarize(event: Event) {
-  return {
-    id: event.id,
-    summary: event.summary ?? "(no title)",
-    start: event.start.dateTime ?? event.start.date,
-    end: event.end.dateTime ?? event.end.date,
-    allDay: event.start.date !== undefined,
-    location: event.location,
-    description: event.description?.slice(0, 500),
-    meetLink: event.hangoutLink,
-    organizer: event.organizer?.self ? "me" : event.organizer?.email,
-    attendees: event.attendees?.map((a) => ({
-      email: a.self ? "me" : a.email,
-      response: a.responseStatus,
-      optional: a.optional
-    })),
-    recurring: event.recurringEventId !== undefined,
-    link: event.htmlLink
-  }
 }
