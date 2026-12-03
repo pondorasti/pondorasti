@@ -1,12 +1,12 @@
 import { createRemoteJWKSet, jwtVerify } from "jose"
-import { CONNECT_PAGES } from "./connect-pages"
+import { CONNECT_PAGES } from "./connectors/registry"
 import { timedFetch } from "./connectors/shared/fetch"
 import { field, text } from "./login"
 
 const FLOW_TTL = 10 * 60
 const SESSION_TTL = 8 * 60 * 60
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"))
-const returnPaths = new Set(["/", "/authorize", ...CONNECT_PAGES])
+const returnPaths = new Set(["/", "/authorize", "/clients", ...CONNECT_PAGES])
 
 type Flow = {
   browserHash: string
@@ -65,7 +65,7 @@ export async function getSession(request: Request, env: Env): Promise<Session | 
   return session
 }
 
-/** Login URLs can only return to our own consent or account-linking pages. */
+/** Login URLs can only return to our own consent, client or account-linking pages. */
 function returnPath(value: string, env: Env) {
   try {
     const url = new URL(value, env.PUBLIC_ORIGIN)

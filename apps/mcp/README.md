@@ -10,13 +10,33 @@ authorization server and the MCP server; the upstream credentials never leave it
   registration (DCR and Client ID Metadata Documents), the token endpoint, and guards
   `/mcp`. Grants live in the `OAUTH_KV` namespace.
 - `src/authorize.ts`: the consent page. It shows which app is asking and where the
-  tokens go, then requires the owner's Google session before approving access.
+  tokens go, lets you choose which connector groups it may use (all are checked by
+  default), then requires the owner's Google session before approving access. The
+  groups are stored in the grant's encrypted props; `/mcp` registers only their tools.
+  Clients approved before groups existed keep the groups that existed then
+  (`GROUPS_BEFORE_SCOPES` in `src/connectors/groups.ts`); a new group needs a new approval.
+- `src/clients.ts`: `/clients`, behind the owner's Google session, lists every approved
+  client with what it can use and when it expires, and revokes grants (the grant and
+  all its tokens are deleted; the client has to be approved again).
 - `src/auth.ts`: Google OpenID Connect sign-in, restricted to `LOGIN_GOOGLE_EMAIL`.
   It verifies Google's signature, issuer, audience, nonce, token expiry, and verified
   email. Login flows use PKCE and a browser-bound state cookie. Browser sessions
   last eight hours; session identifiers are stored hashed in `OAUTH_KV`.
 - `src/mcp.ts`: stateless MCP server (`createMcpHandler` from MCP SDK v2). Each
-  connector registers prefixed tools.
+  connector the client was granted registers prefixed tools.
+- `src/connectors/registry.ts`: every connector, in one list: id, name, tool prefixes,
+  consent group, `register`, and optional `/connect` handlers, status and extra HTTP
+  routes (`ConnectorEntry` in `src/connectors/shared/connector.ts`). The MCP server,
+  `/connect/<id>`, login return paths and the consent page all read it.
+- `src/credentials/`: account credentials (the Google refresh token, each upstream's
+  client registration and tokens) live in a `CredentialStore` Durable Object, one per
+  credential (`google`, `upstream:<id>`), encrypted at rest with AES-256-GCM under the
+  `CREDENTIALS_KEY` secret. Each value is bound to its credential and field. The object
+  is the only place a credential is read or refreshed, and it runs refreshes one at a
+  time, so concurrent requests never spend the same rotating refresh token. Tool calls
+  get access tokens only. Credentials that predate the store (plaintext in `OAUTH_KV`)
+  move in on first use and are deleted from KV; the store checks KV again at most once
+  a minute, for tokens an older deploy or the Robinhood helper wrote there.
 - `src/connectors/hevy/hevy.ts`: Hevy tools using `HEVY_API_KEY`: read workouts, routines and
   exercise history; create and update routines, routine folders and custom exercises.
 - `src/connectors/notion/notion.ts`: Notion API tools using the `NOTION_TOKEN` internal
@@ -24,7 +44,7 @@ authorization server and the MCP server; the upstream credentials never leave it
   children; the gateway never signs into the hosted Notion MCP service.
 - `src/connectors/google/auth.ts`: one Google sign-in for Gmail and Calendar, using the
   OAuth client in the `alexandru-mcp` Google Cloud project. Client credentials are
-  Cloudflare secrets; account tokens stay in `OAUTH_KV`.
+  Cloudflare secrets; account tokens are in the `google` credential store.
 - `src/connectors/google/mcp-proxy.ts`, `gmail.ts`, `calendar.ts`: Gmail and Calendar proxy
   Google's hosted Workspace MCP servers, which Google requires AI agents to use instead
   of the REST APIs from 2027-02-01. Every Google tool appears as `gmail_<tool>` or
@@ -42,11 +62,12 @@ authorization server and the MCP server; the upstream credentials never leave it
 - `src/connectors/upstream/proxy.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
   (YC, Robinhood and Luma). Link YC at `/connect/yc` and Luma at `/connect/luma` after
   signing in with Google; link Robinhood with the local helper below. Registration and
-  tokens stay in `OAUTH_KV`; a reconnect keeps the working tokens until its callback
-  succeeds. If a sign-in expires, the upstream shows one `<id>_reconnect` tool with the
+  tokens are in the `upstream:<id>` credential store; a reconnect keeps the working
+  tokens until its callback succeeds. If a sign-in expires, the upstream shows one `<id>_reconnect` tool with the
   link. Calls always go live.
 - `src/connectors/health/`: Apple Health, sent by Health Auto Export to
-  `POST /health/ingest` and served as `health_*` tools. See [Apple Health](#apple-health).
+  `POST /health/ingest` (the connector's `routes` in the registry) and served as
+  `health_*` tools, in the "Health and fitness" consent group with Hevy. See [Apple Health](#apple-health).
 
 Each connector registers on its own, under its own prefixes, so one failing (or one bad
 tool) never hides the others. Upstream tool lists (Google's included) are cached in
@@ -54,9 +75,13 @@ tool) never hides the others. Upstream tool lists (Google's included) are cached
 after a minute. Every outbound call goes through `src/connectors/shared/fetch.ts`
 (30-second timeout, no redirects followed).
 
-To add an API-key service, write `src/connectors/<name>/<name>.ts` exporting a
-`register<Name>(server, env)` and add it to `CONNECTORS` in `src/mcp.ts` with its tool prefix. To add a remote
-MCP server, add its URL to `UPSTREAMS` in `src/connectors/upstream/proxy.ts`; set
+To add a connector, write `src/connectors/<name>/<name>.ts` exporting a
+`register<Name>(server, env)` and add one entry to `CONNECTORS` in
+`src/connectors/registry.ts` with its tool prefixes and group (add the group to
+`SCOPE_GROUPS` in `src/connectors/groups.ts` if it needs its own checkbox). Give it
+`connect` handlers if it signs in to an account, and keep account credentials in the
+credential store. To add a remote MCP server, add its URL to `UPSTREAMS` in
+`src/connectors/upstream/upstreams.ts` and a group with the same id; set
 `clientIdMetadataDocument: true` if it only accepts Client ID Metadata Documents.
 
 ## Local development
@@ -88,6 +113,7 @@ bunx wrangler secret put GOOGLE_CLIENT_ID
 bunx wrangler secret put GOOGLE_CLIENT_SECRET
 bunx wrangler secret put NOTION_TOKEN     # internal integration token, not a personal token
 bunx wrangler secret put HAE_INGEST_TOKEN # bearer token Health Auto Export sends
+openssl rand -base64 32 | bunx wrangler secret put CREDENTIALS_KEY
 bun run deploy
 ```
 
@@ -168,11 +194,13 @@ bun run connect:robinhood
 ```
 
 The helper opens Robinhood, receives its localhost callback with PKCE and
-single-use state, then saves the client and OAuth tokens in the production
-`OAUTH_KV` under `upstream:robinhood:*`. Credentials stay in memory until upload;
-mode-600 temporary upload files are removed afterward. No additional Worker
-secret or API key is required. The Worker refreshes tokens as needed. Run the
-same command if Robinhood requires a new authorization.
+single-use state, then uploads the client and OAuth tokens to the production
+`OAUTH_KV` under `upstream:robinhood:*` and asks the gateway
+(`POST /connect/robinhood/import`) to move them into the encrypted credential store,
+which deletes them from KV. Credentials stay in memory until upload; mode-600
+temporary upload files are removed afterward. No additional Worker secret or API key
+is required. The Worker refreshes tokens as needed. Run the same command if Robinhood
+requires a new authorization.
 
 `/connect/robinhood` shows connection status after the owner signs in with Google.
 It does not start the unsupported hosted flow or erase existing credentials.
@@ -191,7 +219,7 @@ Luma fetches that document during sign-in, so nothing needs to be registered wit
 and no secret is required.
 
 After deploying, sign in with Google at `/connect/luma` and authorize in Luma. Tokens live in
-`OAUTH_KV` under `upstream:luma:*` and are refreshed by the Worker. Tools use the `luma_`
+the `upstream:luma` credential store and are refreshed there. Tools use the `luma_`
 prefix and keep Luma's schemas and annotations. Luma can't cancel events or issue refunds.
 Local development can't link Luma, because Luma can only fetch an HTTPS metadata document.
 
@@ -219,6 +247,6 @@ to page access take effect on subsequent API calls without redeploying. Search i
 title-based over shared pages/data sources; hosted Notion MCP's AI, connected-app
 search, and agent tools are not exposed by this connector.
 
-Run `bun run test` for the login, consent, Notion permission-error, and Workspace
-proxy checks. The Workspace tests run against fake servers registered with Google's
+Run `bun run test` for the login, consent, client list, credential store, Notion
+permission-error, and Workspace proxy checks. The Workspace tests run against fake servers registered with Google's
 recorded tool schemas (`src/connectors/google/fixtures/*-mcp-tools.fixture.json`, from `tools/list` on 2026-12-03).
