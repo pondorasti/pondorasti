@@ -42,10 +42,18 @@ authorization server and the MCP server; the upstream credentials never leave it
 - `src/connectors/upstream/proxy.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
   (YC, Robinhood and Luma). Link YC at `/connect/yc` and Luma at `/connect/luma` after
   signing in with Google; link Robinhood with the local helper below. Registration and
-  tokens stay in `OAUTH_KV`. Tool lists are cached there for an hour; calls always go live.
+  tokens stay in `OAUTH_KV`; a reconnect keeps the working tokens until its callback
+  succeeds. If a sign-in expires, the upstream shows one `<id>_reconnect` tool with the
+  link. Calls always go live.
+
+Each connector registers on its own, under its own prefixes, so one failing (or one bad
+tool) never hides the others. Upstream tool lists (Google's included) are cached in
+`OAUTH_KV`, refreshed in the background after an hour, and a failed listing is retried
+after a minute. Every outbound call goes through `src/connectors/shared/fetch.ts`
+(30-second timeout, no redirects followed).
 
 To add an API-key service, write `src/connectors/<name>/<name>.ts` exporting a
-`register<Name>(server, env)` and add it to `connectors` in `src/mcp.ts`. To add a remote
+`register<Name>(server, env)` and add it to `CONNECTORS` in `src/mcp.ts` with its tool prefix. To add a remote
 MCP server, add its URL to `UPSTREAMS` in `src/connectors/upstream/proxy.ts`; set
 `clientIdMetadataDocument: true` if it only accepts Client ID Metadata Documents.
 

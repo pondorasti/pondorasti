@@ -4,6 +4,8 @@
  * refresh token and a cached access token live in OAUTH_KV under `google:tokens`.
  */
 
+import { timedFetch } from "../shared/fetch"
+
 export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.compose",
@@ -134,7 +136,7 @@ export async function googleApi<T>(
   url: string | URL,
   init: { method?: string; body?: unknown } = {}
 ): Promise<T> {
-  const res = await fetch(url, {
+  const res = await timedFetch(url, {
     method: init.method ?? "GET",
     headers: {
       Authorization: `Bearer ${await googleAccessToken(env)}`,
@@ -157,7 +159,7 @@ export async function googleApi<T>(
 }
 
 async function tokenRequest(env: Env, params: Record<string, string>) {
-  const res = await fetch(TOKEN_URL, {
+  const res = await timedFetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({

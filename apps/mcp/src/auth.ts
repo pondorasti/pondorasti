@@ -1,17 +1,12 @@
 import { createRemoteJWKSet, jwtVerify } from "jose"
+import { CONNECT_PAGES } from "./connect-pages"
+import { timedFetch } from "./connectors/shared/fetch"
 import { field, text } from "./login"
 
 const FLOW_TTL = 10 * 60
 const SESSION_TTL = 8 * 60 * 60
 const googleKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"))
-const returnPaths = new Set([
-  "/",
-  "/authorize",
-  "/connect/google",
-  "/connect/yc",
-  "/connect/robinhood",
-  "/connect/notion"
-])
+const returnPaths = new Set(["/", "/authorize", ...CONNECT_PAGES])
 
 type Flow = {
   browserHash: string
@@ -158,7 +153,7 @@ export async function finishLogin(request: Request, env: Env) {
     return failure("Google sign-in was cancelled. Start again.", 400)
 
   try {
-    const response = await fetch("https://oauth2.googleapis.com/token", {
+    const response = await timedFetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -168,9 +163,7 @@ export async function finishLogin(request: Request, env: Env) {
         code: params.get("code")!,
         redirect_uri: callbackUri(env),
         code_verifier: flow.verifier
-      }),
-      redirect: "manual",
-      signal: AbortSignal.timeout(30_000)
+      })
     })
     if (!response.ok) return failure("Google sign-in could not be verified. Start again.", 401)
     const tokens = await response.json<{ id_token?: string }>()

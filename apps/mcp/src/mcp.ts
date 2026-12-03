@@ -12,15 +12,14 @@ import { registerHevy } from "./connectors/hevy/hevy"
 import { registerNotion } from "./connectors/notion/notion"
 import { UPSTREAMS, type UpstreamId, registerUpstream } from "./connectors/upstream/proxy"
 import { verifyRelayState } from "./connectors/google/mcp-proxy"
-
-type Register = (server: McpServer, env: Env) => void | Promise<void>
+import { type Connector, registerConnectors } from "./connectors/shared/register"
 
 /**
  * Gmail and Calendar share one Google sign-in (/connect/google); without it, no tools.
  * Each proxies Google's Workspace MCP server; if one can't be reached and has no cached
  * tool list, the other still registers.
  */
-const registerGoogle: Register = async (server, env) => {
+const registerGoogle: Connector["register"] = async (server, env) => {
   if (!(await isGoogleConnected(env))) return
   const results = await Promise.allSettled([
     registerGmail(server, env),
@@ -32,10 +31,19 @@ const registerGoogle: Register = async (server, env) => {
 }
 
 /**
- * Services the gateway calls directly, with hand-written tools under their own prefix.
- * Remote MCP servers it proxies (YC, Robinhood and Luma) are listed in UPSTREAMS instead.
+ * Services the gateway calls directly, with hand-written tools under their own prefix,
+ * then the remote MCP servers it proxies (UPSTREAMS: YC, Robinhood and Luma).
  */
-const connectors: Register[] = [registerHevy, registerGoogle, registerNotion]
+export const CONNECTORS: Connector[] = [
+  { name: "Hevy", prefixes: ["hevy"], register: registerHevy },
+  { name: "Google", prefixes: ["gmail", "calendar"], register: registerGoogle },
+  { name: "Notion", prefixes: ["notion"], register: registerNotion },
+  ...(Object.keys(UPSTREAMS) as UpstreamId[]).map((id) => ({
+    name: UPSTREAMS[id].name,
+    prefixes: [id],
+    register: (server: McpServer, env: Env) => registerUpstream(server, env, id)
+  }))
+]
 
 const handler = createMcpHandler(
   async () => {
@@ -44,9 +52,7 @@ const handler = createMcpHandler(
       // Approval rounds relayed from Google's Workspace servers (connectors/google/mcp-proxy.ts).
       { requestState: verifyRelayState(env) }
     )
-    await Promise.all(connectors.map(async (register) => register(server, env)))
-    const upstreams = Object.keys(UPSTREAMS) as UpstreamId[]
-    await Promise.all(upstreams.map((id) => registerUpstream(server, env, id)))
+    await registerConnectors(server, env, CONNECTORS)
     return server
   },
   { onerror: (error) => console.error("MCP request failed", error) }

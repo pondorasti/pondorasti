@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
+import { timedFetch } from "../shared/fetch"
 import { toolError, type ToolResult } from "../shared/result"
 
 const API = "https://api.notion.com/v1"
@@ -46,16 +47,14 @@ export function registerNotion(server: McpServer, env: Pick<Env, "NOTION_TOKEN">
     for (const [key, value] of Object.entries(init.query ?? {})) {
       if (value !== undefined) url.searchParams.set(key, String(value))
     }
-    const response = await fetch(url, {
+    const response = await timedFetch(url, {
       method: init.method ?? "GET",
       headers: {
         Authorization: `Bearer ${env.NOTION_TOKEN}`,
         "Notion-Version": VERSION,
         "Content-Type": "application/json"
       },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      redirect: "manual",
-      signal: AbortSignal.timeout(30_000)
+      body: init.body === undefined ? undefined : JSON.stringify(init.body)
     })
     if (!response.ok) {
       // A 404 deliberately does not distinguish a private page from a nonexistent page.
