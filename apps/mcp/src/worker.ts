@@ -2,6 +2,7 @@ import { OAuthProvider } from "@cloudflare/workers-oauth-provider"
 import { authorize } from "./authorize"
 import { finishLogin, logout, startLogin } from "./auth"
 import { connect } from "./connect"
+import { INGEST_PATH, type IngestMessage, consumeIngest, ingest } from "./connectors/health/ingest"
 import { privacy } from "./privacy"
 import { mcpApi } from "./mcp"
 import { SCOPE } from "./oauth"
@@ -16,6 +17,8 @@ function createProvider(origin: string) {
     defaultHandler: {
       async fetch(request, env) {
         const { pathname } = new URL(request.url)
+        // Health Auto Export uploads authenticate with their own bearer token, not OAuth.
+        if (pathname === INGEST_PATH) return ingest(request, env)
         if (pathname === "/authorize") return authorize(request, env)
         if (pathname === "/login/google") return startLogin(request, env)
         if (pathname === "/login/google/callback") return finishLogin(request, env)
@@ -48,5 +51,6 @@ export default {
   fetch(request, env, ctx) {
     provider ??= createProvider(env.PUBLIC_ORIGIN)
     return provider.fetch(request, env, ctx)
-  }
-} satisfies ExportedHandler<Env>
+  },
+  queue: (batch, env) => consumeIngest(batch, env)
+} satisfies ExportedHandler<Env, IngestMessage>

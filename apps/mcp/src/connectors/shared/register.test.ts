@@ -127,7 +127,16 @@ test("a connector whose prefix overlaps an earlier one's is skipped", async () =
 
 test("the gateway's connectors claim distinct prefixes", async () => {
   const prefixes = CONNECTORS.flatMap((connector) => connector.prefixes)
-  expect(prefixes).toEqual(["hevy", "gmail", "calendar", "notion", "yc", "robinhood", "luma"])
+  expect(prefixes).toEqual([
+    "hevy",
+    "gmail",
+    "calendar",
+    "notion",
+    "health",
+    "yc",
+    "robinhood",
+    "luma"
+  ])
   await gateway(CONNECTORS.map((connector) => ({ ...connector, register: () => {} })))
   expect(errors).not.toHaveBeenCalled()
 })

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --local-upstream localhost:8787",
-    "deploy": "wrangler deploy",
+    "deploy": "wrangler d1 migrations apply HEALTH_DB --remote && wrangler deploy",
     "connect:robinhood": "node scripts/connect-robinhood.mjs",
     "typecheck": "wrangler types --check && vp check --no-fmt --no-lint",
     "test": "vp test run",

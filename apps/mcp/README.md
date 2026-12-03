@@ -45,6 +45,8 @@ authorization server and the MCP server; the upstream credentials never leave it
   tokens stay in `OAUTH_KV`; a reconnect keeps the working tokens until its callback
   succeeds. If a sign-in expires, the upstream shows one `<id>_reconnect` tool with the
   link. Calls always go live.
+- `src/connectors/health/`: Apple Health, sent by Health Auto Export to
+  `POST /health/ingest` and served as `health_*` tools. See [Apple Health](#apple-health).
 
 Each connector registers on its own, under its own prefixes, so one failing (or one bad
 tool) never hides the others. Upstream tool lists (Google's included) are cached in
@@ -74,7 +76,8 @@ Production runs as the Cloudflare Worker `alexandru-mcp`. Its custom domain is
 
 Cloudflare Workers Builds deploys `main` when `apps/mcp/**`, `package.json`, or
 `bun.lock` changes. It runs from `apps/mcp` with Bun 1.4.3, checks types with
-`bun run typecheck` and `bun run test`, then deploys with `bun run deploy`.
+`bun run typecheck` and `bun run test`, then deploys with `bun run deploy`, which applies
+any new D1 migrations (`migrations/`) to `alexandru-health` before deploying the Worker.
 
 For manual updates, authenticate Wrangler and set any missing secrets first:
 
@@ -84,6 +87,7 @@ bunx wrangler secret put HEVY_API_KEY
 bunx wrangler secret put GOOGLE_CLIENT_ID
 bunx wrangler secret put GOOGLE_CLIENT_SECRET
 bunx wrangler secret put NOTION_TOKEN     # internal integration token, not a personal token
+bunx wrangler secret put HAE_INGEST_TOKEN # bearer token Health Auto Export sends
 bun run deploy
 ```
 
@@ -108,6 +112,47 @@ Sign-in starts are limited to five per minute per IP.
 In your MCP client, add `https://mcp.alexandru.so/mcp` as a custom connector and
 sign in with Google, then approve the app. Hevy is available immediately after its API
 key is configured. Google, YC, Robinhood, and Luma tools appear after their account sign-in completes.
+
+## Apple Health
+
+[Health Auto Export](https://help.healthyapps.dev/en/health-auto-export/automations/rest-api)
+(HAE) on the iPhone sends Apple Health data with REST API automations: JSON, export
+version 2, `Authorization: Bearer <HAE_INGEST_TOKEN>`, Batch Requests on.
+
+- `ingest.ts`: `POST /health/ingest` checks the token, stores the body gzipped in the
+  private R2 bucket `alexandru-health` (`inbox/`, deleted after 30 days by a lifecycle
+  rule), logs it in the `ingests` table and queues it on `alexandru-health-ingest`. It
+  answers 202 without waiting on D1, so a large backfill batch can't time out on the phone.
+  Bodies over 16 MB get 413 (turn on Batch Requests). The queue consumer parses the
+  upload and writes it to D1; failures retry five times, then go to
+  `alexandru-health-ingest-dlq`.
+- `parse.ts`: HAE's [JSON format](https://help.healthyapps.dev/en/health-auto-export/export-format)
+  to rows. Units are normalized on the way in (lb to kg, mi to km, kJ to kcal, °F to °C).
+  Data types it doesn't know yet are kept as events under their own name.
+- `store.ts`: D1 database `alexandru-health` (schema in `migrations/`). Health metrics
+  are one row per HAE time bucket and metric. HAE resends overlapping days on every run,
+  so every write is an upsert that only rewrites rows whose values changed. GPS routes
+  (`routes/`) and ECG voltages (`ecg/`) are stored in R2.
+- `health.ts`: the tools. `health_status` (freshness per automation and data type),
+  `health_metric` (a metric grouped by minute to month), `health_samples`, `health_day`,
+  `health_weights` and `health_daily_energy` (macro's weigh-in and energy rules, in
+  `rules.ts`), `health_sleep`, `health_workouts`, `health_workout` (series, and the full
+  GPS route with `include_route`), `health_events` (symptoms, State of Mind, medications,
+  ECG with voltages, heart rate notifications, cycle tracking) and `health_sql` (read-only
+  SELECT). Local days use `HEALTH_TIME_ZONE` (America/Los_Angeles) unless a tool call
+  passes `timeZone`.
+
+Deletions in Apple Health aren't propagated: a resend can't prove a sample is gone. Fix
+a stray sample with `bunx wrangler d1 execute alexandru-health --remote --command "…"`.
+
+Use Summarize Data on with Minutes for health metrics: HAE's summaries merge iPhone and
+Apple Watch the way the Health app does, so steps aren't double counted, while raw
+samples overlap. Sleep is a separate automation with Summarize Data off, so the stage
+segments come through.
+
+Tests run against `fakes.ts` (D1 on `node:sqlite` with the real migrations, in-memory R2
+and Queue) and synthetic payloads in `fixtures.ts`. Never commit real exports: this
+repository is public.
 
 ## Robinhood
 

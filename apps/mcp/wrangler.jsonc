@@ -11,13 +11,44 @@
   "preview_urls": false,
   "routes": [{ "pattern": "mcp.alexandru.so", "custom_domain": true }],
   "secrets": {
-    "required": ["HEVY_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "NOTION_TOKEN"]
+    "required": [
+      "HEVY_API_KEY",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "NOTION_TOKEN",
+      "HAE_INGEST_TOKEN"
+    ]
   },
   "vars": {
     "PUBLIC_ORIGIN": "https://mcp.alexandru.so",
-    "LOGIN_GOOGLE_EMAIL": "pondorasti@gmail.com"
+    "LOGIN_GOOGLE_EMAIL": "pondorasti@gmail.com",
+    "HEALTH_TIME_ZONE": "America/Los_Angeles"
   },
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "618183a52cfd4b43ab08e41ced1b8423" }],
+  // Apple Health from Health Auto Export (src/connectors/health). Migrations: migrations/
+  "d1_databases": [
+    {
+      "binding": "HEALTH_DB",
+      "database_name": "alexandru-health",
+      "database_id": "a3ec8bae-9cb0-46d6-826f-95877df941a2",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Private bucket: raw uploads (inbox/, expired after 30 days by a lifecycle rule),
+  // GPS routes (routes/) and ECG voltages (ecg/).
+  "r2_buckets": [{ "binding": "HEALTH_BUCKET", "bucket_name": "alexandru-health" }],
+  "queues": {
+    "producers": [{ "binding": "HEALTH_QUEUE", "queue": "alexandru-health-ingest" }],
+    "consumers": [
+      {
+        "queue": "alexandru-health-ingest",
+        "max_batch_size": 1,
+        "max_concurrency": 2,
+        "max_retries": 5,
+        "dead_letter_queue": "alexandru-health-ingest-dlq"
+      }
+    ]
+  },
   "ratelimits": [
     { "name": "LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
   ]

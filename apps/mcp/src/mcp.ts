@@ -8,6 +8,7 @@ import {
 import { registerCalendar } from "./connectors/google/calendar"
 import { registerGmail } from "./connectors/google/gmail"
 import { isGoogleConnected } from "./connectors/google/auth"
+import { registerHealth } from "./connectors/health/health"
 import { registerHevy } from "./connectors/hevy/hevy"
 import { registerNotion } from "./connectors/notion/notion"
 import { UPSTREAMS, type UpstreamId, registerUpstream } from "./connectors/upstream/proxy"
@@ -38,6 +39,7 @@ export const CONNECTORS: Connector[] = [
   { name: "Hevy", prefixes: ["hevy"], register: registerHevy },
   { name: "Google", prefixes: ["gmail", "calendar"], register: registerGoogle },
   { name: "Notion", prefixes: ["notion"], register: registerNotion },
+  { name: "Apple Health", prefixes: ["health"], register: registerHealth },
   ...(Object.keys(UPSTREAMS) as UpstreamId[]).map((id) => ({
     name: UPSTREAMS[id].name,
     prefixes: [id],
