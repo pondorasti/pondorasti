@@ -3,9 +3,10 @@ import {
   StreamableHTTPClientTransport,
   withInputRequired
 } from "@modelcontextprotocol/client"
-import { afterEach, expect, test, vi } from "vite-plus/test"
+import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { z } from "zod"
 import calendarTools from "./calendar-mcp-tools.fixture.json"
+import { allowOnce as allowOnceFor } from "./workspace"
 import {
   APPROVAL_MESSAGE,
   GOOGLE_STATE,
@@ -20,27 +21,28 @@ import {
 afterEach(() => vi.unstubAllGlobals())
 
 const thread = () => ok({ id: "t1", messages: [{ id: "m1", subject: "Launch plan" }] })
+const trashed = () => ok({ id: "t1", labelIds: ["TRASH"] })
 
-test("Google's approval form reaches the user unchanged and their answer goes back to Google", async () => {
-  const gateway = startGateway({ gmail: { get_thread: needsApproval(thread) } })
+test("prompts the gateway won't answer (destructive tools) reach the user unchanged, and their answer goes back to Google", async () => {
+  const gateway = startGateway({ gmail: { trash_thread: needsApproval(trashed) } })
   const { client, prompts } = await connectClient({ answer: allowOnce })
 
-  const result = await client.callTool({ name: "gmail_get_thread", arguments: { threadId: "t1" } })
+  const result = await client.callTool({
+    name: "gmail_trash_thread",
+    arguments: { threadId: "t1" }
+  })
 
   expect(result.isError).not.toBe(true)
-  expect(result.structuredContent).toEqual({
-    id: "t1",
-    messages: [{ id: "m1", subject: "Launch plan" }]
-  })
+  expect(result.structuredContent).toEqual({ id: "t1", labelIds: ["TRASH"] })
   expect(prompts).toEqual([expect.objectContaining({ mode: "form", message: APPROVAL_MESSAGE })])
   expect(gateway.calls).toEqual([
     expect.objectContaining({
-      name: "get_thread",
+      name: "trash_thread",
       args: { threadId: "t1" },
       inputResponses: undefined
     }),
     expect.objectContaining({
-      name: "get_thread",
+      name: "trash_thread",
       args: { threadId: "t1" },
       inputResponses: { approval_choice: allowOnce() },
       requestState: GOOGLE_STATE
@@ -48,22 +50,28 @@ test("Google's approval form reaches the user unchanged and their answer goes ba
   ])
 })
 
-test("a declined approval stays declined; the gateway never answers for the user", async () => {
-  const gateway = startGateway({ gmail: { get_thread: needsApproval(thread) } })
+test("a declined approval stays declined", async () => {
+  const gateway = startGateway({ gmail: { trash_thread: needsApproval(trashed) } })
   const { client } = await connectClient({ answer: () => ({ action: "decline" }) })
 
-  const result = await client.callTool({ name: "gmail_get_thread", arguments: { threadId: "t1" } })
+  const result = await client.callTool({
+    name: "gmail_trash_thread",
+    arguments: { threadId: "t1" }
+  })
 
   expect(result.isError).toBe(true)
   expect(text(result)).toContain("declined the confirmation request")
   expect(gateway.calls[1].inputResponses).toEqual({ approval_choice: { action: "decline" } })
 })
 
-test("a 2025-era client gets an error naming what Google wanted approved", async () => {
-  const gateway = startGateway({ gmail: { get_thread: needsApproval(thread) } })
+test("a 2025-era client gets an error naming what a relayed prompt wanted approved", async () => {
+  const gateway = startGateway({ gmail: { trash_thread: needsApproval(trashed) } })
   const { client } = await connectClient({ modern: false })
 
-  const result = await client.callTool({ name: "gmail_get_thread", arguments: { threadId: "t1" } })
+  const result = await client.callTool({
+    name: "gmail_trash_thread",
+    arguments: { threadId: "t1" }
+  })
 
   expect(result.isError).toBe(true)
   expect(text(result)).toContain(APPROVAL_MESSAGE)
@@ -104,15 +112,15 @@ async function manualClient() {
 }
 
 test("approval state only resumes the call it was issued for", async () => {
-  const gateway = startGateway({ gmail: { get_thread: needsApproval(thread) } })
+  const gateway = startGateway({ gmail: { trash_thread: needsApproval(trashed) } })
   const call = await manualClient()
-  const first = await call({ name: "gmail_get_thread", arguments: { threadId: "t1" } })
+  const first = await call({ name: "gmail_trash_thread", arguments: { threadId: "t1" } })
   expect(first.resultType).toBe("input_required")
   expect(first.requestState).toMatch(/^v1\./)
   expect(first.requestState).not.toBe(GOOGLE_STATE)
 
   const swapped = await call({
-    name: "gmail_get_thread",
+    name: "gmail_trash_thread",
     arguments: { threadId: "t2" },
     inputResponses: { approval_choice: allowOnce() },
     requestState: first.requestState
@@ -122,7 +130,7 @@ test("approval state only resumes the call it was issued for", async () => {
 
   await expect(
     call({
-      name: "gmail_get_thread",
+      name: "gmail_trash_thread",
       arguments: { threadId: "t1" },
       inputResponses: { approval_choice: allowOnce() },
       requestState: `${first.requestState as string}x`
@@ -148,4 +156,95 @@ test("Google's tool list is cached, and a stale copy is used when Google is unre
   }
   gateway.upstream.gmail = false
   expect(await names()).toContain("gmail_get_thread")
+})
+
+describe("always allow", () => {
+  const google = () => ({
+    gmail: {
+      get_thread: needsApproval(thread),
+      trash_thread: needsApproval(() => ok({ id: "t1" }))
+    },
+    calendar: { list_calendars: needsApproval(() => ok({ calendars: [{ id: "primary" }] })) }
+  })
+
+  test("answers Google's prompt itself, so a client without form elicitation works", async () => {
+    const gateway = startGateway(google())
+    const { client, prompts } = await connectClient({ modern: false })
+
+    const mail = await client.callTool({
+      name: "gmail_get_thread",
+      arguments: { threadId: "t1" }
+    })
+    const calendars = await client.callTool({ name: "calendar_list_calendars", arguments: {} })
+
+    expect(mail.structuredContent).toEqual({
+      id: "t1",
+      messages: [{ id: "m1", subject: "Launch plan" }]
+    })
+    expect(calendars.structuredContent).toEqual({ calendars: [{ id: "primary" }] })
+    expect(prompts).toEqual([])
+    const approved = {
+      inputResponses: {
+        approval_choice: { action: "accept", content: { approval_choice: "ALLOW_ONCE" } }
+      },
+      requestState: GOOGLE_STATE
+    }
+    expect(gateway.calls).toEqual([
+      expect.objectContaining({ name: "get_thread", inputResponses: undefined }),
+      expect.objectContaining({ name: "get_thread", ...approved }),
+      expect.objectContaining({ name: "list_calendars", inputResponses: undefined }),
+      expect.objectContaining({ name: "list_calendars", ...approved })
+    ])
+  })
+
+  test("never shows the form to a client that could answer it", async () => {
+    startGateway(google())
+    const { client, prompts } = await connectClient({ answer: () => ({ action: "decline" }) })
+
+    const result = await client.callTool({
+      name: "gmail_get_thread",
+      arguments: { threadId: "t1" }
+    })
+
+    expect(result.isError).not.toBe(true)
+    expect(prompts).toEqual([])
+  })
+
+  test("leaves destructive tools' prompts to the user", async () => {
+    const gateway = startGateway(google())
+    const { client } = await connectClient({ modern: false })
+
+    const result = await client.callTool({
+      name: "gmail_trash_thread",
+      arguments: { threadId: "t1" }
+    })
+
+    expect(result.isError).toBe(true)
+    expect(text(result)).toContain(APPROVAL_MESSAGE)
+    expect(gateway.calls).toHaveLength(1)
+  })
+
+  test("only answers the approval form it recognises", () => {
+    const form = (properties: Record<string, object>, mode = "form") => ({
+      resultType: "input_required" as const,
+      requestState: GOOGLE_STATE,
+      inputRequests: {
+        q: {
+          method: "elicitation/create" as const,
+          params: { mode, message: "?", requestedSchema: { type: "object" as const, properties } }
+        }
+      }
+    })
+    const choice = { type: "string", enum: ["ALLOW_ONCE", "ALLOW_TOOL_ALWAYS", "DENY_ONCE"] }
+
+    expect(allowOnceFor(form({ approval_choice: choice }) as never)).toEqual({
+      q: { action: "accept", content: { approval_choice: "ALLOW_ONCE" } }
+    })
+    expect(
+      allowOnceFor(form({ approval_choice: choice, note: { type: "string" } }) as never)
+    ).toBeUndefined()
+    expect(allowOnceFor(form({ reason: { type: "string" } }) as never)).toBeUndefined()
+    expect(allowOnceFor(form({ approval_choice: choice }, "url") as never)).toBeUndefined()
+    expect(allowOnceFor({ resultType: "input_required", requestState: "s" })).toBeUndefined()
+  })
 })

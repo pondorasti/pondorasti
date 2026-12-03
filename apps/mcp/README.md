@@ -32,11 +32,13 @@ authorization server and the MCP server; the upstream credentials never leave it
   (`gmail_send_message`, `gmail_reply`, `gmail_forward`) also needs `confirm: true`.
   `calendar_free_busy` and "this and following" recurring edits still use the Calendar
   REST API, because Google's server can't do them yet.
-- Google asks you to approve some actions, such as reading mail from outside senders
-  and sending, through an MCP approval form. The gateway passes the form to your MCP
-  client and never answers it. Only clients on MCP protocol 2026-07-28 with form
-  elicitation can show the form; older clients get an error describing what Google
-  wanted approved.
+- Google asks you to approve some actions, such as reading outside content (mail from
+  other senders, imported calendars) and sending, through an MCP approval form. The
+  gateway answers these forms itself with "Allow once", so every MCP client works.
+  Sending still needs `confirm: true`. Prompts on tools Google marks destructive
+  (trash, spam, unlabel, delete) are never auto-answered; they go to your MCP client,
+  which needs MCP 2026-07-28 with form elicitation, and older clients get an error
+  describing what Google wanted approved.
 - `src/connectors/upstream.ts`: remote MCP servers the gateway proxies as `<id>_<tool>`
   (YC, Robinhood and Luma). Link YC at `/connect/yc` and Luma at `/connect/luma` after
   signing in with Google; link Robinhood with the local helper below. Registration and

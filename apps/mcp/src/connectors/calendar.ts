@@ -6,7 +6,7 @@ import { call } from "./result"
 import {
   type WorkspaceToolOptions,
   extendSchema,
-  registerWorkspaceTool,
+  registerWorkspaceTools,
   workspaceTools
 } from "./workspace"
 
@@ -28,9 +28,9 @@ const dateOnly = /^\d{4}-\d{2}-\d{2}$/
  * Google's agent policy rules out from 2027-02-01; move them when Google's server can.
  */
 export async function registerCalendar(server: McpServer, env: Env) {
-  for (const tool of await workspaceTools(env, "calendar")) {
-    registerWorkspaceTool(server, env, "calendar", tool, calendarOptions(tool, env))
-  }
+  registerWorkspaceTools(server, env, "calendar", await workspaceTools(env, "calendar"), (tool) =>
+    calendarOptions(tool, env)
+  )
   registerFreeBusy(server, env)
 }
 

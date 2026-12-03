@@ -5,7 +5,7 @@ import {
   type Relay,
   type WorkspaceToolOptions,
   extendSchema,
-  registerWorkspaceTool,
+  registerWorkspaceTools,
   structured,
   workspaceTools
 } from "./workspace"
@@ -27,17 +27,15 @@ const CONFIRM =
 
 /**
  * Gmail through Google's Gmail MCP server: every Google tool as `gmail_<name>`, with
- * Google's arguments. Google also asks the user before reading outside mail and before
- * sending; see workspace.ts.
+ * Google's arguments. Google also asks before reading outside mail and before sending;
+ * workspace.ts answers or relays those prompts.
  *
  * The gateway's first four Gmail tools share names with Google's and keep accepting
  * their old arguments: gmail_search_threads (`maxResults`), gmail_get_thread,
  * gmail_list_labels, and gmail_create_draft (comma-separated recipients, `threadId`).
  */
 export async function registerGmail(server: McpServer, env: Env) {
-  for (const tool of await workspaceTools(env, "gmail")) {
-    registerWorkspaceTool(server, env, "gmail", tool, gmailOptions(tool))
-  }
+  registerWorkspaceTools(server, env, "gmail", await workspaceTools(env, "gmail"), gmailOptions)
 }
 
 function gmailOptions(tool: Tool): WorkspaceToolOptions | undefined {
