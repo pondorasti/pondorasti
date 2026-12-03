@@ -1,7 +1,7 @@
 /**
  * Test support: a gateway wired to fake Google Workspace MCP servers over real
  * Streamable HTTP, so tests run the same protocol paths production does. The fakes
- * register Google's recorded tool schemas (the *-mcp-tools.fixture.json files, from
+ * register Google's recorded tool schemas (the fixtures/*-mcp-tools.fixture.json files, from
  * tools/list on 2026-12-03), so arguments the gateway adapts are validated against
  * what Google actually accepts.
  */
@@ -23,11 +23,11 @@ import {
   inputRequired
 } from "@modelcontextprotocol/server"
 import { vi } from "vite-plus/test"
-import calendarTools from "./calendar-mcp-tools.fixture.json"
+import calendarTools from "./fixtures/calendar-mcp-tools.fixture.json"
 import { registerCalendar } from "./calendar"
 import { registerGmail } from "./gmail"
-import gmailTools from "./gmail-mcp-tools.fixture.json"
-import { verifyRelayState } from "./workspace"
+import gmailTools from "./fixtures/gmail-mcp-tools.fixture.json"
+import { verifyRelayState } from "./mcp-proxy"
 
 export const GOOGLE_STATE = "google-opaque-state"
 export const APPROVAL_MESSAGE = 'This agent wants to read **"Launch plan"** from an external user.'

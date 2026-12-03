@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { toolError, type ToolResult } from "./result"
+import { toolError, type ToolResult } from "../shared/result"
 
 const API = "https://api.notion.com/v1"
 const VERSION = "2026-03-11"

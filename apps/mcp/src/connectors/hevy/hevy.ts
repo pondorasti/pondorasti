@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
-import { call } from "./result"
+import { call } from "../shared/result"
 
 const API = "https://api.hevyapp.com/v1"
 const readOnly = { readOnlyHint: true, openWorldHint: true } as const

@@ -15,7 +15,7 @@ import {
   type McpServer,
   type Tool
 } from "@modelcontextprotocol/server"
-import { type ToolResult, toolError } from "./result"
+import { type ToolResult, toolError } from "../shared/result"
 
 type Upstream = {
   name: string

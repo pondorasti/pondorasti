@@ -1,4 +1,4 @@
-import { finishGoogleSignIn, isGoogleConnected, startGoogleSignIn } from "./connectors/google"
+import { finishGoogleSignIn, isGoogleConnected, startGoogleSignIn } from "./connectors/google/auth"
 import { getSession, rejectForeignPost, type Session } from "./auth"
 import {
   KvOAuthProvider,
@@ -6,7 +6,7 @@ import {
   authorizeUpstream,
   clientMetadataDocument,
   isUpstreamId
-} from "./connectors/upstream"
+} from "./connectors/upstream/proxy"
 import { STYLE, escape, html, text } from "./login"
 
 /**
