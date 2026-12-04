@@ -1,9 +1,10 @@
 /**
  * Test doubles for the health bindings: D1 backed by node:sqlite with the real
- * migrations applied, and in-memory R2 and Queue.
+ * migrations applied, and in-memory R2 and Queue. Hevy's routine notes share the D1.
  */
 import { DatabaseSync } from "node:sqlite"
-import migration from "../../../migrations/0001_health.sql?raw"
+import health from "../../../migrations/0001_health.sql?raw"
+import hevyRoutineNotes from "../../../migrations/0002_hevy_routine_notes.sql?raw"
 
 type Param = string | number | null
 
@@ -44,7 +45,7 @@ export class FakeD1 {
   failing = false
 
   constructor() {
-    this.db.exec(migration)
+    for (const migration of [health, hevyRoutineNotes]) this.db.exec(migration)
   }
 
   prepare(sql: string) {
