@@ -17,8 +17,8 @@ authorization server and the MCP server; the upstream credentials never leave it
   last eight hours; session identifiers are stored hashed in `OAUTH_KV`.
 - `src/mcp.ts`: stateless MCP server (`createMcpHandler` from MCP SDK v2). Each
   connector registers prefixed tools.
-- `src/connectors/hevy/hevy.ts`: Hevy tools using `HEVY_API_KEY`: read workouts, routines and
-  exercise history; create and update routines, routine folders and custom exercises.
+- `src/connectors/hevy/hevy.ts`: Hevy tools using `HEVY_API_KEY` against Hevy's public API
+  (see [Hevy](#hevy)).
 - `src/connectors/notion/notion.ts`: Notion API tools using the `NOTION_TOKEN` internal
   integration secret. Notion enforces access to explicitly shared pages and their
   children; the gateway never signs into the hosted Notion MCP service.
@@ -112,6 +112,30 @@ Sign-in starts are limited to five per minute per IP.
 In your MCP client, add `https://mcp.alexandru.so/mcp` as a custom connector and
 sign in with Google, then approve the app. Hevy is available immediately after its API
 key is configured. Google, YC, Robinhood, and Luma tools appear after their account sign-in completes.
+
+## Hevy
+
+Tools cover every JSON endpoint of [Hevy's public API](https://developers.hevy.com):
+workouts (list, get, count, changes since a time, log, replace, edit), routines (list,
+get, create, replace, edit), routine folders, exercise templates and history, body
+measurements, and user info. Image uploads and the internal web API are not used.
+
+- **Partial edits**: `hevy_edit_routine` and `hevy_edit_workout` read the record, apply
+  `changes` (update one exercise's sets or notes, swap, add, remove; targets are indexes
+  as read, optionally checked against the template id) and write it back once. A
+  rejected change writes nothing. `hevy_edit_routine` also renames or moves a routine
+  (`folder_id`) without resending its exercises.
+- **Weights**: Hevy stores kg and converts lb with kg = lb / 2.20462, so `weight` +
+  `unit: "lb"` is converted with that same factor and stores what the app would. Every
+  result adds `<name>_lb` beside each `<name>_kg`.
+- **Routine notes**: Hevy accepts them but never returns them, and a routine update
+  replaces the whole routine. The gateway keeps the notes it last wrote in D1
+  (`hevy_routine_notes` in `alexandru-health`) with the routine's `updated_at` from that
+  write. Reads show them as `known` while Hevy reports the same `updated_at`, and updates
+  that don't pass notes re-send them; once the routine changed elsewhere they're shown as
+  `possibly_stale` and not re-sent, and the result warns that Hevy may have cleared them.
+- **Workout privacy**: Hevy doesn't return `is_private`, and its update overwrites it,
+  so workout updates and edits require it explicitly.
 
 ## Apple Health
 
