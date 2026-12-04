@@ -87,8 +87,8 @@ date,time,meal,file
 - `date`, `time` and `meal` name the meal the photo belongs to: they must match a row of
   `meals.csv` exactly, so `time` is the meal's logged time, not when the photo was taken.
   A day's photos show as a row of small thumbnails in the meal table's total row, in time
-  order (file order within a meal), on the day's page and the dashboard. Clicking one opens
-  it full size, with arrows and a strip of the day's photos to step through them.
+  order (file order within a meal). Clicking one opens it full size, with arrows and a strip
+  of the day's photos to step through them.
 - `file` is the photo's name in `content/photos/`: a `.webp` named with letters, digits,
   `-` and `_`. Every file in the folder must be listed once, and nothing else may be in it.
 
@@ -139,8 +139,10 @@ days), and how many days and weeks the dashboard shows.
 - Each goal's date is when the latest rolling average reaches it at the current trend.
   The next goal due within 120 days is drawn on the weight chart: a dotted line from the
   rolling average to its due date, and the goal as a level line.
-- The dashboard's "Today" is the latest logged day; it's labeled Today or Yesterday when
-  it is one in Los Angeles.
+- The dashboard opens on the latest logged day, labeled Today or Yesterday when it is one
+  in Los Angeles and by its date otherwise. The arrows beside it step through the logged
+  days in place, leaving the charts below as they are, and a past day's address is
+  `/?day=YYYY-MM-DD`; the old `/days/YYYY-MM-DD` pages redirect there.
 
 ## Layout
 
@@ -152,7 +154,8 @@ days), and how many days and weeks the dashboard shows.
 - `src/lib/`: daily totals, meal grouping, morning weights, energy balance, rolling and
   weekly averages, and formatting, shared by server and browser.
 - `src/read/`: the server functions and query options.
-- `src/components/` and `src/routes/`: the dashboard (`/`) and day pages (`/days/<date>`).
+- `src/components/` and `src/routes/`: the dashboard (`/`, and `/?day=<date>` for a past
+  day) and the redirect from the old day pages (`/days/<date>`).
 
 ## Local Development
 
