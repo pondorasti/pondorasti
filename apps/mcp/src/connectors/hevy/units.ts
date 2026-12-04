@@ -24,7 +24,7 @@ export function resolveKg(
   unit: WeightUnit | undefined,
   name = "weight"
 ): number | null | undefined {
-  if (value == null) return kg
+  if (value == null) return kg === undefined ? value : kg
   if (kg != null) throw new Error(`Give ${name} or ${name}_kg, not both.`)
   if (!unit) {
     throw new Error(`Pass unit ("kg" or "lb") when giving ${name}; ${name}_kg is always kg.`)

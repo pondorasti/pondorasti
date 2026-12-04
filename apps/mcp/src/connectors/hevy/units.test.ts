@@ -18,6 +18,8 @@ test.each(STORED)("%s lb converts to exactly what the Hevy app stores, and back"
 test("weight needs a unit, and can't be combined with weight_kg", () => {
   expect(resolveKg(80, undefined, undefined)).toBe(80)
   expect(resolveKg(null, undefined, "lb")).toBeNull()
+  expect(resolveKg(undefined, null, undefined)).toBeNull()
+  expect(resolveKg(undefined, undefined, "lb")).toBeUndefined()
   expect(resolveKg(undefined, 135, "lb")).toBe(135 / 2.20462)
   expect(() => resolveKg(undefined, 135, undefined)).toThrow(/Pass unit/)
   expect(() => resolveKg(60, 135, "lb")).toThrow(/not both/)

@@ -398,6 +398,58 @@ test("a D1 outage never fails a Hevy write; it reports notes as unknown", async 
   expect(data.routine.notes_status).toBe("unknown")
 })
 
+test("when D1 can't be read, an edit leaves the saved notes alone", async () => {
+  routineStore()
+  await callTool("hevy_create_routine", { title: "Push", notes: "Deload week", exercises })
+  const prepare = db.prepare.bind(db)
+  db.prepare = (sql: string) => {
+    if (sql.startsWith("SELECT")) throw new Error("D1_ERROR: timeout")
+    return prepare(sql)
+  }
+  const { data } = await callTool("hevy_edit_routine", { routineId: "routine-1", title: "Push 2" })
+  expect(lastWrite().routine).not.toHaveProperty("notes")
+  expect(data.routine_notes).toMatchObject({ status: "unknown", warning: /couldn't read/ })
+  expect(db.rows("SELECT notes FROM hevy_routine_notes")).toEqual([{ notes: "Deload week" }])
+  db.prepare = prepare
+  const read = await callTool("hevy_get_routine", { routineId: "routine-1" })
+  expect(read.data.routine).toMatchObject({ notes: "Deload week", notes_status: "possibly_stale" })
+})
+
+test("get_routine passes through a response without a routine", async () => {
+  hevy({ "GET /v1/routines/r1": () => new Response("upstream hiccup", { status: 200 }) })
+  const { result, data } = await callTool("hevy_get_routine", { routineId: "r1" })
+  expect(result.isError).not.toBe(true)
+  expect(data).toEqual({ status: 200, body: "upstream hiccup" })
+})
+
+test("edit_workout with only is_private changes just its privacy", async () => {
+  hevy({
+    "GET /v1/workouts/workout-1": () => WORKOUT,
+    "PUT /v1/workouts/workout-1": () => WORKOUT
+  })
+  const { result } = await callTool("hevy_edit_workout", {
+    workoutId: "workout-1",
+    is_private: true
+  })
+  expect(result.isError).not.toBe(true)
+  expect(lastWrite().workout).toMatchObject({
+    title: WORKOUT.title,
+    description: WORKOUT.description,
+    is_private: true
+  })
+  expect(lastWrite().workout.exercises).toHaveLength(2)
+})
+
+test("a workout update that changes nothing names the fields workouts have", async () => {
+  hevy({ "GET /v1/workouts/workout-1": () => WORKOUT })
+  const { data } = await callTool("hevy_edit_workout", {
+    workoutId: "workout-1",
+    is_private: false,
+    changes: [{ action: "update", target: { index: 0 } }]
+  })
+  expect(data).toMatch(/give sets, notes or superset_id\.$/)
+})
+
 test("edit_workout fixes one set and keeps the rest of the workout", async () => {
   hevy({
     "GET /v1/workouts/workout-1": () => WORKOUT,
@@ -545,6 +597,38 @@ test("logging a body measurement merges into the day's entry", async () => {
     right_calf: null
   })
   expect(data).toMatchObject({ action: "updated", body_measurement: { weight_lb: 119.71 } })
+})
+
+test("null clears a body measurement given in a unit", async () => {
+  hevy({
+    "GET /v1/body_measurements/2026-11-29": () => MEASUREMENT,
+    "PUT /v1/body_measurements/2026-11-29": () => new Response(null, { status: 200 })
+  })
+  await callTool("hevy_log_body_measurement", { date: "2026-11-29", unit: "lb", lean_mass: null })
+  expect(lastWrite()).toMatchObject({ weight_kg: MEASUREMENT.weight_kg, lean_mass_kg: null })
+})
+
+test("a body measurement that saved but can't be read back isn't an error", async () => {
+  let saved = false
+  hevy({
+    "GET /v1/body_measurements/2026-12-03": () =>
+      saved
+        ? new Response("busy", { status: 503 })
+        : Response.json({ error: "not found" }, { status: 404 }),
+    "POST /v1/body_measurements": () => {
+      saved = true
+      return new Response(null, { status: 201 })
+    }
+  })
+  const { result, data } = await callTool("hevy_log_body_measurement", {
+    date: "2026-12-03",
+    weight_kg: 54.3
+  })
+  expect(result.isError).not.toBe(true)
+  expect(data).toMatchObject({
+    action: "created",
+    warning: expect.stringContaining("Don't resend")
+  })
 })
 
 test("logging a body measurement creates the day's entry when there is none", async () => {

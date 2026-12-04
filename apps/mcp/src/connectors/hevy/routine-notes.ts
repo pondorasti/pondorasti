@@ -34,10 +34,18 @@ export const UNKNOWN_NOTES_WARNING =
   "current copy, so Hevy may have kept or cleared them. If this routine should have " +
   "notes, call hevy_edit_routine with notes."
 
+export const UNREADABLE_NOTES_WARNING =
+  "Routine notes were not sent: the gateway couldn't read its copy of them just now, so " +
+  "Hevy may have kept or cleared them. The copy is kept and hevy_get_routine shows it as " +
+  "possibly_stale; if Hevy cleared them, re-send it with hevy_edit_routine notes."
+
 export function routineNotes(db: D1Database) {
   return {
-    /** Records for these routines; a D1 failure reads as no records, never as an error. */
-    async read(ids: readonly string[]): Promise<Map<string, Record>> {
+    /**
+     * Records for these routines, or undefined if D1 couldn't be read. Callers must tell
+     * the two apart: "no record" may clear one, "couldn't read" must leave it alone.
+     */
+    async read(ids: readonly string[]): Promise<Map<string, Record> | undefined> {
       const found = new Map<string, Record>()
       if (ids.length === 0) return found
       try {
@@ -49,10 +57,11 @@ export function routineNotes(db: D1Database) {
           .bind(JSON.stringify(ids))
           .all<Record & { routine_id: string }>()
         for (const { routine_id, ...record } of results) found.set(routine_id, record)
+        return found
       } catch (error) {
         console.error("Hevy routine notes unavailable", error)
+        return undefined
       }
-      return found
     },
 
     /** Returns a warning instead of throwing: the Hevy write already succeeded. */

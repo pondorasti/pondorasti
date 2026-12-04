@@ -7,6 +7,7 @@ import {
   NOTES_HELP,
   type NotesOutcome,
   UNKNOWN_NOTES_WARNING,
+  UNREADABLE_NOTES_WARNING,
   notesView,
   routineNotes
 } from "./routine-notes"
@@ -75,6 +76,10 @@ const KEEP_NOTES =
   "the notes this gateway last wrote are re-sent if the routine hasn't changed since; " +
   "otherwise none are sent and Hevy may clear them. The result's routine_notes says which."
 
+/** Hevy returns some created records as one-element arrays (POST /workouts does). */
+const one = <T>(value: T | T[] | undefined): T | undefined =>
+  Array.isArray(value) ? value[0] : value
+
 type TemplatePage = { page_count: number; exercise_templates: { title: string }[] }
 type RoutinePage = { page: number; page_count: number; routines: HevyRoutine[] }
 
@@ -91,13 +96,22 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
     const records = await notes.read(routines.map((routine) => routine.id))
     return routines.map(({ exercises, ...routine }) => ({
       ...routine,
-      ...notesView(routine, records.get(routine.id)),
+      ...notesView(routine, records?.get(routine.id)),
       exercises
     }))
   }
 
-  const getRoutine = (routineId: string) =>
-    hevy<{ routine: HevyRoutine }>(`/routines/${segment(routineId)}`).then((r) => r.routine)
+  const readRoutine = (routineId: string) =>
+    hevy<{ routine?: HevyRoutine | HevyRoutine[] }>(`/routines/${segment(routineId)}`)
+
+  async function getRoutine(routineId: string) {
+    const result = await readRoutine(routineId)
+    const routine = one(result.routine)
+    if (!routine?.exercises) {
+      throw new Error(`Hevy returned no routine: ${JSON.stringify(result).slice(0, 200)}`)
+    }
+    return routine
+  }
 
   /**
    * PUT a routine, deciding what to send as its notes (see routine-notes.ts). `current` is
@@ -111,22 +125,29 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
   ) {
     let send = given
     let outcome: NotesOutcome = { status: "set" }
+    // When D1 couldn't be read, its copy is left as is (it reads as possibly_stale later).
+    let leaveCopy = false
     if (given === undefined) {
-      const record = (await notes.read([routineId])).get(routineId)
+      const records = await notes.read([routineId])
+      const record = records?.get(routineId)
       const routine = record && (await current())
       if (record && routine && notesView(routine, record).notes_status === "known") {
         send = record.notes
         outcome = { status: "kept", notes: record.notes }
       } else {
-        outcome = { status: "unknown", warning: UNKNOWN_NOTES_WARNING }
+        leaveCopy = records === undefined
+        const warning = leaveCopy ? UNREADABLE_NOTES_WARNING : UNKNOWN_NOTES_WARNING
+        outcome = { status: "unknown", warning }
       }
     }
-    const result = await hevy<{ routine?: HevyRoutine }>(`/routines/${segment(routineId)}`, {
-      method: "PUT",
-      body: { routine: { ...body, ...(send !== undefined && { notes: send }) } }
-    })
-    const saved = result.routine
-    const warning = await notes.write(routineId, send ?? null, saved?.updated_at)
+    const result = await hevy<{ routine?: HevyRoutine | HevyRoutine[] }>(
+      `/routines/${segment(routineId)}`,
+      { method: "PUT", body: { routine: { ...body, ...(send !== undefined && { notes: send }) } } }
+    )
+    const saved = one(result.routine)
+    const warning = leaveCopy
+      ? undefined
+      : await notes.write(routineId, send ?? null, saved?.updated_at)
     return {
       ...(saved ? { routine: (await withRoutineNotes([saved]))[0] } : result),
       routine_notes: outcome,
@@ -228,7 +249,7 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
         method: "POST",
         body: { workout: body }
       })
-      return Array.isArray(result.workout) ? { workout: result.workout[0] } : result
+      return result.workout ? { workout: one(result.workout) } : result
     })
   )
 
@@ -269,8 +290,8 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
         "Fix part of a logged workout without resending it: change one exercise's sets or " +
         "notes, swap, add or remove exercises, or change the title, description or times. " +
         "The gateway reads the workout, applies the changes and saves it, keeping " +
-        "everything else. Targets refer to exercise indexes as last read. " +
-        "Weights: weight_kg, or weight + unit.",
+        "everything else. Targets refer to exercise indexes as last read. With nothing " +
+        "else given, it only sets is_private. Weights: weight_kg, or weight + unit.",
       inputSchema: z.object({
         workoutId: id,
         is_private: isPrivate,
@@ -284,9 +305,6 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
       annotations: edit
     },
     tool(async ({ workoutId, is_private, unit, changes, ...fields }) => {
-      if (changes.length === 0 && Object.values(fields).every((v) => v === undefined)) {
-        throw new Error("Nothing to change: give changes or a field to update.")
-      }
       const pending = workoutChanges(changes, unit)
       const current = await hevy<HevyWorkout>(`/workouts/${segment(workoutId)}`)
       const exercises = applyChanges(
@@ -337,7 +355,10 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
       annotations: readOnly
     },
     tool(async ({ routineId }) => {
-      const [routine] = await withRoutineNotes([await getRoutine(routineId)])
+      const result = await readRoutine(routineId)
+      const read = one(result.routine)
+      if (!read?.exercises) return result
+      const [routine] = await withRoutineNotes([read])
       return { routine, ...(routine.notes_status !== "known" && { notes_help: NOTES_HELP }) }
     })
   )
@@ -360,7 +381,7 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
       annotations: create
     },
     tool(async ({ title, folder_id, notes: routineNotesText, unit, exercises }) => {
-      const result = await hevy<{ routine?: HevyRoutine }>("/routines", {
+      const result = await hevy<{ routine?: HevyRoutine | HevyRoutine[] }>("/routines", {
         method: "POST",
         body: {
           routine: {
@@ -371,7 +392,7 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
           }
         }
       })
-      const saved = result.routine
+      const saved = one(result.routine)
       if (!saved?.id) return result
       const warning = await notes.write(saved.id, routineNotesText, saved.updated_at)
       return { routine: (await withRoutineNotes([saved]))[0], ...(warning && { warning }) }
@@ -685,7 +706,13 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
       } else {
         await hevy("/body_measurements", { method: "POST", body: { date, ...changes } })
       }
-      return { action: existing ? "updated" : "created", body_measurement: await hevy(path) }
+      const action = existing ? "updated" : "created"
+      try {
+        return { action, body_measurement: await hevy(path) }
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        return { action, warning: `Saved, but reading it back failed (${reason}). Don't resend.` }
+      }
     })
   )
 

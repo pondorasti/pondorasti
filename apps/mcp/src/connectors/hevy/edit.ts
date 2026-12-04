@@ -95,6 +95,7 @@ function toChange<E>(
   change: RoutineChange | WorkoutChange,
   unit: WeightUnit | undefined,
   label: string,
+  fields: string,
   toExercise: (exercise: never, unit: WeightUnit | undefined) => E
 ): Change<E> {
   if (change.action === "remove") return change
@@ -108,19 +109,31 @@ function toChange<E>(
   }
   if (change.sets) patch.sets = requestSets(change.sets, unit)
   if (Object.keys(patch).length === 0) {
-    throw new Error(`${label} changes nothing: give sets, notes, rest_seconds or superset_id.`)
+    throw new Error(`${label} changes nothing: give ${fields}.`)
   }
   return { action: change.action, target: change.target, patch: patch as Partial<E> }
 }
 
 export const routineChanges = (changes: RoutineChange[], unit: WeightUnit | undefined) =>
   changes.map((change, n) =>
-    toChange<RoutineRequestExercise>(change, unit, label(n, change), routineRequestExercise)
+    toChange<RoutineRequestExercise>(
+      change,
+      unit,
+      label(n, change),
+      "sets, notes, rest_seconds or superset_id",
+      routineRequestExercise
+    )
   )
 
 export const workoutChanges = (changes: WorkoutChange[], unit: WeightUnit | undefined) =>
   changes.map((change, n) =>
-    toChange<WorkoutRequestExercise>(change, unit, label(n, change), workoutRequestExercise)
+    toChange<WorkoutRequestExercise>(
+      change,
+      unit,
+      label(n, change),
+      "sets, notes or superset_id",
+      workoutRequestExercise
+    )
   )
 
 const label = (n: number, change: { action: string }) => `changes[${n}] (${change.action})`
