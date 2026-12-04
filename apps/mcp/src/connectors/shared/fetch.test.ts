@@ -1,10 +1,12 @@
 import { type MockInstance, afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { googleAccessToken, googleApi } from "../google/auth"
 import { workspaceTools } from "../google/mcp-proxy"
+import { TEST_CREDENTIALS_KEY, fakeCredentials } from "../../credentials/fake-namespace"
 import { FETCH_TIMEOUT_MS, timedFetch } from "./fetch"
 
 const store = new Map<string, string>()
 const env = {
+  CREDENTIALS_KEY: TEST_CREDENTIALS_KEY,
   PUBLIC_ORIGIN: "https://mcp.example.com",
   GOOGLE_CLIENT_ID: "google-client",
   GOOGLE_CLIENT_SECRET: "google-secret",
@@ -32,6 +34,7 @@ let timer: MockInstance<typeof AbortSignal.timeout>
 
 beforeEach(() => {
   store.clear()
+  env.CREDENTIALS = fakeCredentials(() => env).namespace
   neverAnswers.mockClear()
   vi.stubGlobal("fetch", neverAnswers)
   // Stands in for the 30-second timer, so tests decide when it fires.
@@ -54,6 +57,7 @@ async function timesOut(promise: Promise<unknown>) {
   )
 }
 
+/** Signed in before the credential store existed: it moves these in on first use. */
 const signedIn = (expiresIn: number) =>
   store.set(
     "google:tokens",

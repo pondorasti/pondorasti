@@ -1,6 +1,14 @@
 /** Unit tests use the real OAuth provider with only its platform base class stubbed. */
 export class WorkerEntrypoint {}
 
+/** The real base class only keeps these; see src/credentials/fake-namespace.ts. */
+export class DurableObject<E = unknown> {
+  constructor(
+    protected ctx: unknown,
+    protected env: E
+  ) {}
+}
+
 /** Bindings for modules that read them at import time (src/mcp.ts); tests pass their own env. */
 export const env = {}
 

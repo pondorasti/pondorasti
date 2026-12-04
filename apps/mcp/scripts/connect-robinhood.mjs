@@ -8,6 +8,7 @@ import { join } from "node:path"
 // Robinhood supports localhost callbacks, but rejects our hosted callback even
 // though dynamic client registration echoes it back as if it were registered.
 const upstream = "https://agent.robinhood.com/mcp/trading"
+const gateway = "https://mcp.alexandru.so"
 let client, tokens, verifier, state, discovery, redirectUrl
 let resolveCallback, rejectCallback
 const callback = new Promise((resolve, reject) => {
@@ -143,6 +144,16 @@ try {
     "OAUTH_KV",
     "--remote"
   ])
+  // The gateway keeps credentials encrypted in a Durable Object, which wrangler can't
+  // reach. Ask it to move them out of KV now (it would also do so on next use).
+  const moved = await fetch(`${gateway}/connect/robinhood/import`, { method: "POST" })
+    .then((response) => (response.ok ? response.json() : undefined))
+    .catch(() => undefined)
+  if (moved?.status !== "connected") {
+    console.warn(
+      "The gateway didn't confirm it moved the credentials out of KV; it will on Robinhood's next use."
+    )
+  }
   console.log("Robinhood connected. Reconnect your MCP client to refresh its tool list.")
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Robinhood connection failed.")

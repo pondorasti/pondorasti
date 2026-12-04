@@ -2,7 +2,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client"
 import { McpServer } from "@modelcontextprotocol/server"
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { z } from "zod"
-import { CONNECTORS } from "../../mcp"
+import { CONNECTORS } from "../registry"
 import { type Connector, registerConnectors } from "./register"
 
 const errors = vi.spyOn(console, "error")
@@ -141,7 +141,7 @@ test("the gateway's connectors claim distinct prefixes", async () => {
   expect(errors).not.toHaveBeenCalled()
 })
 
-test("with KV down, the connectors that don't need it still serve tools", async () => {
+test("with KV and the credential stores down, the connectors that don't need them still serve tools", async () => {
   const env = {
     HEVY_API_KEY: "hevy",
     NOTION_TOKEN: "notion",
@@ -150,6 +150,10 @@ test("with KV down, the connectors that don't need it still serve tools", async 
       get: vi.fn<() => Promise<never>>(async () => {
         throw new Error("KV GET failed: 503")
       })
+    },
+    CREDENTIALS: {
+      getByName: () =>
+        new Proxy({}, { get: () => async () => Promise.reject(new Error("Durable Object reset")) })
     }
   } as unknown as Env
   const { names } = await gateway(CONNECTORS, env)

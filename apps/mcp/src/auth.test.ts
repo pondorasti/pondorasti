@@ -3,7 +3,9 @@ import { beforeAll, beforeEach, afterEach, expect, test, vi } from "vite-plus/te
 import { finishLogin, getSession, logout, startLogin } from "./auth"
 import { authorize } from "./authorize"
 import { connect } from "./connect"
-import { UPSTREAMS } from "./connectors/upstream/proxy"
+import { ALL_GROUPS } from "./connectors/groups"
+import { UPSTREAMS } from "./connectors/upstream/upstreams"
+import { TEST_CREDENTIALS_KEY, fakeCredentials } from "./credentials/fake-namespace"
 
 const origin = "https://mcp.example.com"
 const owner = "pondorasti@gmail.com"
@@ -17,6 +19,7 @@ let nonce: string
 let claims: JWTPayload
 let badSignature: boolean
 let requestGoogle: ReturnType<typeof vi.fn<typeof fetch>>
+let credentials: ReturnType<typeof fakeCredentials>
 const authRequest = {
   clientId: "client",
   redirectUri: "http://127.0.0.1:9876/callback",
@@ -75,7 +78,9 @@ beforeEach(() => {
         store.delete(name)
       })
     },
-    OAUTH_PROVIDER: oauth
+    OAUTH_PROVIDER: oauth,
+    CREDENTIALS_KEY: TEST_CREDENTIALS_KEY,
+    CREDENTIALS: (credentials = fakeCredentials(() => env)).namespace
   } as unknown as Env
   requestGoogle = vi.fn<typeof fetch>().mockImplementation(async (input) => {
     const url = input instanceof Request ? input.url : input instanceof URL ? input.href : input
@@ -102,7 +107,12 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-const post = (path: string, body: Record<string, string>, cookie = "", from = origin) =>
+const post = (
+  path: string,
+  body: Record<string, string> | [string, string][],
+  cookie = "",
+  from = origin
+) =>
   new Request(origin + path, {
     method: "POST",
     headers: { Origin: from, Cookie: cookie, "Content-Type": "application/x-www-form-urlencoded" },
@@ -301,10 +311,12 @@ test("anonymous consent shows Google sign-in and the old password cannot grant a
   expect(oauth.completeAuthorization).not.toHaveBeenCalled()
 })
 
+const allGroups = ALL_GROUPS.map((group): [string, string] => ["group", group])
+
 test("the owner can explicitly approve an MCP client using the existing consent handle", async () => {
   const { cookie } = await signIn()
   const response = await authorize(
-    post("/authorize", { handle: "handle", decision: "approve" }, cookie),
+    post("/authorize", [["handle", "handle"], ["decision", "approve"], ...allGroups], cookie),
     env
   )
   expect(response.headers.get("Location")).toBe("http://127.0.0.1:9876/callback?code=mcp-code")
@@ -312,8 +324,68 @@ test("the owner can explicitly approve an MCP client using the existing consent 
     scope: ["mcp"]
   })
   expect(oauth.completeAuthorization).toHaveBeenCalledWith(
-    expect.objectContaining({ userId: "alexandru", metadata: { email: owner } })
+    expect.objectContaining({
+      userId: "alexandru",
+      metadata: { email: owner, groups: ALL_GROUPS },
+      props: { userId: "alexandru", groups: ALL_GROUPS }
+    })
   )
+})
+
+test("the consent page offers every connector group, all checked, with their tools", async () => {
+  const { cookie } = await signIn()
+  const response = await authorize(
+    new Request(origin + "/authorize?client_id=client", { headers: { Cookie: cookie } }),
+    env
+  )
+  const body = await response.text()
+  for (const group of ALL_GROUPS) {
+    expect(body).toContain(`name="group" value="${group}" checked`)
+  }
+  expect(body).toContain("gmail_* and calendar_*")
+  expect(body).toContain("robinhood_*")
+  expect(body).toContain('href="/clients"')
+})
+
+test("unchecked groups are left out of the grant", async () => {
+  const { cookie } = await signIn()
+  await authorize(
+    post(
+      "/authorize",
+      [
+        ["handle", "handle"],
+        ["decision", "approve"],
+        ["group", "robinhood"],
+        ["group", "google"],
+        ["group", "not-a-group"]
+      ],
+      cookie
+    ),
+    env
+  )
+  expect(oauth.completeAuthorization).toHaveBeenCalledWith(
+    expect.objectContaining({ props: { userId: "alexandru", groups: ["google", "robinhood"] } })
+  )
+})
+
+test("approving with no group checked is refused before the consent handle is used", async () => {
+  const { cookie } = await signIn()
+  const response = await authorize(
+    post(
+      "/authorize",
+      [
+        ["handle", "handle"],
+        ["decision", "approve"],
+        ["group", "bank"]
+      ],
+      cookie
+    ),
+    env
+  )
+  expect(response.status).toBe(400)
+  expect(await response.text()).toContain("Choose at least one connector group")
+  expect(oauth.approveConsent).not.toHaveBeenCalled()
+  expect(oauth.completeAuthorization).not.toHaveBeenCalled()
 })
 
 test("anonymous connector callbacks cannot replace the gateway's upstream credentials", async () => {
@@ -343,15 +415,32 @@ test("Robinhood linking resumes after Google login and requires the owner sessio
 
 test("hosted Robinhood retries preserve the working localhost credentials", async () => {
   const { cookie } = await signIn("/connect/robinhood")
-  const key = "upstream:robinhood:tokens"
-  const saved = JSON.stringify({ access_token: "existing-token" })
-  store.set(key, saved)
+  const working = { client: { client_id: "rh" }, tokens: { access_token: "existing-token" } }
+  await credentials.seed("upstream:robinhood", "working", working)
   const response = await connect(post("/connect/robinhood", {}, cookie), env)
   expect(response?.status).toBe(409)
-  expect(store.get(key)).toBe(saved)
+  expect(await credentials.peek("upstream:robinhood", "working")).toEqual(working)
   const page = await connect(
     new Request(origin + "/connect/robinhood", { headers: { Cookie: cookie } }),
     env
   )
   expect(await page?.text()).toContain("Robinhood connected")
+})
+
+test("the Robinhood helper's KV upload is moved into the encrypted store on request", async () => {
+  const tokens = { access_token: "helper-token", refresh_token: "helper-refresh" }
+  store.set("upstream:robinhood:tokens", JSON.stringify(tokens))
+  store.set("upstream:robinhood:client", JSON.stringify({ client_id: "rh" }))
+  // Public, so the helper needs no session; it only moves what is already in KV.
+  const response = await connect(post("/connect/robinhood/import", {}, "", ""), env)
+  expect(await response?.json()).toEqual({ status: "connected" })
+  expect(store.has("upstream:robinhood:tokens")).toBe(false)
+  expect(store.has("upstream:robinhood:client")).toBe(false)
+  expect(await credentials.peek("upstream:robinhood", "working")).toEqual({
+    client: { client_id: "rh" },
+    tokens
+  })
+  expect(limit).toHaveBeenCalledWith({ key: "import:unknown" })
+  expect((await connect(new Request(origin + "/connect/robinhood/import"), env))?.status).toBe(405)
+  expect((await connect(post("/connect/google/import", {}), env))?.status).toBe(404)
 })
