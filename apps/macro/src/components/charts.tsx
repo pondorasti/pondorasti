@@ -75,16 +75,6 @@ export function WeightChart({
               style={{ top: pct(y(tick)) }}
             />
           ))}
-          {projection && (
-            <div
-              className="absolute inset-x-0 z-10 border-t border-dashed border-muted"
-              style={{ top: pct(y(projection.goal.kg)) }}
-            >
-              <span className="absolute bottom-1 left-0 rounded bg-surface px-1 text-[11px] text-muted">
-                {projection.goal.label} goal
-              </span>
-            </div>
-          )}
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
@@ -129,6 +119,17 @@ export function WeightChart({
               style={{ left: pct(x(end.date)), top: pct(y(end.kg)) }}
             />
           )}
+          {/* Last, so it paints over the dots and lines without a z-index. */}
+          {projection && (
+            <div
+              className="absolute inset-x-0 border-t border-dashed border-muted"
+              style={{ top: pct(y(projection.goal.kg)) }}
+            >
+              <span className="absolute bottom-1 left-0 rounded bg-surface px-1 text-[11px] text-muted">
+                {projection.goal.label} goal
+              </span>
+            </div>
+          )}
         </div>
         <div className="relative w-9 shrink-0 text-xs text-muted tabular-nums">
           {ticks.map((tick) => (
@@ -171,14 +172,6 @@ export function DailyBars({
   return (
     <div>
       <div className="relative h-36">
-        <div
-          className="absolute inset-x-0 z-10 border-t border-dashed border-muted"
-          style={{ bottom: pct(h(goal)) }}
-        >
-          <span className="absolute right-0 bottom-1 rounded bg-surface px-1 text-[11px] text-muted">
-            {format(goal)}
-          </span>
-        </div>
         <div className="absolute inset-0 flex items-end gap-1 sm:gap-1.5">
           {days.map(({ date, totals }, i) => {
             const value = values[i]
@@ -208,6 +201,15 @@ export function DailyBars({
               </span>
             )
           })}
+        </div>
+        {/* Last, so it paints over the bars without a z-index. */}
+        <div
+          className="absolute inset-x-0 border-t border-dashed border-muted"
+          style={{ bottom: pct(h(goal)) }}
+        >
+          <span className="absolute right-0 bottom-1 rounded bg-surface px-1 text-[11px] text-muted">
+            {format(goal)}
+          </span>
         </div>
       </div>
       <div className="mt-2 flex gap-1 text-center text-[11px] leading-tight text-muted sm:gap-1.5">

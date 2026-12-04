@@ -80,42 +80,46 @@ function Root() {
         <HeadContent />
       </head>
       <body>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-5 focus:left-5 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2"
-        >
-          Skip to content
-        </a>
-        <header className="page-width flex h-[68px] items-center justify-between gap-4">
-          <p className="text-sm font-medium tracking-wide">
-            {/* Thin spaces keep the brackets close to the name; only the words are links. */}
-            {"[\u2009"}
-            <Link to="/" className="text-link">
-              macro
-            </Link>
-            .
+        {/* Its own stacking context, so z-indexes on the page stay below Base UI's popups,
+            which portal to the end of <body>. */}
+        <div className="isolate">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-5 focus:left-5 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2"
+          >
+            Skip to content
+          </a>
+          <header className="page-width flex h-[68px] items-center justify-between gap-4">
+            <p className="text-sm font-medium tracking-wide">
+              {/* Thin spaces keep the brackets close to the name; only the words are links. */}
+              {"[\u2009"}
+              <Link to="/" className="text-link">
+                macro
+              </Link>
+              .
+              <a
+                href="https://alexandru.so"
+                target="_blank"
+                rel="noreferrer"
+                className="text-muted text-link"
+              >
+                alexandru.so
+              </a>
+              {"\u2009]"}
+            </p>
+            {/* Pulled out by the button's padding so the mark lines up with the page edge. */}
             <a
-              href="https://alexandru.so"
+              className="-mr-2 icon-control"
+              aria-label="Source on GitHub"
+              href="https://github.com/pondorasti/pondorasti/tree/main/apps/macro"
               target="_blank"
               rel="noreferrer"
-              className="text-muted text-link"
             >
-              alexandru.so
+              <GitHubMark size={20} />
             </a>
-            {"\u2009]"}
-          </p>
-          {/* Pulled out by the button's padding so the mark lines up with the page edge. */}
-          <a
-            className="-mr-2 icon-control"
-            aria-label="Source on GitHub"
-            href="https://github.com/pondorasti/pondorasti/tree/main/apps/macro"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <GitHubMark size={20} />
-          </a>
-        </header>
-        <Outlet />
+          </header>
+          <Outlet />
+        </div>
         <Scripts />
       </body>
     </html>
