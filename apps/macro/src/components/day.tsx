@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import { TARGETS } from "../config"
 import { addDays, type Totals } from "../lib/nutrition"
 import { dateIn, dateLong, dateShort, grams, kcal } from "../lib/format"
@@ -16,10 +16,9 @@ export const dayName = (date: string, today: string) =>
 
 /**
  * Steps to the logged days on either side, in place on the dashboard. The latest day has no
- * `?day=`, so stepping onto it, or jumping back to it from further away, clears the param.
+ * `?day=`, so stepping onto it clears the param.
  */
 export function DayNav({ day, latest, today }: { day: Day; latest: string; today: string }) {
-  const away = day.next !== null && day.next !== latest
   return (
     <nav aria-label="Other days" className="flex flex-wrap items-center gap-2">
       <DayLink
@@ -34,17 +33,6 @@ export function DayNav({ day, latest, today }: { day: Day; latest: string; today
         label={day.next && (day.next === latest ? dayName(latest, today) : dateShort(day.next))}
         latest={latest}
       />
-      {away && (
-        <Link
-          to="/"
-          resetScroll={false}
-          aria-label={`Latest day, ${dateLong(latest)}`}
-          className="control"
-        >
-          {latest === today ? "Today" : latest === addDays(today, -1) ? "Yesterday" : "Latest"}
-          <ChevronsRight size={16} />
-        </Link>
-      )}
     </nav>
   )
 }
