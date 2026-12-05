@@ -1,7 +1,7 @@
 ---
 name: "lululemon Soft Jersey Short-Sleeve Shirt"
 variant: "Heathered Black"
-status: owned
+status: retired
 tag: apparel
 group: tees
 link: "https://shop.lululemon.com/p/men-ss-tops/Soft-Jersey-Short-Sleeve-Shirt-MD/_/prod11570464?color=64587&sz=XS"
@@ -12,3 +12,4 @@ link: "https://shop.lululemon.com/p/men-ss-tops/Soft-Jersey-Short-Sleeve-Shirt-M
 - Material: Soft, lightweight stretch jersey with a brushed interior, 88% recycled polyester, 12% elastane
 - Fit: Classic
 - Purchased: December 20, 2025
+- Retired: Too small
