@@ -152,7 +152,7 @@ export function WeightChart({
   )
 }
 
-/** One bar per calendar day against the goal; logged days link to their page. */
+/** One bar per calendar day against the goal; logged days open on the dashboard. */
 export function DailyBars({
   days,
   metric,
@@ -187,8 +187,8 @@ export function DailyBars({
             return totals ? (
               <Link
                 key={date}
-                to="/days/$date"
-                params={{ date }}
+                to="/"
+                search={{ day: date }}
                 title={title}
                 aria-label={title}
                 className="flex h-full flex-1 items-end transition-opacity hover:opacity-70"
@@ -269,8 +269,8 @@ export function BalanceBars({ days }: { days: BalanceDay[] }) {
               ) : (
                 <Link
                   key={day.date}
-                  to="/days/$date"
-                  params={{ date: day.date }}
+                  to="/"
+                  search={{ day: day.date }}
                   title={title}
                   aria-label={title}
                   className="relative h-full flex-1 transition-opacity hover:opacity-70"

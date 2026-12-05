@@ -16,7 +16,7 @@ const Macros = ({ of }: { of: Pick<Entry, "protein" | "carbs" | "fat" | "fiber">
   </>
 )
 
-/** The day page's anchor for a meal, e.g. `lunch-1322`. */
+/** The anchor for a meal, e.g. `lunch-1322`. */
 const anchor = ({ meal, entries }: MealGroup) => `${meal}-${entries[0].time.replace(":", "")}`
 
 /**

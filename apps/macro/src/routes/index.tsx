@@ -1,25 +1,58 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { ArrowRight } from "lucide-react"
+import { createFileRoute, notFound } from "@tanstack/react-router"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { ESTIMATE_DAYS, PROJECT_DAYS, RECENT_DAYS, ROLLING_DAYS, TARGETS } from "../config"
 import { BalanceBars, DailyBars, type Projection, WeightChart } from "../components/charts"
-import { DayTargets } from "../components/day"
+import { DayNav, dayName, DayTargets } from "../components/day"
 import { MealList } from "../components/meals"
-import { dashboardQuery } from "../read/queries"
+import { dashboardQuery, dayQuery } from "../read/queries"
 import { dateIn, dateLong, dateShort, grams, kcal, kg, signedKcal } from "../lib/format"
-import { addDays, daysBetween } from "../lib/nutrition"
+import { daysBetween, IsoDate } from "../lib/nutrition"
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.fetchQuery(dashboardQuery),
+  // `?day=YYYY-MM-DD` shows a past day in place of the latest one.
+  validateSearch: (search: Record<string, unknown>): { day?: string } =>
+    typeof search.day === "string" ? { day: search.day } : {},
+  loaderDeps: ({ search }) => ({ day: search.day }),
+  loader: async ({ context: { queryClient }, deps: { day }, cause }) => {
+    if (day !== undefined && !IsoDate.safeParse(day).success) throw notFound()
+    const [, logged] = await Promise.all([
+      // Refetched when the page is entered; switching days reuses it, so the charts below
+      // the day stay as they are.
+      cause === "enter"
+        ? queryClient.fetchQuery(dashboardQuery)
+        : queryClient.ensureQueryData(dashboardQuery),
+      day === undefined ? null : queryClient.ensureQueryData(dayQuery(day))
+    ])
+    if (day !== undefined && !logged) throw notFound()
+    return { day }
+  },
   headers: () => ({ "Cache-Control": "no-store" }),
-  head: ({ match }) => ({ links: [{ rel: "canonical", href: `${match.context.origin}/` }] }),
+  head: ({ loaderData, match }) => {
+    const day = loaderData?.day
+    return {
+      meta: day ? [{ title: `${dateLong(day)} | Macro` }] : [],
+      links: [
+        {
+          rel: "canonical",
+          href: `${match.context.origin}/${day ? `?day=${day}` : ""}`
+        }
+      ]
+    }
+  },
   component: Dashboard
 })
 
 function Dashboard() {
   const { data } = useSuspenseQuery(dashboardQuery)
   const { today, latest, recent, balance, weights, progress, weeks } = data
+  const search = Route.useSearch()
+  // The loader has already fetched it, so this never waits; the latest day comes with the
+  // dashboard.
+  const { data: picked } = useQuery({
+    ...dayQuery(search.day ?? ""),
+    enabled: search.day !== undefined
+  })
   if (!latest) {
     return (
       <main id="main" className="page-width py-24">
@@ -28,12 +61,8 @@ function Dashboard() {
       </main>
     )
   }
-  const heading =
-    latest.date === today
-      ? "Today"
-      : latest.date === addDays(today, -1)
-        ? "Yesterday"
-        : "Latest day"
+  const day = search.day === undefined ? latest : picked
+  if (!day) throw notFound()
   const lastWeight = weights.at(-1)
   const rate = progress?.estimate.rate ?? null
   const next = progress?.goals.find(
@@ -49,22 +78,21 @@ function Dashboard() {
     balanced.reduce((sum, day) => sum + pick(day), 0) / balanced.length
   return (
     <main id="main" className="page-width space-y-12 pb-16">
-      <section aria-labelledby="latest" className="pt-6 sm:pt-10">
+      <section aria-labelledby="day" className="pt-6 sm:pt-10">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <p className="eyebrow">{dateLong(latest.date)}</p>
-            <h1 id="latest" className="display mt-1">
-              {heading}
+          {/* Announced when the toggles switch days. */}
+          <div aria-live="polite" aria-atomic="true">
+            <p className="eyebrow">{dateLong(day.date)}</p>
+            <h1 id="day" className="display mt-1">
+              {dayName(day.date, today)}
             </h1>
           </div>
-          <Link to="/days/$date" params={{ date: latest.date }} className="control">
-            Day details
-            <ArrowRight size={16} />
-          </Link>
+          <DayNav day={day} latest={latest.date} today={today} />
         </div>
-        <DayTargets totals={latest.totals} />
+        <DayTargets totals={day.totals} />
         <div className="mt-3">
-          <MealList meals={latest.meals} totals={latest.totals} />
+          {/* Keyed so the photo viewer starts closed on each day. */}
+          <MealList key={day.date} meals={day.meals} totals={day.totals} />
         </div>
       </section>
 
