@@ -37,6 +37,12 @@ export function DayNav({ day, latest, today }: { day: Day; latest: string; today
   )
 }
 
+/**
+ * Wide enough for every label ("Yesterday ›" is the widest, at about 114px), so neither toggle
+ * slides sideways when stepping between days.
+ */
+const toggle = "control min-w-30"
+
 function DayLink({
   date,
   direction,
@@ -56,7 +62,7 @@ function DayLink({
         role="link"
         aria-disabled="true"
         aria-label={`No ${text.toLowerCase()} logged`}
-        className="control cursor-default opacity-35 hover:opacity-35"
+        className={`${toggle} cursor-default opacity-35 hover:opacity-35`}
       >
         {direction === "prev" && <Icon size={16} />}
         {direction === "prev" ? "Earlier" : "Later"}
@@ -71,7 +77,7 @@ function DayLink({
       // Only the day section changes, so the page stays where it is.
       resetScroll={false}
       aria-label={`${text}, ${dateLong(date)}`}
-      className="control"
+      className={toggle}
     >
       {direction === "prev" && <Icon size={16} />}
       {label}
