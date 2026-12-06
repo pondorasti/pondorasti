@@ -145,6 +145,12 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
    - Drop the recoloured photo in so it becomes `original.webp`.
    - This doesn't work for prints, or when the only flat has a different fabric (plain jersey vs
      marl).
+   - For a heathered or marled knit, rank-matching keeps the flat's own heather as streaks that
+     aren't real. Instead, keep only the flat's shape, shading, ribs and label, and quilt the
+     colour's real knit from its photo at the same gauge (match neck widths), with its contrast
+     restored to the photo's. Set the colour to the median L\* of the worn fabric (a BR flat lay
+     measures the same) and the a\*, b\* of its lit areas. For a dark colour, start from a dark flat,
+     whose ribs and neckline show (the Banana Republic knitwear).
 3. **Lift the garment off an on-model photo** with `scripts/lift.py` (the Smooth Spacer Jogger,
    #228; the Soft Jersey and Organic Cotton tees). Write a recipe in `scripts/lifts/<slug>.json`
    naming the photo (lululemon's image server, `?scl=1&fmt=png`, has every region's colours), run
