@@ -18,9 +18,42 @@ import {
 } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { loadContent } from "../src/content/load"
-import { README_PREVIEW } from "../src/content/og"
-import { renderCard } from "../src/content/og-render"
+
+// Without node_modules, Bun auto-installs imports into its global cache, ignoring bun.lock. There
+// sharp's native binding can't find libvips, so it falls back to WebAssembly, which hangs on its
+// first call. So install the locked deps and rerun before anything imports sharp (hence the
+// dynamic imports below).
+const root = path.join(import.meta.dirname, "../../..")
+const nativeSharp = async () => {
+  if (!existsSync(path.join(root, "node_modules"))) return false
+  const { default: sharp } = await import("sharp").catch(() => ({ default: undefined }))
+  return sharp !== undefined && !("emscripten" in sharp.versions)
+}
+if (!(await nativeSharp())) {
+  if (process.env.SUPPLY_IMAGES_INSTALLED) {
+    throw new Error(
+      "sharp didn't load its native build even after `bun install --frozen-lockfile`, and the " +
+        "WebAssembly one hangs. Check that @img/sharp-" +
+        `${process.platform}-${process.arch} is in node_modules.`
+    )
+  }
+  console.log(
+    "sharp's native build isn't installed; running `bun install --frozen-lockfile` first."
+  )
+  const install = Bun.spawnSync(["bun", "install", "--frozen-lockfile"], {
+    cwd: root,
+    stdio: ["inherit", "inherit", "inherit"]
+  })
+  if (!install.success) throw new Error("bun install --frozen-lockfile failed")
+  const rerun = Bun.spawnSync([process.execPath, ...process.argv.slice(1)], {
+    env: { ...process.env, SUPPLY_IMAGES_INSTALLED: "1" },
+    stdio: ["inherit", "inherit", "inherit"]
+  })
+  process.exit(rerun.exitCode ?? 1)
+}
+const { loadContent } = await import("../src/content/load")
+const { README_PREVIEW } = await import("../src/content/og")
+const { renderCard } = await import("../src/content/og-render")
 
 const MAX_SIDE = 2000
 const QUALITY = 85
