@@ -1,6 +1,6 @@
 ---
 name: "Notes from Underground"
-status: owned
+status: retired
 tag: books
 link: "https://www.penguinrandomhouse.com/books/678714/notes-from-underground-by-fyodor-dostoevsky-translated-by-richard-pevear-and-larissa-volokhonsky-introduction-by-richard-pevear/9780679734529/"
 ---
@@ -11,3 +11,4 @@ link: "https://www.penguinrandomhouse.com/books/678714/notes-from-underground-by
 - Format: Paperback
 - Pages: 176
 - ISBN: 9780679734529
+- Retired: I got rid of it
