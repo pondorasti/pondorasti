@@ -158,16 +158,21 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
      measures the same) and the a\*, b\* of its lit areas. For a dark colour, start from a dark flat,
      whose ribs and neckline show (the Banana Republic knitwear).
 3. **Generate a product shot from on-model photos with gpt-image-2**: the preferred route when
-   the brand only shows the item on a model (the Pace Breaker Short, the Surge Warm Full Zip and
-   the Cotton Pique Polo). The call goes through Workers AI's `ai/run` endpoint in the 851 account,
+   the brand only shows the item on a model (the lululemon apparel), or only shows a colour on a
+   model (the Banana Republic knitwear). The call goes through Workers AI's `ai/run` endpoint in the 851 account,
    billed to Cloudflare's Unified Billing, so no OpenAI key is needed. Authenticate with
    `npx wrangler auth token`, inline, and don't save the token anywhere. The body is
    `{"model":"openai/gpt-image-2","input":{"prompt":…,"images":[…],"quality":"high","size":…,"output_format":"png","background":"opaque"}}`.
    The response holds a download URL that works for 24 hours. A high-quality image takes about
-   2 minutes and costs about $0.70 at 2880×2880. Edges must be multiples of 16 and at most 3840,
-   up to 8.29 MP, so use 2400×3200 for tall items.
+   2 minutes and costs about $0.70 at 2880×2880, or $0.46 at about 5.3 MP, which is still more
+   than `image.webp` keeps. Edges must be multiples of 16 and at most 3840, up to 8.29 MP. Use
+   2304×2304 for tees and shorts, 2048×2560 for knitwear and 1728×3072 for trousers.
    - Pass 2–3 of the brand's angles in `images` as base64 JPEG data URLs: the front, a close-up of
      the waistband, collar or zip, and the side.
+   - If the brand has only one photo of the colour, also pass its real flat of the same style in
+     another colour, and say to take only the cut, ribs and label from it, and the colour and knit
+     from the photo (the Banana Republic knitwear, with BR's Dark Brown merino and Heather Gray
+     cashmere flats).
    - Ask for a ghost-mannequin front view on pure white, with no person, and list every detail
      from the photos (fabric and colour, drawcords, zips, pockets, logo, collar, cuffs, hem). The
      prompt must say to keep the exact colour, texture, print, trims and proportions and to add
@@ -177,9 +182,14 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
      trim, and the length. Regenerate anything with wrong or invented details, or a print that's
      too light or soft. If only the colour is off, and evenly, shift the fabric's L\*a\*b\* to the
      photo's worn median instead (the Surge Warm Full Zip).
+   - Smooth matte fabric often comes out with a suede-like mottling that rerolls don't fix (the
+     Smooth Spacer Jogger, the ABC pant). Flatten it before shifting the colour: run a bilateral
+     filter on the garment's L\*a\*b\* (σ colour about 4, σ space about 14 px, two passes), then
+     add back the detail finer than 1.5 px, so the seams, stitching and grain stay.
    - Drop the PNG in as `image.png`, so it's kept as `original.webp`.
-4. **Lift the garment off an on-model photo** with `scripts/lift.py` (the Smooth Spacer Jogger,
-   #228; the Soft Jersey and Organic Cotton tees). Write a recipe in `scripts/lifts/<slug>.json`
+4. **Lift the garment off an on-model photo** with `scripts/lift.py`, when gpt-image-2 can't
+   get the item right. Its first items (the Smooth Spacer Jogger, #228; the Soft Jersey and
+   Organic Cotton tees, #288) have since moved to step 3. Write a recipe in `scripts/lifts/<slug>.json`
    naming the photo (lululemon's image server, `?scl=1&fmt=png`, has every region's colours), run
    `uv run --locked --script scripts/lift.py scripts/lifts/<slug>.json content/<slug>/image.png`,
    then `bun run images`. The script's docstring lists the recipe's steps.
