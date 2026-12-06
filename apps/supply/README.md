@@ -126,6 +126,11 @@ has one if no slug is given. Use it after changing `cutout.py`.
 - Enclosed holes: on a plain, uniform backdrop, it clears enclosed patches of the backdrop's colour
   that sit behind a crisp rim (e.g. the Dyson HP10's loop). Highlights fading into a white item
   don't count.
+- White pouches on pure white: a pale bag's bottom gusset can sit a level or two off a pure white
+  backdrop, so the model's mask runs past it in places and bites into it in others (the Micro
+  Ingredients bags). When the mask covers backdrop-coloured pixels along the bottom, the bottom is
+  cut along a smooth curve through the lowest pixels that are surely the bag (its seam). No other
+  item triggers it.
 - If no subject is found, it falls back to clearing a near-white background.
 
 ### Getting a good source
