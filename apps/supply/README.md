@@ -145,13 +145,19 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
    - Drop the recoloured photo in so it becomes `original.webp`.
    - This doesn't work for prints, or when the only flat has a different fabric (plain jersey vs
      marl).
-3. **Lift the garment off an on-model photo** (the Smooth Spacer Jogger, #228; the Mesh Soft
-   Jersey tee):
-   - A clothes parser (SegFormer `segformer_b2_clothes`) finds the garment.
-   - LaMa paints out hands and anything else touching it.
-   - BiRefNet matting gives the soft outer edge, and pymatting the edge colours.
-   - Edges hidden by hands, a shirt hem or shoes are rebuilt as lines and curves fitted to the
-     visible edge, then the outline is rendered anti-aliased.
+3. **Lift the garment off an on-model photo** with `scripts/lift.py` (the Smooth Spacer Jogger,
+   #228; the Soft Jersey and Organic Cotton tees). Write a recipe in `scripts/lifts/<slug>.json`
+   naming the photo (lululemon's image server, `?scl=1&fmt=png`, has every region's colours), run
+   `uv run --locked --script scripts/lift.py scripts/lifts/<slug>.json content/<slug>/image.png`,
+   then `bun run images`. The script's docstring lists the recipe's steps.
+   - A clothes parser (SegFormer `segformer_b2_clothes`) finds the garment, and BiRefNet the
+     person.
+   - Edges hidden by arms, hands or other clothes are rebuilt as lines and curves fitted to the
+     visible edge. A hem the pose tilts is levelled by stretching its columns.
+   - Hidden fabric is filled from the garment itself: a copy of nearby fabric, or LaMa.
+   - A crew neck's opening gets the inside back and a back rib from the real front rib.
+   - The outline is a smoothed contour drawn anti-aliased, with edge pixels taken from the fabric
+     just inside, so it's clean on both cards.
    - Only do this when most of the outline is visible. A shirt covering the whole waistband means
      inventing it (#250).
 4. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
@@ -182,7 +188,8 @@ used in this README.
 - `src/lib/`: shared types, statuses, tags and filters.
 - `src/read/`: server functions, query options, sitemap.
 - `src/routes/`: pages and `sitemap.xml`.
-- `scripts/`: `images.ts` and `cutout.py` (with `cutout.py.lock`), behind `bun run images`.
+- `scripts/`: `images.ts` and `cutout.py` (with `cutout.py.lock`), behind `bun run images`;
+  `lift.py` (with `lift.py.lock`) and its recipes in `lifts/`.
 
 ## Development
 
