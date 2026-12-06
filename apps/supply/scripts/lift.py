@@ -26,7 +26,7 @@ to drop into the item's folder for `bun run images`. Steps:
    are the garment, BiRefNet (cutout.py) which are the person rather than the backdrop. Where the
    garment meets skin, each pixel goes to whichever colour model (fitted to this photo) fits it.
 2. Level (`level`): stretches each column so a hem the pose tilts lands on one line, keeping the
-   real hem band. `rotate` levels a garment worn at a tilt.
+   real hem band. `rotate` levels a garment worn at a tilt; `shear` stands up sides a pose leans.
 3. Lines (`lines`): edges that are ragged or hidden (by arms, hands, other clothes) are fitted
    with a line or curve to the visible edge in `box` (`fit` limits which stretch counts; `points`
    draws a line the photo hides entirely). The box is cut along it; with `add`, the `keep` side is
@@ -34,7 +34,8 @@ to drop into the item's folder for `bun run images`. Steps:
 4. Fill: what the mask holds that isn't visible fabric is filled from the garment itself: a copy
    of nearby fabric at the best-matching offset, seamed in by spreading the low-passed rim
    difference over it, or (`fill: "lama"`) LaMa, which sees only garment colours around the hole.
-   `margin` also refills fabric that close to an occluder (its shadow).
+   `margin` also refills fabric that close to an occluder (its shadow), and `refill` polygons
+   anything else spoiled; `fill_blend` below 1 carries less of the rim's shading in.
 5. Neck (`neck`): fills the opening above a crew neck with a shaded patch of the garment's own
    fabric and a back rib made of the front rib's pixels, flipped.
 6. Outline: the silhouette's signed distance is smoothed and redrawn with a one-pixel
@@ -148,9 +149,11 @@ def fit_edges(garment, lines):
         pos, val = np.array(pos, float), np.array(val, float)
         ok = np.ones(len(pos), bool)
         if "fit" in ln:  # fit only this stretch of the edge (absolute coordinates), extend the line
-            lo, hi = ln["fit"]
             base = x0 if vertical else y0
-            ok = (pos + base >= lo) & (pos + base < hi)
+            ranges = ln["fit"] if isinstance(ln["fit"][0], list) else [ln["fit"]]
+            ok = np.zeros(len(pos), bool)
+            for lo, hi in ranges:  # one or more stretches, e.g. above and below a hand
+                ok |= (pos + base >= lo) & (pos + base < hi)
         for _ in range(4):  # trim outliers (fingers, folds) and refit
             f = np.poly1d(np.polyfit(pos[ok], val[ok], deg))
             res = val - f(pos)
@@ -200,9 +203,13 @@ def level(rgb, lab, person, spec):
     H, W = lab.shape
     top = spec["top"]
     target = spec.get("to", float(max(f(x0), f(x1 - 1), f((x0 + x1) / 2))))
+    slope, at = spec.get("slope", 0.0), spec.get("at", x1 - 1)
+    if "slope" in spec:  # a hem worn at a tilt that `rotate` levels later: keep that tilt
+        target = float(f(at))
     cx0, cx1 = spec.get("span", [0, W])
     yy, xx = np.mgrid[0:H, cx0:cx1].astype(np.float64)
     hem = f(np.clip(xx, x0, x1 - 1))
+    target = target + slope * (xx - at)
     # rows top..target come from top..hem; below, shifted by the same amount at the hem
     srcy = np.where(yy <= top, yy, np.where(yy <= target, top + (yy - top) * (hem - top) / (target - top), yy - (target - hem)))
     out_rgb = rgb.copy()
@@ -212,8 +219,24 @@ def level(rgb, lab, person, spec):
     out_lab[:, cx0:cx1] = ndi.map_coordinates(lab, [srcy, xx], order=0, mode="nearest")
     out_p = person.copy()
     out_p[:, cx0:cx1] = ndi.map_coordinates(person, [srcy, xx], order=1, mode="nearest")
-    print(f"level: hem {f(x0):.0f}..{f(x1 - 1):.0f} -> {target:.0f}", file=sys.stderr)
+    print(f"level: hem {f(x0):.0f}..{f(x1 - 1):.0f} -> {target.min():.0f}..{target.max():.0f}", file=sys.stderr)
     return out_rgb.astype(np.uint8), out_lab, out_p
+
+
+def shear(rgba: np.ndarray, k: float) -> np.ndarray:
+    """Shears sideways, x' = x + k * y, to stand up sides the model's pose leans, without moving
+    anything up or down. Colour cubic (extended past the edge first), alpha bilinear."""
+    a = rgba[..., 3]
+    _, (iy, ix) = ndi.distance_transform_edt(a < 128, return_indices=True)
+    rgb = rgba[..., :3][iy, ix]
+    H, W = a.shape
+    pad = int(abs(k) * H) + 2
+    off = pad if k < 0 else 0
+    yy, xx = np.mgrid[0:H, 0 : W + pad].astype(np.float64)
+    sx = xx - off - k * yy
+    out = [ndi.map_coordinates(rgb[..., c].astype(np.float64), [yy, sx], order=3, mode="nearest") for c in range(3)]
+    out.append(ndi.map_coordinates(a.astype(np.float64), [yy, sx], order=1, mode="constant"))
+    return np.clip(np.stack(out, -1), 0, 255)
 
 
 def lama(rgb: np.ndarray, hole: np.ndarray) -> np.ndarray:
@@ -249,7 +272,7 @@ def smooth_fill(rgb: np.ndarray, known: np.ndarray) -> np.ndarray:
     return out
 
 
-def copy_fill(src: np.ndarray, visible: np.ndarray, hole: np.ndarray, max_shift=260, horizontal=False, band=120) -> np.ndarray:
+def copy_fill(src: np.ndarray, visible: np.ndarray, hole: np.ndarray, max_shift=260, horizontal=False, band=120, blend=1.0) -> np.ndarray:
     """Fills each hidden region with real fabric: a copy of visible fabric at the offset whose
     surroundings match best, then seamed in by spreading the (low-passed) difference along the
     region's rim over it, a cheap Poisson blend, so shading carries through without a join. Tall
@@ -313,7 +336,7 @@ def copy_fill(src: np.ndarray, visible: np.ndarray, hole: np.ndarray, max_shift=
         diff = np.stack([ndi.gaussian_filter(diff[..., c], 8) for c in range(3)], -1) / np.maximum(k, 1e-6)[..., None]
         corr = smooth_fill(np.where(rr[..., None], diff, 0), rr)
         patch = out[sub]
-        patch[hh] = shifted[hh] + corr[hh]
+        patch[hh] = shifted[hh] + blend * corr[hh]
         known |= h
     return out
 
@@ -385,7 +408,7 @@ def neck(img, alpha, garment, spec, src):
     img[yy, xx] = w[:, None] * tex * shade[yy, xx][:, None] + (1 - w[:, None]) * img[yy, xx]
     # back rib: the front rib's pixels below each neckline point, flipped
     off = spec.get("rib_offset", 3)
-    for x in range(xl, xr + 1):
+    for x in (range(xl, xr + 1) if rib else []):
         if x not in fe:
             continue
         y = int(round(np.interp(x, xe, ye)))
@@ -423,6 +446,8 @@ def main():
     garment = lbl == (np.argmax(ndi.sum(garment, lbl, range(1, n + 1))) + 1)
     if r.get("split_skin", True):
         garment = split_skin(rgb, lab, garment)
+    if "not_garment" in r:  # e.g. an undershirt the parser takes for the garment
+        garment &= raster((H, W), r["not_garment"]) < 0.5
     ladd, lcut = fit_edges(garment, r.get("lines", []))
     # a line only adds fabric near fabric that's visible: what a hand or a fold hides
     reach = ndi.binary_dilation(garment, iterations=r.get("reach", 60))
@@ -462,7 +487,7 @@ def main():
             fill = np.stack([ndi.gaussian_filter(fill[..., c], r["fill_blur"]) for c in range(3)], -1)
         img[sub][hole[sub]] = fill[hole[sub]]
     elif hole.any():
-        img[sub] = copy_fill(src[sub], visible[sub], hole[sub], horizontal=r.get("fill_horizontal", False))
+        img[sub] = copy_fill(src[sub], visible[sub], hole[sub], horizontal=r.get("fill_horizontal", False), blend=r.get("fill_blend", 1.0))
     if debug:
         debug.mkdir(parents=True, exist_ok=True)
         Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(debug / f"{out_path.stem}_filled.png")
@@ -502,7 +527,9 @@ def main():
     rgba = np.dstack([np.clip(img, 0, 255), alpha * 255])
     if r.get("rotate"):  # level a garment the model wore at a tilt (degrees, counter-clockwise)
         rgba = rotate(rgba, r["rotate"])
-        H, W = rgba.shape[:2]
+    if r.get("shear"):
+        rgba = shear(rgba, r["shear"])
+    H, W = rgba.shape[:2]
     img, alpha = rgba[..., :3], rgba[..., 3] / 255
     ys, xs = np.nonzero(alpha > 0.03)
     border = max(2, int(max(np.ptp(ys), np.ptp(xs)) * 0.01 + 0.5))
