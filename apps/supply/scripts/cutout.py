@@ -29,7 +29,8 @@ runs on Apple silicon (MPS), CUDA, or the CPU (much slower). Its soft mask is ke
 narrowed back to the model's own edge width after scaling up from 1024x1024, and the colour of
 each edge pixel is carried out from the pixels the model is sure belong to the subject (pymatting's
 multilevel foreground estimation), so no background shows through it. Edges stay clean on light
-and dark cards, even for a white subject on a white or grey background.
+and dark cards, even for a white subject on a white or grey background. A pale pouch whose bottom
+melts into a pure white backdrop has its bottom edge refitted to its seam (refit_bottom).
 """
 
 import math
@@ -58,6 +59,15 @@ HOLE_MIN_SHARE = 0.002
 # only a flat patch of backdrop behind a crisp rim counts, not a highlight fading into a white
 # subject.
 HOLE_RIM = 12
+# Bottom refit (see refit_bottom): the bottom share of the subject that's looked at, ...
+SEAM_BAND = 0.12
+# ... how far, out of 255 in any channel, a pixel may be from a white backdrop to count as
+# backdrop-coloured, and how far it must be to count as certainly the subject, ...
+SEAM_BACKDROP = 1
+SEAM_EVIDENCE = 6
+# ... and how many backdrop-coloured pixels per column the mask must cover there before the bottom
+# is refitted. Subjects the model cuts cleanly cover well under one.
+SEAM_OVERREACH = 4
 
 
 def edge(a: np.ndarray) -> np.ndarray:
@@ -178,6 +188,84 @@ def enclosed_background(rgb: np.ndarray, alpha: np.ndarray):
     return keep if found else None
 
 
+def refit_bottom(rgb: np.ndarray, alpha: np.ndarray):
+    """A white pouch on a pure white backdrop (Micro Ingredients' bags) has a bottom gusset only a
+    level or two off the backdrop, closed by a thin seam line. The model can't see where it ends:
+    its mask runs past the bag over plain backdrop in places and bites into the bag in others, so
+    the bottom edge comes out wavy. When the mask covers plenty of backdrop-coloured pixels
+    connected to the image's edges along the subject's bottom, finds the lowest pixel in each
+    column that is certainly the subject (the seam, or the bag above a gap in it), fits a smooth
+    curve along their lower envelope, and returns the alpha with the bottom cut along that curve,
+    anti-aliased. Returns None otherwise, so every other cut-out is left exactly as it was."""
+    from scipy import ndimage
+
+    image = rgb * 255
+    border = edge(image)
+    backdrop = np.median(border, axis=0)
+    if backdrop.min() < 250 or (np.abs(border - backdrop).max(-1) <= HOLE_TOLERANCE).mean() < 0.9:
+        return None
+    solid = alpha >= 0.5
+    rows = np.nonzero(solid.any(1))[0]
+    if not len(rows):
+        return None
+    top = int(rows.max() - SEAM_BAND * (rows.max() - rows.min()))
+    distance = np.abs(image - backdrop).max(-1)
+    labels, _ = ndimage.label(distance <= SEAM_BACKDROP)
+    outside = np.isin(labels, np.setdiff1d(np.unique(edge(labels)), [0]))
+    columns = np.nonzero(solid[top:].any(0))[0]
+    if (solid & outside)[top:].sum() < SEAM_OVERREACH * len(columns):
+        return None
+    # The lowest certain subject pixel in each column, near the model's own edge (not specks).
+    sure = (distance >= SEAM_EVIDENCE) & ndimage.binary_dilation(solid, iterations=40)
+    sure[:top] = False
+    xs, bottoms = [], []
+    for x in columns:
+        ys = np.nonzero(sure[:, x])[0]
+        if len(ys):
+            xs.append(x)
+            bottoms.append(ys.max() + 1.0)
+    if len(xs) < 10:
+        return None
+    xs, bottoms = np.array(xs), np.array(bottoms)
+
+    def fit(keep):
+        return ndimage.gaussian_filter1d(np.interp(xs, xs[keep], bottoms[keep]), 20, mode="nearest")
+
+    # The seam is the lowest thing along every stretch of columns: start from that lower envelope
+    # (dropping columns where a gap in the seam shows only the bag above it), then refine.
+    envelope = ndimage.gaussian_filter1d(
+        ndimage.maximum_filter1d(bottoms, 81, mode="nearest"), 20, mode="nearest"
+    )
+    keep = bottoms - envelope > -8
+    for _ in range(6):
+        residual = bottoms - fit(keep)
+        keep = (residual > -3) & (residual < 6)
+    curve = fit(keep)
+    # Coverage of the area above the curve, rendered at 8x and averaged down.
+    h, w = alpha.shape
+    scale = 8
+    x = np.arange(xs[0], xs[-1] + 1)
+    y = np.interp(x, xs, curve)
+    x0, y0 = xs[0], max(top - 2, 0)
+    big_h, big_w = (h - y0) * scale, (x[-1] + 1 - x0) * scale
+    yy = (np.arange(big_h) + 0.5) / scale + y0
+    xx = (np.arange(big_w) + 0.5) / scale + x0
+    above = yy[:, None] < np.interp(xx, x + 0.5, y)[None, :]
+    coverage = np.zeros_like(alpha)
+    coverage[:y0] = 1
+    coverage[y0:, x0:x[-1] + 1] = above.reshape(h - y0, scale, -1, scale).mean((1, 3))
+    # Below the band's top, the model still decides the sides: fill each row between its
+    # leftmost and rightmost solid pixel, keep its soft values outside them.
+    sides = alpha.copy()
+    for row in range(y0, h):
+        cols = np.nonzero(solid[row])[0]
+        if len(cols):
+            sides[row, cols[0]:cols[-1] + 1] = 1
+    out = alpha.copy()
+    out[y0:] = np.minimum(sides[y0:], coverage[y0:])
+    return out
+
+
 def clear_white_background(rgba: np.ndarray):
     """Fallback when the model finds no subject: clears the near-white background connected to
     the image's edges."""
@@ -219,6 +307,10 @@ def main():
                     print(f"{path}: cleared the backdrop seen through the subject", file=sys.stderr)
                     fg = decontaminate(rgb, alpha * holes)
                     alpha = sharpen(alpha) * holes
+                if (refit := refit_bottom(rgb, alpha)) is not None:
+                    print(f"{path}: refitted the bottom edge to the seam", file=sys.stderr)
+                    alpha = refit
+                    fg = decontaminate(rgb, alpha)
                 image = (np.dstack([fg, alpha]) * 255).round().astype(np.uint8)
             elif (cleared := clear_white_background(original)) is not None:
                 print(f"{path}: no subject found, cleared the white background instead", file=sys.stderr)
