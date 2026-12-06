@@ -137,27 +137,15 @@ has one if no slug is given. Use it after changing `cutout.py`.
 
 Try these in order. Check every result on the white and dark cards, zoomed in on the edges.
 
+Use the colour exactly as the source or the model gives it: never recolour, tint or colour-shift an
+image afterwards. If a generated colour is off, improve the prompt or references and reroll. If it
+still doesn't match, keep the current image and flag it.
+
 1. **An official or retailer shot** of the exact item and colour, as large as possible, on a plain
    backdrop. For a book, a flat scan of the same edition's front cover. A transparent PNG works
    as is, but it keeps no original. To keep one, flatten it onto a plain backdrop that contrasts
    with the item before dropping it in.
-2. **Recolour a real flat** of the same style in another colour to an official photo of the right
-   colour (#255, #261, #281):
-   - Each fabric pixel takes the colour at the same brightness rank in patches sampled from that
-     photo. Ranking is done on the fine texture with the flat's shading put back, so the cut,
-     folds, seams, knit and label stay real.
-   - Mask trims such as drawstrings and buttons separately (SAM3) and set their colour to match.
-   - Several colours of one style should share a flat so they're framed the same.
-   - Drop the recoloured photo in so it becomes `original.webp`.
-   - This doesn't work for prints, or when the only flat has a different fabric (plain jersey vs
-     marl).
-   - For a heathered or marled knit, rank-matching keeps the flat's own heather as streaks that
-     aren't real. Instead, keep only the flat's shape, shading, ribs and label, and quilt the
-     colour's real knit from its photo at the same gauge (match neck widths), with its contrast
-     restored to the photo's. Set the colour to the median L\* of the worn fabric (a BR flat lay
-     measures the same) and the a\*, b\* of its lit areas. For a dark colour, start from a dark flat,
-     whose ribs and neckline show (the Banana Republic knitwear).
-3. **Generate a product shot from on-model photos with gpt-image-2**: the preferred route when
+2. **Generate a product shot from on-model photos with gpt-image-2**: the preferred route when
    the brand only shows the item on a model (the lululemon apparel), or only shows a colour on a
    model (the Banana Republic knitwear). The call goes through Workers AI's `ai/run` endpoint in the 851 account,
    billed to Cloudflare's Unified Billing, so no OpenAI key is needed. Authenticate with
@@ -179,17 +167,17 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
      nothing. Left alone, the model invents hem vents and pocket linings, drops drawcords, and
      brightens colours.
    - Compare the result with the brand's photos: colour (the median L\*a\*b\* of the fabric), every
-     trim, and the length. Regenerate anything with wrong or invented details, or a print that's
-     too light or soft. If only the colour is off, and evenly, shift the fabric's L\*a\*b\* to the
-     photo's worn median instead (the Surge Warm Full Zip).
+     trim, and the length. Reroll anything with wrong or invented details, a wrong colour, or a
+     print that's too light or soft, after tightening the prompt (name the shade, say how much
+     darker or lighter it must be). Stop after about 3 rolls and keep the current image.
    - Smooth matte fabric often comes out with a suede-like mottling that rerolls don't fix (the
-     Smooth Spacer Jogger, the ABC pant). Flatten it before shifting the colour: run a bilateral
-     filter on the garment's L\*a\*b\* (σ colour about 4, σ space about 14 px, two passes), then
-     add back the detail finer than 1.5 px, so the seams, stitching and grain stay.
+     Smooth Spacer Jogger, the ABC pant). Flatten it with a bilateral filter on the garment's
+     L\*a\*b\* (σ colour about 4, σ space about 14 px, two passes), then add back the detail finer
+     than 1.5 px, so the seams, stitching and grain stay. This doesn't change the colour.
    - Drop the PNG in as `image.png`, so it's kept as `original.webp`.
-4. **Lift the garment off an on-model photo** with `scripts/lift.py`, when gpt-image-2 can't
+3. **Lift the garment off an on-model photo** with `scripts/lift.py`, when gpt-image-2 can't
    get the item right. Its first items (the Smooth Spacer Jogger, #228; the Soft Jersey and
-   Organic Cotton tees, #288) have since moved to step 3. Write a recipe in `scripts/lifts/<slug>.json`
+   Organic Cotton tees, #288) have since moved to step 2. Write a recipe in `scripts/lifts/<slug>.json`
    naming the photo (lululemon's image server, `?scl=1&fmt=png`, has every region's colours), run
    `uv run --locked --script scripts/lift.py scripts/lifts/<slug>.json content/<slug>/image.png`,
    then `bun run images`. The script's docstring lists the recipe's steps.
@@ -203,11 +191,11 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
      just inside, so it's clean on both cards.
    - Only do this when most of the outline is visible. A shirt covering the whole waistband means
      inventing it (#250).
-5. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
+4. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
    Hugging Face Spaces tool. Compare the colour, texture and details with official photos.
-6. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
-   colour, label or version (#280, #281). If an `original.webp` holds a wrong shot, delete it so
-   `--recut` can't bring it back (#283).
+5. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
+   colour, label or version (#280, #281), or when no roll gets the colour right. If an
+   `original.webp` holds a wrong shot, delete it so `--recut` can't bring it back (#283).
 
 ## Open Graph cards
 
