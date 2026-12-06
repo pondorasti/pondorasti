@@ -16,6 +16,13 @@ export const STYLE = `<style>
   .row { display: flex; gap: .5rem; }
   button { flex: 1; cursor: pointer; }
   button[value=approve] { background: CanvasText; color: Canvas; }
+  fieldset { border: 1px solid #8886; border-radius: .5rem; margin: 0 0 1rem; padding: .25rem .9rem .5rem; }
+  label { display: flex; gap: .6rem; align-items: baseline; margin: .55rem 0; }
+  label input { width: auto; margin: 0; }
+  small, .muted { color: color-mix(in srgb, CanvasText 60%, transparent); }
+  ul.grants { list-style: none; padding: 0; }
+  ul.grants li { border-top: 1px solid #8884; padding: .75rem 0; }
+  ul.grants form { margin-top: .5rem; }
 </style>`
 
 export function html(body: string, headers = new Headers(), status = 200) {
@@ -32,4 +39,17 @@ export function html(body: string, headers = new Headers(), status = 200) {
 
 export function text(body: string, status: number) {
   return new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8" } })
+}
+
+/** A gateway page: `title` is HTML (escape anything from outside first). */
+export function page(title: string, body: string) {
+  return `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+${STYLE}
+<h1>${title}</h1>
+${body}
+</html>`
 }

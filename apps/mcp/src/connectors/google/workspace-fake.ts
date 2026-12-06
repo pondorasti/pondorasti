@@ -28,6 +28,7 @@ import { registerCalendar } from "./calendar"
 import { registerGmail } from "./gmail"
 import gmailTools from "./fixtures/gmail-mcp-tools.fixture.json"
 import { verifyRelayState } from "./mcp-proxy"
+import { TEST_CREDENTIALS_KEY, fakeCredentials } from "../../credentials/fake-namespace"
 
 export const GOOGLE_STATE = "google-opaque-state"
 export const APPROVAL_MESSAGE = 'This agent wants to read **"Launch plan"** from an external user.'
@@ -161,8 +162,12 @@ export function startGateway(options: {
       "workspace:calendar:tools": { at: Date.now(), tools: calendarTools }
     })
   })
+  const credentials = fakeCredentials(() => env)
+  // google:tokens is where tokens lived before the credential store, which moves them in.
   const env = {
     OAUTH_KV: kv,
+    CREDENTIALS: credentials.namespace,
+    CREDENTIALS_KEY: TEST_CREDENTIALS_KEY,
     PUBLIC_ORIGIN: "https://mcp.test",
     GOOGLE_CLIENT_ID: "client-id",
     GOOGLE_CLIENT_SECRET: "client-secret-for-tests"
