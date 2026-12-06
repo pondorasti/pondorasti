@@ -154,7 +154,8 @@ still doesn't match, keep the current image and flag it.
    The response holds a download URL that works for 24 hours. A high-quality image takes about
    2 minutes and costs about $0.70 at 2880×2880, or $0.46 at about 5.3 MP, which is still more
    than `image.webp` keeps. Edges must be multiples of 16 and at most 3840, up to 8.29 MP. Use
-   2304×2304 for tees and shorts, 2048×2560 for knitwear and 1728×3072 for trousers.
+   2304×2304 for tees and shorts, 2048×2560 for knitwear and long-sleeve shirts, and 1728×3072
+   for trousers.
    - Pass 2–3 of the brand's angles in `images` as base64 JPEG data URLs: the front, a close-up of
      the waistband, collar or zip, and the side.
    - If the brand has only one photo of the colour, also pass its real flat of the same style in
