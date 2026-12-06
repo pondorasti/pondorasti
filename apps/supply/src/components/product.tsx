@@ -25,6 +25,8 @@ export function ProductImage({
       height={720}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
+      draggable={false}
+      className="select-none"
       data-item-image
       style={morph ? { viewTransitionName: ITEM_IMAGE } : undefined}
       onError={() => setFailed(src)}
