@@ -145,66 +145,39 @@ still doesn't match, keep the current image and flag it.
    backdrop. For a book, a flat scan of the same edition's front cover. A transparent PNG works
    as is, but it keeps no original. To keep one, flatten it onto a plain backdrop that contrasts
    with the item before dropping it in.
-2. **Generate a product shot from on-model photos with gpt-image-2**: the preferred route when
-   the brand only shows the item on a model (the lululemon apparel), or only shows a colour on a
-   model (the Banana Republic knitwear). The call goes through Workers AI's `ai/run` endpoint in the 851 account,
-   billed to Cloudflare's Unified Billing, so no OpenAI key is needed. Authenticate with
-   `npx wrangler auth token`, inline, and don't save the token anywhere. The body is
-   `{"model":"openai/gpt-image-2","input":{"prompt":…,"images":[…],"quality":"high","size":…,"output_format":"png","background":"opaque"}}`.
-   The response holds a download URL that works for 24 hours. A high-quality image takes about
-   2 minutes and costs about $0.70 at 2880×2880, or $0.46 at about 5.3 MP, which is still more
-   than `image.webp` keeps. Edges must be multiples of 16 and at most 3840, up to 8.29 MP. Use
-   2304×2304 for tees and shorts, 2048×2560 for knitwear and long-sleeve shirts, and 1728×3072
-   for trousers.
-   - Pass 2–3 of the brand's angles in `images` as base64 JPEG data URLs: the front, a close-up of
-     the waistband, collar or zip, and the side.
-   - If the brand has only one photo of the colour, also pass its real flat of the same style in
-     another colour, and say to take only the cut, ribs and label from it, and the colour and knit
-     from the photo (the Banana Republic knitwear, with BR's Dark Brown merino and Heather Gray
-     cashmere flats).
-   - Ask for a ghost-mannequin front view on pure white, with no person (or a flat lay framed like
-     the brand's own flat, as for the Banana Republic Luxury-Touch tees), and list every detail
-     from the photos (fabric and colour, drawcords, zips, pockets, logo, collar, cuffs, hem). The
-     prompt must say to keep the exact colour, texture, print, trims and proportions and to add
-     nothing. Left alone, the model invents hem vents and pocket linings, drops drawcords, and
-     brightens colours.
-   - Compare the result with the brand's photos: colour (the median L\*a\*b\* of the fabric), every
-     trim, and the length. Reroll anything with wrong or invented details, a wrong colour, or a
-     print that's too light or soft, after tightening the prompt (name the shade, say how much
-     darker or lighter it must be). Stop after about 3 rolls and keep the current image.
-   - Give the colour as hex targets taken from the brand photo's fabric (median, lit areas and
-     shadows), e.g. "average about #282e3b, lit about #2d3548": it fixed the Surge Warm Full Zip's
-     too-blue roll (b\* −12.7 → −8.5) where words alone hadn't.
-   - For a heathered or slubby fabric, also pass a close-up crop of it from the brand's photo, so
-     the heather comes through instead of a plain colour (the Heather Oatmeal tee).
-   - For a white item, ask for a light grey backdrop (about #D9D9D9) and soft shading in the folds
-     and along the edges, so it still reads on the white card after the cut (the Optic White tee).
-   - Smooth matte fabric often comes out with a suede-like mottling that rerolls don't fix (the
-     Smooth Spacer Jogger, the ABC pant). Flatten it with a bilateral filter on the garment's
-     L\*a\*b\* (σ colour about 4, σ space about 14 px, two passes), then add back the detail finer
-     than 1.5 px, so the seams, stitching and grain stay. This doesn't change the colour.
+2. **A gpt-image-2 product shot from on-model photos**, when the brand only shows the item, or
+   only shows the colour, on a model (the lululemon apparel, the Banana Republic knitwear).
+   - Call Workers AI's `ai/run` endpoint in the 851 account (Unified Billing, so no OpenAI key).
+     Authenticate with `npx wrangler auth token`, inline; never save the token. The body is
+     `{"model":"openai/gpt-image-2","input":{"prompt":…,"images":[…],"quality":"high","size":…,"output_format":"png","background":"opaque"}}`,
+     and the response holds a download URL that works for 24 hours.
+   - Size: 2304×2304 for tees and shorts, 2048×2560 for knitwear and long-sleeve shirts, 1728×3072
+     for trousers. Edges must be multiples of 16 and at most 3840, up to 8.29 MP. A roll takes
+     about 2 minutes and costs about $0.46 at these sizes.
+   - References, as base64 JPEG data URLs in `images`: 2–3 of the brand's angles (the front, a
+     close-up of the waistband, collar or zip, and the side). If the colour has only one photo,
+     add the brand's real flat of the same style in another colour, and say to take only the cut,
+     ribs and label from it and the colour and knit from the photo. For a heathered or slubby
+     fabric, add a close-up crop of it so the heather comes through instead of a plain colour.
+   - Prompt: a ghost-mannequin front view on pure white with no person (or a flat lay framed like
+     the brand's own flat), listing every detail in the photos (fabric and colour, drawcords,
+     zips, pockets, logo, collar, cuffs, hem). Insist on the exact colour, texture, print, trims
+     and proportions, and on adding nothing: left alone, the model invents hem vents and pocket
+     linings, drops drawcords and brightens colours.
+   - Colour: give hex targets from the brand photo's fabric (median, lit areas and shadows), e.g.
+     "average about #282e3b, lit about #2d3548". They fix a shade where words alone don't.
+   - White items: ask for a light grey backdrop (about #D9D9D9) and soft shading in the folds and
+     along the edges, so the item still reads on the white card after the cut.
+   - Compare with the brand's photos: colour (the median L\*a\*b\* of the fabric), every trim,
+     and the length. Reroll a wrong colour, a wrong or invented detail, or a print that's too
+     light or soft, after tightening the prompt (name the shade, say how much darker or lighter).
+     Stop after about 3 rolls and keep the current image.
+   - Smooth matte fabric: ask for smooth, uniform matte fabric with no mottling, and reroll if it
+     still mottles.
    - Drop the PNG in as `image.png`, so it's kept as `original.webp`.
-3. **Lift the garment off an on-model photo** with `scripts/lift.py`, when gpt-image-2 can't
-   get the item right. Its first items (the Smooth Spacer Jogger, #228; the Soft Jersey and
-   Organic Cotton tees, #288) have since moved to step 2. Write a recipe in `scripts/lifts/<slug>.json`
-   naming the photo (lululemon's image server, `?scl=1&fmt=png`, has every region's colours), run
-   `uv run --locked --script scripts/lift.py scripts/lifts/<slug>.json content/<slug>/image.png`,
-   then `bun run images`. The script's docstring lists the recipe's steps.
-   - A clothes parser (SegFormer `segformer_b2_clothes`) finds the garment, and BiRefNet the
-     person.
-   - Edges hidden by arms, hands or other clothes are rebuilt as lines and curves fitted to the
-     visible edge. A hem the pose tilts is levelled by stretching its columns.
-   - Hidden fabric is filled from the garment itself: a copy of nearby fabric, or LaMa.
-   - A crew neck's opening gets the inside back and a back rib from the real front rib.
-   - The outline is a smoothed contour drawn anti-aliased, with edge pixels taken from the fabric
-     just inside, so it's clean on both cards.
-   - Only do this when most of the outline is visible. A shirt covering the whole waistband means
-     inventing it (#250).
-4. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
-   Hugging Face Spaces tool. Compare the colour, texture and details with official photos.
-5. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
-   colour, label or version (#280, #281), or when no roll gets the colour right. If an
-   `original.webp` holds a wrong shot, delete it so `--recut` can't bring it back (#283).
+3. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
+   colour, label or version, or when no roll gets the colour right. If an `original.webp` holds a
+   wrong shot, delete it so `--recut` can't bring it back.
 
 ## Open Graph cards
 
@@ -228,8 +201,7 @@ used in this README.
 - `src/lib/`: shared types, statuses, tags and filters.
 - `src/read/`: server functions, query options, sitemap.
 - `src/routes/`: pages and `sitemap.xml`.
-- `scripts/`: `images.ts` and `cutout.py` (with `cutout.py.lock`), behind `bun run images`;
-  `lift.py` (with `lift.py.lock`) and its recipes in `lifts/`.
+- `scripts/`: `images.ts` and `cutout.py` (with `cutout.py.lock`), behind `bun run images`.
 
 ## Development
 
