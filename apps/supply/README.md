@@ -106,6 +106,7 @@ to rerun, and it does the following:
 - Writes `image.webp` (at most 2000px) and deletes the dropped file. Book covers are converted
   whole and never cut.
 - Draws the Open Graph cards that are missing and deletes the ones nothing uses.
+- Runs `bun install --frozen-lockfile` first if sharp's native build isn't installed.
 
 `bun run images --recut [slug...]` cuts items again from their `original.webp`, or every item that
 has one if no slug is given. Use it after changing `cutout.py`.
