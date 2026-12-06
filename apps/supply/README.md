@@ -157,7 +157,28 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
      restored to the photo's. Set the colour to the median L\* of the worn fabric (a BR flat lay
      measures the same) and the a\*, b\* of its lit areas. For a dark colour, start from a dark flat,
      whose ribs and neckline show (the Banana Republic knitwear).
-3. **Lift the garment off an on-model photo** with `scripts/lift.py` (the Smooth Spacer Jogger,
+3. **Generate a product shot from on-model photos with gpt-image-2**: the preferred route when
+   the brand only shows the item on a model (the Pace Breaker Short, the Surge Warm Full Zip and
+   the Cotton Pique Polo). The call goes through Workers AI's `ai/run` endpoint in the 851 account,
+   billed to Cloudflare's Unified Billing, so no OpenAI key is needed. Authenticate with
+   `npx wrangler auth token`, inline, and don't save the token anywhere. The body is
+   `{"model":"openai/gpt-image-2","input":{"prompt":…,"images":[…],"quality":"high","size":…,"output_format":"png","background":"opaque"}}`.
+   The response holds a download URL that works for 24 hours. A high-quality image takes about
+   2 minutes and costs about $0.70 at 2880×2880. Edges must be multiples of 16 and at most 3840,
+   up to 8.29 MP, so use 2400×3200 for tall items.
+   - Pass 2–3 of the brand's angles in `images` as base64 JPEG data URLs: the front, a close-up of
+     the waistband, collar or zip, and the side.
+   - Ask for a ghost-mannequin front view on pure white, with no person, and list every detail
+     from the photos (fabric and colour, drawcords, zips, pockets, logo, collar, cuffs, hem). The
+     prompt must say to keep the exact colour, texture, print, trims and proportions and to add
+     nothing. Left alone, the model invents hem vents and pocket linings, drops drawcords, and
+     brightens colours.
+   - Compare the result with the brand's photos: colour (the median L\*a\*b\* of the fabric), every
+     trim, and the length. Regenerate anything with wrong or invented details, or a print that's
+     too light or soft. If only the colour is off, and evenly, shift the fabric's L\*a\*b\* to the
+     photo's worn median instead (the Surge Warm Full Zip).
+   - Drop the PNG in as `image.png`, so it's kept as `original.webp`.
+4. **Lift the garment off an on-model photo** with `scripts/lift.py` (the Smooth Spacer Jogger,
    #228; the Soft Jersey and Organic Cotton tees). Write a recipe in `scripts/lifts/<slug>.json`
    naming the photo (lululemon's image server, `?scl=1&fmt=png`, has every region's colours), run
    `uv run --locked --script scripts/lift.py scripts/lifts/<slug>.json content/<slug>/image.png`,
@@ -172,9 +193,9 @@ Try these in order. Check every result on the white and dark cards, zoomed in on
      just inside, so it's clean on both cards.
    - Only do this when most of the outline is visible. A shirt covering the whole waistband means
      inventing it (#250).
-4. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
+5. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
    Hugging Face Spaces tool. Compare the colour, texture and details with official photos.
-5. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
+6. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
    colour, label or version (#280, #281). If an `original.webp` holds a wrong shot, delete it so
    `--recut` can't bring it back (#283).
 
