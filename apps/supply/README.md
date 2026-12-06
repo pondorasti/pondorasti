@@ -170,6 +170,9 @@ still doesn't match, keep the current image and flag it.
      trim, and the length. Reroll anything with wrong or invented details, a wrong colour, or a
      print that's too light or soft, after tightening the prompt (name the shade, say how much
      darker or lighter it must be). Stop after about 3 rolls and keep the current image.
+   - Give the colour as hex targets taken from the brand photo's fabric (median, lit areas and
+     shadows), e.g. "average about #282e3b, lit about #2d3548": it fixed the Surge Warm Full Zip's
+     too-blue roll (b\* −12.7 → −8.5) where words alone hadn't.
    - Smooth matte fabric often comes out with a suede-like mottling that rerolls don't fix (the
      Smooth Spacer Jogger, the ABC pant). Flatten it with a bilateral filter on the garment's
      L\*a\*b\* (σ colour about 4, σ space about 14 px, two passes), then add back the detail finer
