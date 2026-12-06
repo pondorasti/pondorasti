@@ -13,3 +13,4 @@ link: "https://shop.lululemon.com/p/men-ss-tops/Soft-Jersey-Short-Sleeve-Shirt-M
 - Fit: Classic
 - Purchased: December 20, 2025
 - Retired: Too small
+- Replaced by: lululemon Mesh Soft Jersey Short-Sleeve Shirt

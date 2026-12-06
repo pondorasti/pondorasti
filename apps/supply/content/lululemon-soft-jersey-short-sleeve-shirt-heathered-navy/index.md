@@ -11,3 +11,4 @@ link: "https://www.lululemon.com.hk/en-th/p/soft-jersey-short-sleeve-shirt/14822
 - Material: Soft, lightweight stretch jersey with a brushed interior, 88% recycled polyester, 12% elastane
 - Fit: Classic
 - Retired: Too small
+- Replaced by: lululemon Mesh Soft Jersey Short-Sleeve Shirt
