@@ -1,36 +1,21 @@
 # Supply
 
-Alexandru's public, read-only collection. Items live in this repository as markdown files.
+Alexandru's public, read-only collection, kept as markdown in `content/`.
 
 [![Supply: things I currently own and use](og/collection.jpg)](https://supply.alexandru.so)
 
-## Stack
+TanStack Start (Router, Query), React, Base UI and Tailwind on a Cloudflare Worker. There is no
+database: `content/` is validated and bundled into the Worker at build time, so content ships by
+deploying. Images are served at content-addressed `/images/<hash>.webp` URLs and cached for a year
+(`public/_headers`).
 
-TanStack Start, Router and Query; React; Base UI; Tailwind CSS with system light/dark
-mode; a Cloudflare Worker. No database: the catalog is read from `content/` at build
-time and bundled into the Worker, and its images are shipped as static assets.
-
-HTML is server-rendered on each request from the bundled catalog. Content changes reach
-the site by deploying. Images are served at content-addressed `/images/<hash>.webp` URLs
-and cached by browsers for a year (`public/_headers`).
-
-Each item and view also has a 1200×630 Open Graph card at `/og/<hash>.jpg`: the item's
-image on a white stage with its category, name and the wordmark, or a view's headline over
-a strip of its items. Like the images, cards are prepared locally and committed: `bun run
-images` draws them into `og/` with `src/content/og-render.ts` (satori and sharp), and the
-build only copies them. A card's hash covers what it shows and `og-render.ts` itself, so
-renaming an item, replacing its image or editing the design gives it a new name; a test
-and the build both fail until `bun run images` has drawn it.
-
-## Content
-
-Each item is a folder under `content/`, named by its URL slug:
+## Items
 
 ```
-content/apple-watch-series-10/
-  index.md       front matter + notes
-  image.webp     the item's image (required)
-  original.webp  the photo the image was cut out of (kept by `bun run images`)
+content/<slug>/       the URL is /items/<slug>: lowercase words joined by hyphens
+  index.md            front matter + notes
+  image.webp          the item's image (required)
+  original.webp       the photo it was cut from (optional; never shipped)
 ```
 
 ```md
@@ -43,200 +28,184 @@ link: "https://support.apple.com/en-ie/121202"
 
 - Model: MX0M3LW/A
 - Case: 42mm Slate Titanium
-- Band: Space Gray Milanese Loop (magnetic closure)
 - Weight: 34.4 g
-- Display: Always-On Retina LTPO3 OLED, up to 2,000 nits
-- Battery: Up to 18 hours (36 in Low Power Mode)
-- Water resistance: 50 m
-- Connectivity: GPS + Cellular
 - Introduced: 2024
 
 Gets the job done.
 
-Never used any of the software/apps that it comes with other than the workout app.
-
-Always use the same watch band, not worth the hassle to change them out.
-
-Love the fast charging cable.
-
 ALL notifications are turned off.
 ```
 
-- `name` (required) is the display name; quote it if it contains a colon.
-- `variant` is an optional color, size or edition, shown under the name on the item page.
-  Keep it out of `name` so cards stay short.
-- `status` (required) is `owned`, `wishlist` or `retired`, shown in the Collection, Wishlist
-  and Archive views.
-- `tag` (required) is the item's one category, an id from the `Tag` enum in
-  `src/lib/product.ts`. Adding a category means adding it there and giving it an icon
-  in `src/components/controls.tsx`.
-- `group` is an optional sub group within the tag, e.g. `tag: bathroom` with
-  `group: skin`. It must be one of the tag's groups in `TAG_GROUPS` in
-  `src/lib/product.ts`. A selected category with groups shows one section per group,
-  and "All" shows the group on the item's card.
-- `order` is an optional position within the item's group (or its tag, for an item without
-  a group), a whole number from 1: `order: 1` puts the item first. Items with an `order`
-  come first, lowest first, and everything else follows alphabetically by `name`, so only
-  the items you want to move need one. Equal numbers fall back to alphabetical order.
+- `name` (required). Quote it if it contains a colon.
+- `variant`: colour, size or edition, shown under the name on the item page. Keep it out of
+  `name`.
+- `status` (required): `owned`, `wishlist` or `retired`, i.e. the Collection, Wishlist and Archive
+  views.
+- `tag` (required): one id from `Tag` in `src/lib/product.ts`. A new tag also needs an icon in
+  `src/components/controls.tsx`.
+- `group`: one of the tag's groups in `TAG_GROUPS` (same file), e.g. `tag: bathroom`,
+  `group: skin`.
+- `order`: a whole number from 1 that moves the item up within its group, or its tag if it has no
+  group. Ordered items come first, lowest first. The rest, and ties, are alphabetical by `name`.
   Search results stay alphabetical.
-- `link` is an optional `http(s)` URL for the "Visit product" button.
-- Notes are markdown, in the format below. Links open in a new tab; non-`http(s)` links
-  and raw HTML are not rendered as such. Notes are public, as is this repository's
-  history, so keep private details out of them.
+- `link`: an `http(s)` URL for the "Visit product" button.
 
-### Notes format
+The build, dev server and tests all validate `content/` and fail with the folder's name on a bad
+folder name, an unknown key, tag, status or group, a bad `order` or `link`, a missing `image.webp`
+or notes image, or a missing Open Graph card.
 
-Notes have up to two parts, in this order, separated by a blank line:
+### Notes
 
-1. **Specs**: a flat list of `- Label: value`, one fact per line. Labels are plain (no
-   bold), in sentence case, and use the names below so the same fact reads the same on
-   every item. Leave out what `name` or `variant` already says and any line with
-   nothing useful to say.
-2. **Remarks**: your own words about the item, as paragraphs.
+Notes are markdown and public, and so is the repository's history. Only `http(s)` links render
+(they open in a new tab), raw HTML shows as text, and images must be `.webp` files in the item's
+folder.
 
-Labels, in order, by kind of item:
+Notes have two parts, in this order, separated by a blank line:
+
+1. **Specs**: `- Label: value`, one fact per line, with plain sentence-case labels. Leave out
+   anything `name` or `variant` already says, and lines with nothing useful to say.
+2. **Remarks**: your own words, as paragraphs.
+
+Labels, in this order:
 
 - Books: Author, Publisher, Published, Edition, Format, Pages, ISBN
 - Apparel and shoes: Size, Color, Material, Fit, Purchased
-- Skin, oral and bathroom products: Size, Type, Skin type or Hair type, SPF, Scent,
-  Key ingredients, Purchased
-- Everything else: Model, Color, then whatever specs matter for that item (Dimensions,
-  Weight, Capacity, Material, Display, Connectivity, Battery, ...), then Purchased
+- Skin, oral and bathroom: Size, Type, Skin type or Hair type, SPF, Scent, Key ingredients,
+  Purchased
+- Everything else: Model, Color, then the specs that matter (Dimensions, Weight, Capacity,
+  Material, Display, Connectivity, Battery, ...), then Purchased
 
-Conventions:
+Write `Color` (not Colour or Finish) and `Material` (not Fabric). `Model` is the part number when
+it identifies the item (`34WN80C-B`), otherwise the full model name. `Purchased` is the first
+purchase date, `March 3, 2024`, or `March 2024` if the day isn't known. Add `Quantity: 2` after it
+when more than one is owned. Wishlist items can have `Price` (the listed price). Retired items can
+end with `Retired: Too small; donated` or `Replaced by: <item name>`.
 
-- `Color`, not Colour or Finish; `Material`, not Fabric; `Model` is the model or part
-  number when it identifies the item (`34WN80C-B`), or its full model name.
-- `Purchased` is the first purchase date, `March 3, 2024`, or `March 2024` when the day
-  isn't known. A later line can say `Quantity: 2` when more than one is owned.
-- Wishlist items can have `Price` for the listed price.
-- Retired items can say why with `Retired: Too small; donated`, or what took their
-  place with `Replaced by: <item name>`, as the last spec.
-- Not in notes: prices paid, receipts, order or receipt numbers, retailer SKUs, ASINs,
-  UPCs and EANs, warranty and protection plans, where the image came from, links that
-  repeat `link`, and screenshots or photos of labels and settings screens (they can
-  show serial numbers and other identifiers; write the facts down instead).
+Keep these out of notes: prices paid, receipts, order numbers, retailer SKUs, ASINs, UPCs and EANs,
+warranties, where the image came from, links that repeat `link`, and photos of labels or settings
+screens (they show serial numbers; write the facts down instead).
 
-The folder name is the item's URL, `/items/<folder>`: lowercase words joined by hyphens.
-Renaming a folder changes the URL.
+## Adding an item
 
-### Adding an item
+1. Create `content/<slug>/index.md`.
+2. Drop the image in as `image.<ext>` (see [Images](#images)). JPEG, PNG and WebP work anywhere.
+   HEIC, AVIF, TIFF and GIF need macOS or Windows codecs.
+3. Run `bun run images`.
+4. Check the image on the white and dark cards, run `bun run test`, and commit.
 
-1. Create `content/<slug>/index.md` with the front matter above.
-2. Drop the image into the folder as `image.jpg`, `.png`, `.heic` or any common format: a
-   product shot of the item on its own, or for a book, the flat front cover.
-3. Run `bun run images` from this directory. It lifts the item off its background with
-   BiRefNet (`scripts/cutout.py`, see [Cut-outs](#cut-outs)) and crops it to the item plus a
-   thin transparent border, so every image sits on the card the same way. Book covers are kept
-   whole. It then converts the image to WebP, at most 2000px on the long side, and replaces
-   the dropped file with it. The photo it was cut out of is kept as `original.webp` (at most
-   3000px, metadata stripped), so the item can be cut again later. Images that are already
-   clean are left alone, so it's safe to rerun. Last, it draws the Open Graph card of every
-   item and view that lacks a current one into `og/` and deletes unused cards, so rerun it
-   after renaming an item or changing its category too. Conversion uses Bun's built-in
-   `Bun.Image`: JPEG, PNG and WebP work anywhere, while HEIC, AVIF, TIFF and GIF rely on the
-   OS codecs of macOS or Windows.
-4. Check the cutout, then run `bun run test` (or start the dev server) to validate, and
-   commit and push.
+## Images
 
-The content is validated by `src/content/` whenever the site builds, the dev server
-loads it, or the tests run. An unknown tag or status, a misspelled key, an `order` that
-isn't a whole number from 1, an invalid link, a missing `image.webp` or a missing notes
-image fails with a message naming the folder, so a broken item never deploys.
+### `bun run images`
 
-### Cut-outs
+Run it after adding or replacing an image, or after renaming or recategorising an item. It's safe
+to rerun, and it does the following:
 
-`scripts/cutout.py` runs [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT) locally at
-1024×1024: nothing is uploaded anywhere. It keeps the model's soft mask as the alpha, so edges
-are anti-aliased, steepened back to the model's own edge width after scaling the mask up to the
-photo's size (scaling alone fades a crisp edge out over several pixels of background). Edge
-pixels take their colour from the pixels the model is sure belong to the subject (pymatting's
-foreground estimation), so no background shows through them: no grey fringe or bright rim, even
-for a white item on a white or grey background, and edges stay clean on both the light and dark
-cards. Items cut before this change keep their images until they're cut again.
+- Every non-book `image.*` goes through `scripts/cutout.py`. If a background is removed, the
+  photo is kept as `original.webp` (at most 3000px, metadata stripped). An image that is already
+  transparent is only cropped, and no original is kept.
+- Writes `image.webp` (at most 2000px) and deletes the dropped file. Book covers are converted
+  whole and never cut.
+- Draws the Open Graph cards that are missing and deletes the ones nothing uses.
 
-The model sometimes keeps the backdrop seen through an opening in the item, like the loop of a
-Dyson fan, as part of it. On a plain backdrop, the script clears any large patch of the
-backdrop's colour that the item encloses and that has a crisp rim, so the opening shows the card
-behind it. Highlights that fade into a white item don't count, and no other item's cut changes.
+`bun run images --recut [slug...]` cuts items again from their `original.webp`, or every item that
+has one if no slug is given. Use it after changing `cutout.py`.
 
-It needs [uv](https://docs.astral.sh/uv/) (`brew install uv`). `bun run images` runs the script
-with `uv run --locked --script`, which on first use installs Python 3.12 and the exact versions
-pinned in the script's header and `scripts/cutout.py.lock` (about 1 GB, in uv's cache, outside
-the repository). The model is pinned to a Hugging Face revision in the script and downloaded on
-the first cut-out (about 450 MB, in `~/.cache/huggingface`). Without uv, `bun run images` warns
-and converts images without removing their backgrounds.
+### `scripts/cutout.py`
 
-It runs on the GPU on Apple silicon (a few seconds per image) or CUDA, and on the CPU anywhere
-else (a minute or two per image). Runs with nothing to cut out don't load the model.
+- Runs [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) locally at 1024×1024: a few seconds per
+  image on Apple silicon or CUDA, a minute or two on the CPU. It needs
+  [uv](https://docs.astral.sh/uv/) (`brew install uv`). On first use `uv run --locked --script`
+  installs the dependencies pinned in the script's header and `cutout.py.lock` (about 1 GB, in uv's
+  cache) and downloads the model at its pinned revision (about 450 MB, in `~/.cache/huggingface`).
+  Without uv, images are converted uncut and `--recut` fails. To update the dependencies, edit the
+  header and run `uv lock --script scripts/cutout.py`.
+- Edges: the soft mask is steepened back to the model's own edge width after upscaling. Edge
+  colours come from pixels the model is sure are the subject (pymatting), so there's no fringe or
+  halo on either card, even for a white item on white.
+- Enclosed holes: on a plain, uniform backdrop, it clears enclosed patches of the backdrop's colour
+  that sit behind a crisp rim (e.g. the Dyson HP10's loop). Highlights fading into a white item
+  don't count.
+- If no subject is found, it falls back to clearing a near-white background.
 
-To cut an item again from its `original.webp`, e.g. after a model update, run
-`bun run images --recut <slug>...`, or `bun run images --recut` for every item that has one.
-Items added before originals were kept have none.
+### Getting a good source
 
-To update the dependencies, edit the versions in the script's header and run
-`uv lock --script scripts/cutout.py`.
+Try these in order. Check every result on the white and dark cards, zoomed in on the edges.
+
+1. **An official or retailer shot** of the exact item and colour, as large as possible, on a plain
+   backdrop. For a book, a flat scan of the same edition's front cover. A transparent PNG works
+   as is, but it keeps no original. To keep one, flatten it onto a plain backdrop that contrasts
+   with the item before dropping it in.
+2. **Recolour a real flat** of the same style in another colour to an official photo of the right
+   colour (#255, #261, #281):
+   - Each fabric pixel takes the colour at the same brightness rank in patches sampled from that
+     photo. Ranking is done on the fine texture with the flat's shading put back, so the cut,
+     folds, seams, knit and label stay real.
+   - Mask trims such as drawstrings and buttons separately (SAM3) and set their colour to match.
+   - Several colours of one style should share a flat so they're framed the same.
+   - Drop the recoloured photo in so it becomes `original.webp`.
+   - This doesn't work for prints, or when the only flat has a different fabric (plain jersey vs
+     marl).
+3. **Lift the garment off an on-model photo** (the Smooth Spacer Jogger, #228; the Mesh Soft
+   Jersey tee):
+   - A clothes parser (SegFormer `segformer_b2_clothes`) finds the garment.
+   - LaMa paints out hands and anything else touching it.
+   - BiRefNet matting gives the soft outer edge, and pymatting the edge colours.
+   - Edges hidden by hands, a shirt hem or shoes are rebuilt as lines and curves fitted to the
+     visible edge, then the outline is rendered anti-aliased.
+   - Only do this when most of the outline is visible. A shirt covering the whole waistband means
+     inventing it (#250).
+4. **AI image edit**, as a last resort: FLUX.2 Klein on Hugging Face, through the 851 plugin's
+   Hugging Face Spaces tool. Compare the colour, texture and details with official photos.
+5. **Keep the current image** when nothing beats it, e.g. when the only bigger shots show another
+   colour, label or version (#280, #281). If an `original.webp` holds a wrong shot, delete it so
+   `--recut` can't bring it back (#283).
+
+## Open Graph cards
+
+Every item and view has a 1200×630 card at `/og/<hash>.jpg`:
+
+- An item's card is its image on white with its category, name and the wordmark.
+- A view's card is its headline over five items. `FEATURED` in `src/content/og.ts` picks them.
+
+`bun run images` draws the cards into `og/` with `src/content/og-render.ts` (satori and sharp),
+and they're committed; the build only copies them. The hash covers what a card shows and
+`og-render.ts` itself, so any change to either needs a rerun, and the tests and build fail until
+then. Never edit `og/` by hand. `og/collection.jpg` is a fixed-name copy of the collection card,
+used in this README.
 
 ## Layout
 
-- `content/`: the catalog, one folder per item.
-- `og/`: the Open Graph cards, drawn by `bun run images`; never edit by hand. `collection.jpg`
-  is a fixed-name copy of the collection card, shown at the top of this README.
-- `src/content/`: the Vite plugin that validates `content/`, renders notes to HTML and
-  exposes the items as `virtual:supply-content` (server only) and the images and Open
-  Graph cards as files.
-- `src/lib/`: code shared by server and browser (product types, statuses, tags, filters).
-- `src/read/`: the server functions, query options and sitemap response.
-- `src/routes/`: pages, plus the `sitemap.xml` server route.
-- `scripts/images.ts` and `scripts/cutout.py` (with its lockfile `scripts/cutout.py.lock`):
-  the background removal, converter and Open Graph card step behind `bun run images`.
+- `content/`: one folder per item.
+- `og/`: Open Graph cards.
+- `src/content/`: the Vite plugin that loads and validates `content/`, renders notes, and serves
+  images and cards (`virtual:supply-content`, server only).
+- `src/lib/`: shared types, statuses, tags and filters.
+- `src/read/`: server functions, query options, sitemap.
+- `src/routes/`: pages and `sitemap.xml`.
+- `scripts/`: `images.ts` and `cutout.py` (with `cutout.py.lock`), behind `bun run images`.
 
-## Local Development
-
-From the repository root:
+## Development
 
 ```sh
-bun install
+bun install          # at the repository root
 cd apps/supply
-bun run dev
+bun run dev          # reloads on content/ changes
+bun run test         # colocated *.test.ts, including a load of every item
+bun run typecheck
+bun run build
 ```
 
-The dev server reloads when anything under `content/` changes.
+At the root, `bun run check` (also the pre-commit hook) runs `vp check` (format, lint, types),
+then every workspace's tests and builds. Format with `vp check --fix`.
 
-## Cloudflare Deployment
+## Deployment
 
-Resources in account `630f294bcb2c1e9b751d9fe0655a453a` (851):
+The Worker is `alexandru-supply` in Cloudflare account `630f294bcb2c1e9b751d9fe0655a453a` (851),
+served at `https://supply.alexandru.so` (`https://alexandru.supply` redirects to it).
 
-- Worker name: `alexandru-supply`
-- Public origin: `https://supply.alexandru.so` (`https://alexandru.supply` redirects to it)
+Workers Builds deploys every push to `main` that touches `apps/supply/*` or `bun.lock`: it runs
+`bun run typecheck && bun run test && bun run build`, then `npx wrangler deploy`. To deploy by
+hand, run `bun run deploy`.
 
-Pushing to `main` deploys automatically: the Worker is connected to this repository
-through Cloudflare Workers Builds, which runs
-`bun run typecheck && bun run test && bun run build` and then `npx wrangler deploy` from
-`apps/supply` when a push touches `apps/supply/*` or `bun.lock`. `bun run deploy`
-deploys manually through an authorized Wrangler login.
-
-The Workers Custom Domains are declared in `wrangler.jsonc`. Deploying configures their
-DNS records and TLS certificates through Cloudflare. Both `workers_dev` and
-`preview_urls` remain disabled; the custom domains are the public entry points.
-Regenerate Worker types with `bun run cf-typegen` after changing `wrangler.jsonc`.
-
-## Checks
-
-The repository uses [Vite+](https://viteplus.dev) (`vp`) for its toolchain; the
-root `vite.config.ts` holds the shared format (Oxfmt) and lint (Oxlint, type-aware)
-settings. `bun run check` at the repository root runs `vp check` (formatting, lint
-and type checks) followed by every workspace's tests and builds through
-`vp run -r --cache`, which replays unchanged tests from cache. The
-`.vite-hooks/pre-commit` hook runs the same non-mutating command before commits;
-`bun install` installs it through `vp config`. Formatting is explicit
-(`vp check --fix` or `vp fmt`); the hook never re-stages files. `/zold` is
-excluded. Hooks are local and can be bypassed, so they are a workflow guard, not a
-remotely enforced merge policy.
-
-`bun run test` in this directory runs the unit tests, colocated with the code as
-`*.test.ts`: content parsing and validation, notes rendering, URL filters, and a load
-of every item in `content/`. No UI test suite is maintained.
-
-References: [Cloudflare Start deployment](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/),
-[Workers static assets headers](https://developers.cloudflare.com/workers/static-assets/headers/).
+The custom domains are declared in `wrangler.jsonc`, with `workers_dev` and `preview_urls` off.
+Run `bun run cf-typegen` after editing it.
