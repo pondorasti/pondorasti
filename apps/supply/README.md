@@ -161,7 +161,8 @@ still doesn't match, keep the current image and flag it.
      another colour, and say to take only the cut, ribs and label from it, and the colour and knit
      from the photo (the Banana Republic knitwear, with BR's Dark Brown merino and Heather Gray
      cashmere flats).
-   - Ask for a ghost-mannequin front view on pure white, with no person, and list every detail
+   - Ask for a ghost-mannequin front view on pure white, with no person (or a flat lay framed like
+     the brand's own flat, as for the Banana Republic Luxury-Touch tees), and list every detail
      from the photos (fabric and colour, drawcords, zips, pockets, logo, collar, cuffs, hem). The
      prompt must say to keep the exact colour, texture, print, trims and proportions and to add
      nothing. Left alone, the model invents hem vents and pocket linings, drops drawcords, and
@@ -173,6 +174,10 @@ still doesn't match, keep the current image and flag it.
    - Give the colour as hex targets taken from the brand photo's fabric (median, lit areas and
      shadows), e.g. "average about #282e3b, lit about #2d3548": it fixed the Surge Warm Full Zip's
      too-blue roll (b\* −12.7 → −8.5) where words alone hadn't.
+   - For a heathered or slubby fabric, also pass a close-up crop of it from the brand's photo, so
+     the heather comes through instead of a plain colour (the Heather Oatmeal tee).
+   - For a white item, ask for a light grey backdrop (about #D9D9D9) and soft shading in the folds
+     and along the edges, so it still reads on the white card after the cut (the Optic White tee).
    - Smooth matte fabric often comes out with a suede-like mottling that rerolls don't fix (the
      Smooth Spacer Jogger, the ABC pant). Flatten it with a bilateral filter on the garment's
      L\*a\*b\* (σ colour about 4, σ space about 14 px, two passes), then add back the detail finer
