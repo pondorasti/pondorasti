@@ -1,0 +1,58 @@
+{
+  "photo": "https://images.lululemon.com/is/image/lululemon/LM3FQQS_0002_1?scl=1&fmt=png",
+  "labels": [4],
+  "level": {
+    "labels": [4],
+    "fit": [540, 1270],
+    "top": 1300,
+    "deg": 2,
+    "span": [430, 1360]
+  },
+  "lines": [
+    {
+      "box": [372, 960, 528, 1120],
+      "keep": "above"
+    },
+    {
+      "box": [1262, 1000, 1470, 1140],
+      "keep": "above"
+    },
+    {
+      "box": [440, 1050, 640, 1880],
+      "keep": "right",
+      "add": true,
+      "points": [
+        [528, 1050],
+        [490, 1800]
+      ]
+    },
+    {
+      "box": [1180, 1095, 1360, 1880],
+      "keep": "left",
+      "add": true,
+      "fit": [1110, 1700]
+    },
+    {
+      "box": [440, 1700, 1360, 1880],
+      "keep": "above",
+      "add": true,
+      "fit": [560, 1260]
+    }
+  ],
+  "reach": 120,
+  "neck": {
+    "x": [800, 1085],
+    "top": 400,
+    "bottom": 620,
+    "rib": 20,
+    "dip": 20,
+    "patch": [760, 700, 1110, 840],
+    "shade": [0.8, 0.93],
+    "rib_shade": 0.94,
+    "shade_len": 110,
+    "shade_blur": 8
+  },
+  "margin": 28,
+  "fill": "lama",
+  "fill_blur": 5
+}
