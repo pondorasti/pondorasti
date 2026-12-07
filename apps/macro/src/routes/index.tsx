@@ -63,7 +63,6 @@ function Dashboard() {
   }
   const day = search.day === undefined ? latest : picked
   if (!day) throw notFound()
-  const lastWeight = weights.at(-1)
   const rate = progress?.estimate.rate ?? null
   const next = progress?.goals.find(
     (goal) =>
@@ -96,19 +95,7 @@ function Dashboard() {
         </div>
       </section>
 
-      <Section
-        id="weight"
-        title="Morning weight"
-        aside={
-          lastWeight && (
-            <span>
-              <span className="text-ink tabular-nums">{kg(lastWeight.kg)} kg</span> on{" "}
-              {dateShort(lastWeight.date)} · {ROLLING_DAYS}-day avg{" "}
-              <span className="text-ink tabular-nums">{kg(lastWeight.average)} kg</span>
-            </span>
-          )
-        }
-      >
+      <Section id="weight" title="Morning weight">
         {progress && (
           <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat
