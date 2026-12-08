@@ -1,5 +1,6 @@
 ---
-name: "Eucalan No Rinse Delicate Wash"
+brand: "Eucalan"
+name: "No Rinse Delicate Wash"
 variant: "Natural Unscented, 500 mL"
 status: owned
 tag: bathroom

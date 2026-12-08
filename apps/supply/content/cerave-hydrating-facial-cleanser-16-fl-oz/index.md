@@ -1,5 +1,6 @@
 ---
-name: "CeraVe Hydrating Facial Cleanser"
+brand: "CeraVe"
+name: "Hydrating Facial Cleanser"
 variant: "16 fl oz"
 status: retired
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "Braun Series 9 Pro Electric Razor"
+brand: "Braun"
+name: "Series 9 Pro Electric Razor"
 status: owned
 tag: bathroom
 link: "https://us.braun.com/en-us/male-grooming/electric-shavers/series-9-pro-9465cc"

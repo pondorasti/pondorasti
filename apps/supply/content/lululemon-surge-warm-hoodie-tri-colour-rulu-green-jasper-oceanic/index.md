@@ -1,5 +1,6 @@
 ---
-name: "lululemon Surge Warm Hoodie"
+brand: "lululemon"
+name: "Surge Warm Hoodie"
 variant: "Tri Colour Rulu Green Jasper Oceanic"
 status: owned
 tag: apparel

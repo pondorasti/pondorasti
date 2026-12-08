@@ -1,5 +1,6 @@
 ---
-name: "Nike Free Metcon 6"
+brand: "Nike"
+name: "Free Metcon 6"
 variant: "Total Orange / Photo Blue"
 status: owned
 tag: apparel

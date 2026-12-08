@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Passport Wallet"
+brand: "Peak Design"
+name: "Passport Wallet"
 variant: "Black"
 status: owned
 tag: carry

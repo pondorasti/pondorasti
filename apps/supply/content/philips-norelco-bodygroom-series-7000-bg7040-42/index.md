@@ -1,5 +1,6 @@
 ---
-name: "Philips Norelco Bodygroom Series 7000"
+brand: "Philips Norelco"
+name: "Bodygroom Series 7000"
 variant: "BG7040/42"
 status: owned
 tag: bathroom

@@ -20,7 +20,8 @@ content/<slug>/       the URL is /items/<slug>: lowercase words joined by hyphen
 
 ```md
 ---
-name: "Apple Watch Series 10"
+brand: "Apple"
+name: "Watch Series 10"
 status: owned
 tag: technology
 link: "https://support.apple.com/en-ie/121202"
@@ -36,7 +37,11 @@ Gets the job done.
 ALL notifications are turned off.
 ```
 
-- `name` (required). Quote it if it contains a colon.
+- `brand` (required, except for books): the maker, in its own casing (`lululemon`, `GATSBY`,
+  `BLACK+DECKER`). It's shown smaller and muted above the name, and joined to it ("Apple Watch
+  Series 10") in page titles, alt text and search. Books leave it out and show just the title.
+- `name` (required): the product's name without the brand, or a book's title. Quote it if it
+  contains a colon.
 - `variant`: colour, size or edition, shown under the name on the item page. Keep it out of
   `name`.
 - `status` (required): `owned`, `wishlist` or `retired`, i.e. the Collection, Wishlist and Archive
@@ -46,13 +51,13 @@ ALL notifications are turned off.
 - `group`: one of the tag's groups in `TAG_GROUPS` (same file), e.g. `tag: bathroom`,
   `group: skin`.
 - `order`: a whole number from 1 that moves the item up within its group, or its tag if it has no
-  group. Ordered items come first, lowest first. The rest, and ties, are alphabetical by `name`.
-  Search results stay alphabetical.
+  group. Ordered items come first, lowest first. The rest, and ties, are alphabetical by
+  `brand`, then `name`. Search results stay alphabetical.
 - `link`: an `http(s)` URL for the "Visit product" button.
 
 The build, dev server and tests all validate `content/` and fail with the folder's name on a bad
-folder name, an unknown key, tag, status or group, a bad `order` or `link`, a missing `image.webp`
-or notes image, or a missing Open Graph card.
+folder name, an unknown key, tag, status or group, a missing `brand` (or one on a book), a bad
+`order` or `link`, a missing `image.webp` or notes image, or a missing Open Graph card.
 
 ### Notes
 
@@ -63,7 +68,7 @@ folder.
 Notes have two parts, in this order, separated by a blank line:
 
 1. **Specs**: `- Label: value`, one fact per line, with plain sentence-case labels. Leave out
-   anything `name` or `variant` already says, and lines with nothing useful to say.
+   anything `brand`, `name` or `variant` already says, and lines with nothing useful to say.
 2. **Remarks**: your own words, as paragraphs.
 
 Labels, in this order:
@@ -183,7 +188,7 @@ still doesn't match, keep the current image and flag it.
 
 Every item and view has a 1200×630 card at `/og/<hash>.jpg`:
 
-- An item's card is its image on white with its category, name and the wordmark.
+- An item's card is its image on white with its category, brand, name and the wordmark.
 - A view's card is its headline over five items. `FEATURED` in `src/content/og.ts` picks them.
 
 `bun run images` draws the cards into `og/` with `src/content/og-render.ts` (satori and sharp),

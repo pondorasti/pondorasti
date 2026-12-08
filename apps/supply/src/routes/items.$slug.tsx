@@ -4,8 +4,8 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { ArrowLeft, ArrowUpRight } from "lucide-react"
 import { productQuery } from "../read/queries"
 import { CatalogFilters } from "../lib/filters"
-import { Slug, statusView } from "../lib/product"
-import { ProductImage, setCurrentItem } from "../components/product"
+import { fullName, Slug, statusView } from "../lib/product"
+import { ProductImage, ProductTitle, setCurrentItem } from "../components/product"
 import { TagLabel, ViewLabel } from "../components/controls"
 
 export const Route = createFileRoute("/items/$slug")({
@@ -17,23 +17,24 @@ export const Route = createFileRoute("/items/$slug")({
     return product
   },
   headers: () => ({ "Cache-Control": "no-store" }),
-  head: ({ loaderData: product, match: { context } }) =>
-    product
-      ? {
-          meta: [
-            { title: `${product.name} | Supply` },
-            { name: "description", content: `${product.name} in Alexandru's personal collection.` },
-            { property: "og:title", content: `${product.name} | Supply` },
-            {
-              property: "og:description",
-              content: `${product.name} in Alexandru's personal collection.`
-            },
-            { property: "og:url", content: `${context.origin}/items/${product.slug}` },
-            { property: "og:image", content: `${context.origin}${product.og}` }
-          ],
-          links: [{ rel: "canonical", href: `${context.origin}/items/${product.slug}` }]
-        }
-      : {},
+  head: ({ loaderData: product, match: { context } }) => {
+    if (!product) return {}
+    const name = fullName(product)
+    return {
+      meta: [
+        { title: `${name} | Supply` },
+        { name: "description", content: `${name} in Alexandru's personal collection.` },
+        { property: "og:title", content: `${name} | Supply` },
+        {
+          property: "og:description",
+          content: `${name} in Alexandru's personal collection.`
+        },
+        { property: "og:url", content: `${context.origin}/items/${product.slug}` },
+        { property: "og:image", content: `${context.origin}${product.og}` }
+      ],
+      links: [{ rel: "canonical", href: `${context.origin}/items/${product.slug}` }]
+    }
+  },
   component: Product
 })
 
@@ -70,7 +71,7 @@ function Product() {
       {/* Stacked on phones; from lg the image sits on the left and stays in view while the details scroll. */}
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(360px,440px)] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_480px]">
         <div className="product-stage aspect-square w-full rounded-3xl lg:sticky lg:top-6 lg:max-h-[calc(100svh-9rem)]">
-          <ProductImage src={product.image} name={product.name} priority morph />
+          <ProductImage src={product.image} name={fullName(product)} priority morph />
         </div>
         <div className="min-w-0 lg:pt-2">
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
@@ -100,7 +101,13 @@ function Product() {
               </>
             )}
           </p>
-          <h1 className="display mt-1 break-words">{product.name}</h1>
+          <ProductTitle
+            product={product}
+            as="h1"
+            className="mt-1 break-words"
+            brandClassName="mt-4 mb-1 text-base leading-6"
+            nameClassName="display"
+          />
           {product.variant && <p className="mt-2 text-base text-muted">{product.variant}</p>}
           {product.link && (
             <a

@@ -1,5 +1,6 @@
 ---
-name: "LAB22 Magnetic Phone Stand with Dual Wireless Charging"
+brand: "LAB22"
+name: "Magnetic Phone Stand with Dual Wireless Charging"
 variant: "Black"
 status: owned
 tag: office

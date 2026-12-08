@@ -1,5 +1,6 @@
 ---
-name: "Kinesis Advantage360 Professional"
+brand: "Kinesis"
+name: "Advantage360 Professional"
 variant: "Bluetooth"
 status: owned
 tag: office

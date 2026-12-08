@@ -1,5 +1,6 @@
 ---
-name: "adidas Men’s Athletic Cushioned Crew Socks"
+brand: "adidas"
+name: "Men’s Athletic Cushioned Crew Socks"
 variant: "Heather Grey/Black"
 status: owned
 tag: apparel

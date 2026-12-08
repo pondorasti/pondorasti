@@ -1,5 +1,6 @@
 ---
-name: "Joseph Joseph Tota 90L Laundry Separation Basket"
+brand: "Joseph Joseph"
+name: "Tota 90L Laundry Separation Basket"
 variant: "Ecru"
 status: owned
 tag: bathroom

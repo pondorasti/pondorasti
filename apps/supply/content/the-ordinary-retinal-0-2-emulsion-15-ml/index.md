@@ -1,5 +1,6 @@
 ---
-name: "The Ordinary Retinal 0.2% Emulsion"
+brand: "The Ordinary"
+name: "Retinal 0.2% Emulsion"
 variant: "15 mL"
 status: retired
 tag: bathroom

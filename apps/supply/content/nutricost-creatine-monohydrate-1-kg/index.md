@@ -1,5 +1,6 @@
 ---
-name: "Nutricost Creatine Monohydrate"
+brand: "Nutricost"
+name: "Creatine Monohydrate"
 variant: "Micronized Powder, 1 kg"
 status: owned
 tag: supplements

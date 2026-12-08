@@ -1,5 +1,6 @@
 ---
-name: "Ressence TYPE 3 MN"
+brand: "Ressence"
+name: "TYPE 3 MN"
 variant: "Marc Newson"
 status: wishlist
 tag: apparel

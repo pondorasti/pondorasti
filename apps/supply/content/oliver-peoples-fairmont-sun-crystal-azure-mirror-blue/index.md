@@ -1,5 +1,6 @@
 ---
-name: "Oliver Peoples Fairmont Sun"
+brand: "Oliver Peoples"
+name: "Fairmont Sun"
 variant: "Crystal / Azure Mirror Blue"
 status: owned
 tag: apparel

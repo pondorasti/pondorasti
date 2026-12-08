@@ -1,5 +1,6 @@
 ---
-name: "Sports Research Collagen Peptides"
+brand: "Sports Research"
+name: "Collagen Peptides"
 variant: "Unflavored, 2 lb"
 status: owned
 tag: supplements

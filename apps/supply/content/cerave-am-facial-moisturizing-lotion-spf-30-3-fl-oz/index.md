@@ -1,5 +1,6 @@
 ---
-name: "CeraVe AM Facial Moisturizing Lotion SPF 30"
+brand: "CeraVe"
+name: "AM Facial Moisturizing Lotion SPF 30"
 variant: "3 fl oz"
 status: retired
 tag: bathroom

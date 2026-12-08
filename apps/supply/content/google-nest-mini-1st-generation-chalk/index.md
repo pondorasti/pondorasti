@@ -1,5 +1,6 @@
 ---
-name: "Google Nest Mini (1st Generation)"
+brand: "Google"
+name: "Nest Mini (1st Generation)"
 variant: "Chalk"
 status: owned
 tag: office

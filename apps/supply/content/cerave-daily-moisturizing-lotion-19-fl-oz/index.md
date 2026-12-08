@@ -1,5 +1,6 @@
 ---
-name: "CeraVe Daily Moisturizing Lotion"
+brand: "CeraVe"
+name: "Daily Moisturizing Lotion"
 variant: "19 fl oz"
 status: owned
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "lululemon Organic Cotton-Blend Classic-Fit T-Shirt"
+brand: "lululemon"
+name: "Organic Cotton-Blend Classic-Fit T-Shirt"
 variant: "White (XS)"
 status: retired
 tag: apparel

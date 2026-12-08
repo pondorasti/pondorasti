@@ -1,5 +1,6 @@
 ---
-name: "Perwoll Renew Black Liquid Detergent"
+brand: "Perwoll"
+name: "Renew Black Liquid Detergent"
 variant: "27 Wash Loads"
 status: owned
 tag: bathroom

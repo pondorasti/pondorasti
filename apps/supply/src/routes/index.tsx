@@ -85,8 +85,6 @@ function Catalog() {
       : sectionsByTag(filtered).flatMap(({ tag, products }) =>
           sectionsByGroup(products).map((section) => ({ tag, linkTag: true, ...section }))
         )
-  // Search results keep each card's tag; elsewhere the headings already name it.
-  const caption = filters.q ? undefined : null
   const clear = () => {
     void navigate({ search: { view: filters.view }, resetScroll: false })
   }
@@ -193,7 +191,6 @@ function Catalog() {
                       product={product}
                       filters={filters}
                       priority={sectionIndex === 0 && index < 5}
-                      caption={caption}
                     />
                   ))}
                 </CatalogGrid>

@@ -1,5 +1,6 @@
 ---
-name: "lululemon Pace Breaker Linerless Short 7″"
+brand: "lululemon"
+name: "Pace Breaker Linerless Short 7″"
 variant: "Infuse Texture Chambray Multi"
 status: owned
 tag: apparel

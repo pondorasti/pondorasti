@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Everyday Totepack 20L"
+brand: "Peak Design"
+name: "Everyday Totepack 20L"
 variant: "Bone"
 status: owned
 tag: carry

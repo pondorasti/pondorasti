@@ -1,5 +1,6 @@
 ---
-name: "Beauty of Joseon Relief Sun Aqua-Fresh: Rice + B5 SPF50+ PA++++"
+brand: "Beauty of Joseon"
+name: "Relief Sun Aqua-Fresh: Rice + B5 SPF50+ PA++++"
 variant: "50 mL"
 status: owned
 tag: bathroom

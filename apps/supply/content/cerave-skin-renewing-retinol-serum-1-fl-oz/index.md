@@ -1,5 +1,6 @@
 ---
-name: "CeraVe Skin Renewing Retinol Serum"
+brand: "CeraVe"
+name: "Skin Renewing Retinol Serum"
 variant: "1 fl oz"
 status: retired
 tag: bathroom

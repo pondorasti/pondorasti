@@ -1,5 +1,6 @@
 ---
-name: "Anker USB-C 100W Charger"
+brand: "Anker"
+name: "USB-C 100W Charger"
 status: owned
 tag: technology
 link: "https://www.amazon.com/dp/B0CZ6LXL8R"

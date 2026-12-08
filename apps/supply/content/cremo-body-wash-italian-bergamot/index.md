@@ -1,5 +1,6 @@
 ---
-name: "Cremo Body Wash"
+brand: "Cremo"
+name: "Body Wash"
 variant: "Italian Bergamot"
 status: retired
 tag: bathroom

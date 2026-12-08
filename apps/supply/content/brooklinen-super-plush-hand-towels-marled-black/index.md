@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Super-Plush Hand Towels"
+brand: "Brooklinen"
+name: "Super-Plush Hand Towels"
 variant: "Marled Black"
 status: owned
 tag: bathroom

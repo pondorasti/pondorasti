@@ -1,5 +1,6 @@
 ---
-name: "Zima Dental Pod"
+brand: "Zima"
+name: "Dental Pod"
 variant: "Arctic White"
 status: owned
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "XTRATUF Men’s Ankle Deck Boot"
+brand: "XTRATUF"
+name: "Men’s Ankle Deck Boot"
 variant: "Black"
 status: retired
 tag: apparel

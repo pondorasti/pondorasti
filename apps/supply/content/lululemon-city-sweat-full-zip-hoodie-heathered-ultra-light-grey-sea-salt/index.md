@@ -1,5 +1,6 @@
 ---
-name: "lululemon City Sweat Full-Zip Hoodie"
+brand: "lululemon"
+name: "City Sweat Full-Zip Hoodie"
 variant: "Heathered Ultra Light Grey / Sea Salt"
 status: owned
 tag: apparel

@@ -1,5 +1,6 @@
 ---
-name: "Fully Jarvis Bamboo Standing Desk"
+brand: "Fully"
+name: "Jarvis Bamboo Standing Desk"
 variant: "Contour"
 status: owned
 tag: office

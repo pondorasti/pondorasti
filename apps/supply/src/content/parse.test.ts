@@ -13,13 +13,14 @@ describe("content items", () => {
     const parsed = parseItem(
       "desk-lamp",
       item(
-        'name: "Desk Lamp: Mk 2"\nvariant: Brass\nstatus: owned\ntag: office\nlink: https://example.com/lamp',
+        'brand: Anglepoise\nname: "Desk Lamp: Mk 2"\nvariant: Brass\nstatus: owned\ntag: office\nlink: https://example.com/lamp',
         "- **Bulb:** LED"
       ),
       images("image.webp")
     )
     expect(parsed).toEqual({
       slug: "desk-lamp",
+      brand: "Anglepoise",
       name: "Desk Lamp: Mk 2",
       status: "owned",
       tag: "office",
@@ -37,35 +38,57 @@ describe("content items", () => {
       (slug: string, front: string, files = ["image.webp"]) =>
       () =>
         parseItem(slug, item(front), images(...files))
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntag: lamps")).toThrow(/tag/)
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntag: [office, carry]")).toThrow(/tag/)
-    expect(parse("lamp", "name: Lamp\nstatus: owned")).toThrow(/tag/)
-    expect(parse("lamp", "name: Lamp\nstatus: lent\ntag: office")).toThrow(/status/)
+    expect(parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: lamps")).toThrow(/tag/)
+    expect(parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: [office, carry]")).toThrow(
+      /tag/
+    )
+    expect(parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned")).toThrow(/tag/)
+    expect(parse("lamp", "brand: Acme\nname: Lamp\nstatus: lent\ntag: office")).toThrow(/status/)
     expect(
-      parse("serum", "name: Serum\nstatus: owned\ntag: bathroom\ngroup: skin")()
+      parse("serum", "brand: Acme\nname: Serum\nstatus: owned\ntag: bathroom\ngroup: skin")()
     ).toMatchObject({
       group: "skin"
     })
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntag: office\ngroup: skin")).toThrow(/group/)
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntag: bathroom\ngroup: shaving")).toThrow(
-      /group/
-    )
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntag: office\norder: 1")()).toMatchObject({
+    expect(
+      parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: office\ngroup: skin")
+    ).toThrow(/group/)
+    expect(
+      parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: bathroom\ngroup: shaving")
+    ).toThrow(/group/)
+    expect(
+      parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: office\norder: 1")()
+    ).toMatchObject({
       order: 1
     })
     for (const order of ["0", "-1", "1.5", '"1"', "first"])
-      expect(parse("lamp", `name: Lamp\nstatus: owned\ntag: office\norder: ${order}`)).toThrow(
-        /order/
-      )
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntags: [office]")).toThrow(/tags/)
+      expect(
+        parse("lamp", `brand: Acme\nname: Lamp\nstatus: owned\ntag: office\norder: ${order}`)
+      ).toThrow(/order/)
+    expect(parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntags: [office]")).toThrow(/tags/)
     expect(
-      parse("lamp", "name: Lamp\nstatus: owned\ntag: office\nlink: javascript:alert(1)")
+      parse(
+        "lamp",
+        "brand: Acme\nname: Lamp\nstatus: owned\ntag: office\nlink: javascript:alert(1)"
+      )
     ).toThrow(/link/)
-    expect(parse("lamp", "name: Lamp\nstatus: owned\ntag: office", [])).toThrow(
+    expect(parse("lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: office", [])).toThrow(
       "missing image.webp"
     )
-    expect(parse("Desk_Lamp", "name: Lamp\nstatus: owned\ntag: office")).toThrow(/folder name/)
+    expect(parse("Desk_Lamp", "brand: Acme\nname: Lamp\nstatus: owned\ntag: office")).toThrow(
+      /folder name/
+    )
     expect(() => parseItem("lamp", "name: Lamp", images("image.webp"))).toThrow(/front matter/)
+  })
+
+  it("requires a brand on everything but books, which have none", () => {
+    const parse = (front: string) => () => parseItem("item", item(front), images("image.webp"))
+    expect(parse("name: Dune\nstatus: owned\ntag: books")()).toMatchObject({
+      brand: null,
+      name: "Dune"
+    })
+    expect(parse("brand: Ace\nname: Dune\nstatus: owned\ntag: books")).toThrow(/brand/)
+    expect(parse("name: Lamp\nstatus: owned\ntag: office")).toThrow(/brand/)
+    expect(parse('brand: " "\nname: Lamp\nstatus: owned\ntag: office')).toThrow(/brand/)
   })
 
   it("shifts headings under the page's Notes heading and keeps links and HTML safe", () => {

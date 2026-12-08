@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Marlow Pillow"
+brand: "Brooklinen"
+name: "Marlow Pillow"
 status: owned
 tag: bedroom
 group: bedding

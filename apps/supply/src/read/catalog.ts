@@ -2,8 +2,9 @@ import { items } from "virtual:supply-content"
 import type { ProductDetail, ProductSummary } from "../lib/product"
 
 export const getCatalog = (): ProductSummary[] =>
-  items.map(({ slug, name, status, tag, group, order, image }) => ({
+  items.map(({ slug, brand, name, status, tag, group, order, image }) => ({
     slug,
+    brand,
     name,
     status,
     tag,

@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Capilene Cool Daily Shirt"
+brand: "Patagonia"
+name: "Capilene Cool Daily Shirt"
 variant: "Smolder Blue X-Dye"
 status: owned
 tag: apparel

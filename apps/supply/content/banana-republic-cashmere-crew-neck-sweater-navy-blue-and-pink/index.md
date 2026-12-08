@@ -1,5 +1,6 @@
 ---
-name: "Banana Republic Cashmere Crew-Neck Sweater"
+brand: "Banana Republic"
+name: "Cashmere Crew-Neck Sweater"
 variant: "Navy Blue & Pink"
 status: owned
 tag: apparel

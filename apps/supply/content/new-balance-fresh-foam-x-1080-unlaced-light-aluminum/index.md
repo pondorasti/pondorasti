@@ -1,5 +1,6 @@
 ---
-name: "New Balance Fresh Foam X 1080 Unlaced"
+brand: "New Balance"
+name: "Fresh Foam X 1080 Unlaced"
 variant: "Light Aluminum"
 status: owned
 tag: apparel

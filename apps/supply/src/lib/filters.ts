@@ -1,5 +1,13 @@
 import { z } from "zod/mini"
-import { Group, type ProductSummary, Tag, type View, viewStatus } from "./product"
+import {
+  byFullName,
+  fullName,
+  Group,
+  type ProductSummary,
+  Tag,
+  type View,
+  viewStatus
+} from "./product"
 
 const FOLDED_TAGS = {
   shoes: "apparel",
@@ -47,12 +55,14 @@ export function filterCatalog(products: ProductSummary[], filters: CatalogFilter
   const terms = (filters.q ?? "").trim().toLocaleLowerCase("en").split(/\s+/).filter(Boolean)
   return productsInView(products, filters.view)
     .filter((product) => {
-      const text = `${product.name} ${product.tag} ${product.group ?? ""}`.toLocaleLowerCase("en")
+      const text = [fullName(product), product.tag, product.group ?? ""]
+        .join(" ")
+        .toLocaleLowerCase("en")
       return (
         (!filters.tag || product.tag === filters.tag) && terms.every((term) => text.includes(term))
       )
     })
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true, sensitivity: "base" }))
+    .sort(byFullName)
 }
 
 /** Splits products into per-tag sections in pill order, keeping each section's order and skipping empty tags. */

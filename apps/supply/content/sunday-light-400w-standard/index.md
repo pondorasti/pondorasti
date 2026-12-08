@@ -1,5 +1,6 @@
 ---
-name: "Sunday Light 400W Standard"
+brand: "Sunday Light"
+name: "400W Standard"
 status: wishlist
 tag: technology
 link: "https://www.sundaylight.cc/products/sunday-light"

@@ -1,5 +1,6 @@
 ---
-name: "Suitsupply Belt"
+brand: "Suitsupply"
+name: "Belt"
 variant: "Dark Brown"
 status: owned
 tag: apparel

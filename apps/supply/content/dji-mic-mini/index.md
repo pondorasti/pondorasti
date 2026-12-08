@@ -1,5 +1,6 @@
 ---
-name: "DJI Mic Mini"
+brand: "DJI"
+name: "Mic Mini"
 status: owned
 tag: technology
 link: "https://www.amazon.com/dp/B0DDL8WGH5"

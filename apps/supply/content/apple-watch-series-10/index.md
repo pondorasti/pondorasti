@@ -1,5 +1,6 @@
 ---
-name: "Apple Watch Series 10"
+brand: "Apple"
+name: "Watch Series 10"
 status: owned
 tag: technology
 link: "https://support.apple.com/en-ie/121202"

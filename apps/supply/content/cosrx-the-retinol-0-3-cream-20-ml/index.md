@@ -1,5 +1,6 @@
 ---
-name: "COSRX The Retinol 0.3 Cream"
+brand: "COSRX"
+name: "The Retinol 0.3 Cream"
 variant: "20 mL"
 status: owned
 tag: bathroom

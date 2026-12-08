@@ -1,5 +1,6 @@
 ---
-name: "method Men’s Body Wash"
+brand: "method"
+name: "Men’s Body Wash"
 variant: "Sea + Surf"
 status: retired
 tag: bathroom

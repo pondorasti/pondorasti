@@ -1,5 +1,6 @@
 ---
-name: "Hanz de Fuko Quicksand"
+brand: "Hanz de Fuko"
+name: "Quicksand"
 variant: "2 oz"
 status: owned
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "MISSHA All-around Safe Block Aqua Sun SPF50+ PA++++"
+brand: "MISSHA"
+name: "All-around Safe Block Aqua Sun SPF50+ PA++++"
 variant: "50 mL"
 status: retired
 tag: bathroom

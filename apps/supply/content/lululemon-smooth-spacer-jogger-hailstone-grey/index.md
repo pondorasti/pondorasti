@@ -1,5 +1,6 @@
 ---
-name: "lululemon Smooth Spacer Jogger"
+brand: "lululemon"
+name: "Smooth Spacer Jogger"
 variant: "Hailstone Grey"
 status: owned
 tag: apparel

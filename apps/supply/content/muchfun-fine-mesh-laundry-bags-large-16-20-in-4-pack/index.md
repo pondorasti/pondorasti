@@ -1,5 +1,6 @@
 ---
-name: "Muchfun Fine Mesh Laundry Bags"
+brand: "Muchfun"
+name: "Fine Mesh Laundry Bags"
 variant: "Large 16 × 20 in, 4-Pack"
 status: owned
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "ZINUS Lorelai 14-inch Platform Bed Frame"
+brand: "ZINUS"
+name: "Lorelai 14-inch Platform Bed Frame"
 variant: "Full"
 status: owned
 tag: bedroom

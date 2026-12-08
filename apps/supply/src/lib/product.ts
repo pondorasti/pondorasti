@@ -83,6 +83,9 @@ export const Slug = z.string().check(z.maxLength(150), z.regex(/^[a-z0-9]+(?:-[a
 
 export interface ProductSummary {
   slug: string
+  /** Shown above the name in the brand's own casing, e.g. "lululemon"; books have none. */
+  brand: string | null
+  /** The product's name without its brand, e.g. "Smooth Spacer Jogger", or a book's title. */
   name: string
   status: Status
   tag: Tag
@@ -103,6 +106,14 @@ export interface ProductDetail extends ProductSummary {
   /** URL of the item's Open Graph card, rendered at build time. */
   og: string
 }
+
+/** Brand and name on one line, e.g. "lululemon Smooth Spacer Jogger", for titles, alt text and search. */
+export const fullName = ({ brand, name }: Pick<ProductSummary, "brand" | "name">) =>
+  brand ? `${brand} ${name}` : name
+
+/** Sorts by brand, then name, the way they read; numbers in names sort by value. */
+export const byFullName = (a: ProductSummary, b: ProductSummary) =>
+  fullName(a).localeCompare(fullName(b), "en", { numeric: true, sensitivity: "base" })
 
 /** Catalog views, one per status. Collection is the default and carries no URL value. */
 export const VIEWS = [

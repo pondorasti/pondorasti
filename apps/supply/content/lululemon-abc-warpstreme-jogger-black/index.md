@@ -1,5 +1,6 @@
 ---
-name: "lululemon ABC Warpstreme Jogger"
+brand: "lululemon"
+name: "ABC Warpstreme Jogger"
 variant: "Black"
 status: owned
 tag: apparel

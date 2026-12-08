@@ -1,5 +1,6 @@
 ---
-name: "Optimum Nutrition Gold Standard 100% Whey"
+brand: "Optimum Nutrition"
+name: "Gold Standard 100% Whey"
 variant: "Double Rich Chocolate, 10 lb"
 status: owned
 tag: supplements

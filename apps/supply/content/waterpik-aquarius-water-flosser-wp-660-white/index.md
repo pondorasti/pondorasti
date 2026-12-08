@@ -1,5 +1,6 @@
 ---
-name: "Waterpik Aquarius Water Flosser"
+brand: "Waterpik"
+name: "Aquarius Water Flosser"
 variant: "WP-660, White"
 status: owned
 tag: bathroom

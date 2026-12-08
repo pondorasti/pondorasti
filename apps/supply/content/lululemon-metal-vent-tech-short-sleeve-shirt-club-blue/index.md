@@ -1,5 +1,6 @@
 ---
-name: "lululemon Metal Vent Tech Short-Sleeve Shirt"
+brand: "lululemon"
+name: "Metal Vent Tech Short-Sleeve Shirt"
 variant: "Club Blue"
 status: owned
 tag: apparel

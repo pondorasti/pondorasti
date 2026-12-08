@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Luxe Sateen Core Sheet Set"
+brand: "Brooklinen"
+name: "Luxe Sateen Core Sheet Set"
 variant: "Solid White"
 status: owned
 tag: bedroom

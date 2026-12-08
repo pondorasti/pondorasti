@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Down Sweater Hoody"
+brand: "Patagonia"
+name: "Down Sweater Hoody"
 variant: "Coal Orange"
 status: owned
 tag: apparel

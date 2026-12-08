@@ -1,5 +1,6 @@
 ---
-name: "Colgate Optic White Pro Series Toothpaste"
+brand: "Colgate"
+name: "Optic White Pro Series Toothpaste"
 variant: "3 oz, 3-Pack"
 status: owned
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "Oral-B iO Series 8 Electric Toothbrush"
+brand: "Oral-B"
+name: "iO Series 8 Electric Toothbrush"
 status: owned
 tag: bathroom
 group: oral

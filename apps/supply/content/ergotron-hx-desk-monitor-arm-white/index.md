@@ -1,5 +1,6 @@
 ---
-name: "Ergotron HX Desk Monitor Arm"
+brand: "Ergotron"
+name: "HX Desk Monitor Arm"
 variant: "White"
 status: owned
 tag: office

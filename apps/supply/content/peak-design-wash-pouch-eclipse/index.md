@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Wash Pouch"
+brand: "Peak Design"
+name: "Wash Pouch"
 variant: "Eclipse"
 status: owned
 tag: carry

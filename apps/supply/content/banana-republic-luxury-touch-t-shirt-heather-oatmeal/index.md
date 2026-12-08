@@ -1,5 +1,6 @@
 ---
-name: "Banana Republic Luxury-Touch T-Shirt"
+brand: "Banana Republic"
+name: "Luxury-Touch T-Shirt"
 variant: "Heather Oatmeal"
 status: owned
 tag: apparel

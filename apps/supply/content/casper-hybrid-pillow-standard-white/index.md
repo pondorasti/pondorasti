@@ -1,5 +1,6 @@
 ---
-name: "Casper Hybrid Pillow"
+brand: "Casper"
+name: "Hybrid Pillow"
 variant: "Standard, White"
 status: owned
 tag: bedroom

@@ -1,5 +1,6 @@
 ---
-name: "LG 34″ UltraWide WQHD Monitor"
+brand: "LG"
+name: "34″ UltraWide WQHD Monitor"
 variant: "34WN80C-B"
 status: owned
 tag: office

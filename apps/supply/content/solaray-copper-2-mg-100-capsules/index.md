@@ -1,5 +1,6 @@
 ---
-name: "Solaray Copper"
+brand: "Solaray"
+name: "Copper"
 variant: "2 mg, 100 Vegan Capsules"
 status: owned
 tag: supplements

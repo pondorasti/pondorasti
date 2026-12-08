@@ -1,5 +1,6 @@
 ---
-name: "Nordic Naturals Ultimate Omega"
+brand: "Nordic Naturals"
+name: "Ultimate Omega"
 variant: "Lemon, 180 Softgels"
 status: retired
 tag: supplements

@@ -1,5 +1,6 @@
 ---
-name: "Listerine Total Care Mouthwash"
+brand: "Listerine"
+name: "Total Care Mouthwash"
 status: owned
 tag: bathroom
 group: oral

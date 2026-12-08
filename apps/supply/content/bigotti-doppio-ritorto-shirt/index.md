@@ -1,5 +1,6 @@
 ---
-name: "Bigotti Doppio Ritorto Shirt"
+brand: "Bigotti"
+name: "Doppio Ritorto Shirt"
 status: owned
 tag: apparel
 group: shirts

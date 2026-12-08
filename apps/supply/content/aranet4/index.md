@@ -1,4 +1,5 @@
 ---
+brand: "Aranet"
 name: "Aranet4"
 status: owned
 tag: technology

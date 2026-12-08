@@ -1,5 +1,6 @@
 ---
-name: "Bveiugn Smart Scale"
+brand: "Bveiugn"
+name: "Smart Scale"
 variant: "Black"
 status: owned
 tag: bathroom

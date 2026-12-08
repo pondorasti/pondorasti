@@ -1,5 +1,6 @@
 ---
-name: "Jarrow Formulas B-Right"
+brand: "Jarrow Formulas"
+name: "B-Right"
 variant: "Vitamin B Complex, 100 Capsules"
 status: owned
 tag: supplements

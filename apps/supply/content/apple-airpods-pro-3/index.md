@@ -1,5 +1,6 @@
 ---
-name: "Apple AirPods Pro 3"
+brand: "Apple"
+name: "AirPods Pro 3"
 status: owned
 tag: technology
 link: "https://www.apple.com/airpods-pro/"

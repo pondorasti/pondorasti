@@ -1,5 +1,6 @@
 ---
-name: "Optimum Nutrition Gold Standard 100% Whey"
+brand: "Optimum Nutrition"
+name: "Gold Standard 100% Whey"
 variant: "Vanilla Ice Cream, 5 lb"
 status: retired
 tag: supplements

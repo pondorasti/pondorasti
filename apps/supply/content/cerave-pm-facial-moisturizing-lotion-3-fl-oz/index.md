@@ -1,5 +1,6 @@
 ---
-name: "CeraVe PM Facial Moisturizing Lotion"
+brand: "CeraVe"
+name: "PM Facial Moisturizing Lotion"
 variant: "3 fl oz"
 status: retired
 tag: bathroom

@@ -7,8 +7,10 @@ const product = (
   status: Status = "owned",
   tag: Tag = "office",
   group: Group | null = null,
-  order: number | null = null
+  order: number | null = null,
+  brand: string | null = null
 ): ProductSummary => ({
+  brand,
   name,
   status,
   tag,
@@ -49,6 +51,20 @@ describe("catalog URL filters", () => {
     expect(filterCatalog(products, { view: "wishlist" })).toEqual([products[2]])
     expect(filterCatalog(products, { view: "archive" })).toEqual([products[4]])
     expect(filterCatalog(products, { tag: "books" })).toEqual([])
+  })
+  it("searches and sorts by brand and name together", () => {
+    const products = [
+      product("Smooth Spacer Jogger", "owned", "apparel", null, null, "lululemon"),
+      product("Better Sweater", "owned", "apparel", null, null, "Patagonia"),
+      product("Dune", "owned", "books")
+    ]
+    expect(filterCatalog(products, {}).map((p) => p.name)).toEqual([
+      "Dune",
+      "Smooth Spacer Jogger",
+      "Better Sweater"
+    ])
+    expect(filterCatalog(products, { q: "LULULEMON jogger" })).toEqual([products[0]])
+    expect(filterCatalog(products, { q: "patagonia jogger" })).toEqual([])
   })
   it("splits products into tag sections in pill order without empty sections", () => {
     const products = [

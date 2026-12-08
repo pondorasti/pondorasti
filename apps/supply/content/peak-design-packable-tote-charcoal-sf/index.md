@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Packable Tote"
+brand: "Peak Design"
+name: "Packable Tote"
 variant: "Charcoal (SF)"
 status: owned
 tag: carry

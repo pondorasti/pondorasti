@@ -1,5 +1,6 @@
 ---
-name: "Dyson V15 Detect Cordless Vacuum"
+brand: "Dyson"
+name: "V15 Detect Cordless Vacuum"
 variant: "Yellow/Nickel"
 status: wishlist
 tag: technology

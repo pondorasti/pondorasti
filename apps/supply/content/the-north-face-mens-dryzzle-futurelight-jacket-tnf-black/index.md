@@ -1,5 +1,6 @@
 ---
-name: "The North Face Men’s Dryzzle FUTURELIGHT Jacket"
+brand: "The North Face"
+name: "Men’s Dryzzle FUTURELIGHT Jacket"
 variant: "TNF Black"
 status: owned
 tag: apparel

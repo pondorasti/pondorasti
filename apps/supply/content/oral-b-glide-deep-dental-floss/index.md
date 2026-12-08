@@ -1,5 +1,6 @@
 ---
-name: "Oral-B Glide Deep Dental Floss"
+brand: "Oral-B"
+name: "Glide Deep Dental Floss"
 status: owned
 tag: bathroom
 group: oral

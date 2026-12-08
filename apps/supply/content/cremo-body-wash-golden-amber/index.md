@@ -1,5 +1,6 @@
 ---
-name: "Cremo Body Wash"
+brand: "Cremo"
+name: "Body Wash"
 variant: "Golden Amber"
 status: retired
 tag: bathroom

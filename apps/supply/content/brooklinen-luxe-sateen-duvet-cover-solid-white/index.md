@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Luxe Sateen Duvet Cover"
+brand: "Brooklinen"
+name: "Luxe Sateen Duvet Cover"
 variant: "Solid White"
 status: owned
 tag: bedroom

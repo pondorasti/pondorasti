@@ -1,5 +1,6 @@
 ---
-name: "Suitsupply Tailored Fit Cutaway Collar Shirt"
+brand: "Suitsupply"
+name: "Tailored Fit Cutaway Collar Shirt"
 variant: "White"
 status: retired
 tag: apparel

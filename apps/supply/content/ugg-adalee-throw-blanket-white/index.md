@@ -1,5 +1,6 @@
 ---
-name: "UGG Adalee Throw Blanket"
+brand: "UGG"
+name: "Adalee Throw Blanket"
 variant: "White"
 status: owned
 tag: bedroom
