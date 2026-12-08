@@ -1,5 +1,6 @@
 ---
-name: "Milk Baobab Perfume Body Wash"
+brand: "Milk Baobab"
+name: "Perfume Body Wash"
 variant: "White Musk"
 status: retired
 tag: bathroom

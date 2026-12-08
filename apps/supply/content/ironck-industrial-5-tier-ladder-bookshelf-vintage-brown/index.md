@@ -1,5 +1,6 @@
 ---
-name: "IRONCK Industrial 5-Tier Ladder Bookshelf"
+brand: "IRONCK"
+name: "Industrial 5-Tier Ladder Bookshelf"
 variant: "Vintage Brown"
 status: owned
 tag: office

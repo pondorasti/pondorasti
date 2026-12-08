@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Ultralight Packing Cube XS"
+brand: "Peak Design"
+name: "Ultralight Packing Cube XS"
 variant: "Cloud"
 status: owned
 tag: carry

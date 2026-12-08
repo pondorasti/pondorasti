@@ -1,5 +1,6 @@
 ---
-name: "Micro Ingredients Organic Psyllium Husks"
+brand: "Micro Ingredients"
+name: "Organic Psyllium Husks"
 variant: "Whole Husks, 3 lb"
 status: owned
 tag: supplements

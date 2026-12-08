@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Packing Cube Medium"
+brand: "Peak Design"
+name: "Packing Cube Medium"
 variant: "Charcoal"
 status: owned
 tag: carry

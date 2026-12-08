@@ -1,5 +1,6 @@
 ---
-name: "Pyunkang Yul Low pH Pore Deep Cleansing Foam"
+brand: "Pyunkang Yul"
+name: "Low pH Pore Deep Cleansing Foam"
 variant: "100 mL"
 status: owned
 tag: bathroom

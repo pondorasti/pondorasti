@@ -1,5 +1,6 @@
 ---
-name: "Torriden DIVE IN Hyaluronic Acid Soothing Cream"
+brand: "Torriden"
+name: "DIVE IN Hyaluronic Acid Soothing Cream"
 variant: "100 mL"
 status: owned
 tag: bathroom

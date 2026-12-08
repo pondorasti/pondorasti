@@ -1,5 +1,6 @@
 ---
-name: "Herman Miller Aeron Chair"
+brand: "Herman Miller"
+name: "Aeron Chair"
 status: owned
 tag: office
 link: "https://store.hermanmiller.com/office-chairs-aeron/aeron-chair/100077411.html?lang=en_US"

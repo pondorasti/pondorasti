@@ -1,5 +1,6 @@
 ---
-name: "Bruno Marc Driving Moccasins"
+brand: "Bruno Marc"
+name: "Driving Moccasins"
 variant: "Tan"
 status: owned
 tag: apparel

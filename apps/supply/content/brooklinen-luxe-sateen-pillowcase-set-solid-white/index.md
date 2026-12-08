@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Luxe Sateen Pillowcase Set"
+brand: "Brooklinen"
+name: "Luxe Sateen Pillowcase Set"
 variant: "Solid White"
 status: owned
 tag: bedroom

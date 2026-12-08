@@ -1,5 +1,6 @@
 ---
-name: "MasterMedi Tongue Scraper"
+brand: "MasterMedi"
+name: "Tongue Scraper"
 variant: "Stainless Steel, 2-Pack"
 status: owned
 tag: bathroom

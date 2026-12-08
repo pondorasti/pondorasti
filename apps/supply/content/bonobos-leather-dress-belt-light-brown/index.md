@@ -1,5 +1,6 @@
 ---
-name: "Bonobos Leather Dress Belt"
+brand: "Bonobos"
+name: "Leather Dress Belt"
 variant: "Light Brown"
 status: owned
 tag: apparel

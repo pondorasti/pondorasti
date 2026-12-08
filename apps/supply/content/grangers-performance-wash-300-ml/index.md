@@ -1,5 +1,6 @@
 ---
-name: "Grangers Performance Wash"
+brand: "Grangers"
+name: "Performance Wash"
 variant: "300 mL"
 status: owned
 tag: bathroom

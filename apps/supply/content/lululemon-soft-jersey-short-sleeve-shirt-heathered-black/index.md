@@ -1,5 +1,6 @@
 ---
-name: "lululemon Soft Jersey Short-Sleeve Shirt"
+brand: "lululemon"
+name: "Soft Jersey Short-Sleeve Shirt"
 variant: "Heathered Black"
 status: retired
 tag: apparel

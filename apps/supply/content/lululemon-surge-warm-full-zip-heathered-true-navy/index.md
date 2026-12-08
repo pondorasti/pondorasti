@@ -1,5 +1,6 @@
 ---
-name: "lululemon Surge Warm Full Zip"
+brand: "lululemon"
+name: "Surge Warm Full Zip"
 variant: "Heathered True Navy"
 status: owned
 tag: apparel

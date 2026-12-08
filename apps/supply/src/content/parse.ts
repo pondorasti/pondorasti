@@ -5,6 +5,7 @@ import { Group, type ProductDetail, Slug, Status, TAG_GROUPS, Tag } from "../lib
 
 const FrontMatter = z
   .strictObject({
+    brand: z.string().trim().min(1).optional(),
     name: z.string().trim().min(1),
     variant: z.string().trim().min(1).optional(),
     status: Status,
@@ -16,6 +17,11 @@ const FrontMatter = z
   .refine(({ tag, group }) => !group || TAG_GROUPS[tag]?.includes(group), {
     path: ["group"],
     message: "group must be one of the tag's groups in TAG_GROUPS"
+  })
+  // Books show just their title; everything else shows its brand above the name.
+  .refine(({ tag, brand }) => (tag === "books") === !brand, {
+    path: ["brand"],
+    message: "brand is required, except for books, which have none"
   })
 
 const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
@@ -44,9 +50,10 @@ export function parseItem(
   if (!result.success) throw new Error(z.prettifyError(result.error))
   const cover = image("image.webp")
   if (!cover) throw new Error("missing image.webp")
-  const { name, variant, status, tag, group, order, link } = result.data
+  const { brand, name, variant, status, tag, group, order, link } = result.data
   return {
     slug,
+    brand: brand ?? null,
     name,
     status,
     tag,

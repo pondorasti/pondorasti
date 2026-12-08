@@ -1,5 +1,6 @@
 ---
-name: "TESSAN 4-Outlet USB-C Wall Extender"
+brand: "TESSAN"
+name: "4-Outlet USB-C Wall Extender"
 variant: "White"
 status: owned
 tag: bathroom

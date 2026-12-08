@@ -1,5 +1,6 @@
 ---
-name: "BLACK+DECKER Easy Steam Compact Iron"
+brand: "BLACK+DECKER"
+name: "Easy Steam Compact Iron"
 variant: "1200W"
 status: owned
 tag: bathroom

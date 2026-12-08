@@ -21,7 +21,7 @@ describe("Open Graph cards", () => {
   it("fails loudly on an image it can't find", async () => {
     await expect(
       renderCard(
-        { kind: "item", eyebrow: "Office", title: "Lamp", image: "/images/x.webp" },
+        { kind: "item", eyebrow: "Office", brand: null, title: "Lamp", image: "/images/x.webp" },
         resolve
       )
     ).rejects.toThrow("/images/x.webp")

@@ -1,5 +1,6 @@
 ---
-name: "Levoit Classic 300S Smart Humidifier"
+brand: "Levoit"
+name: "Classic 300S Smart Humidifier"
 variant: "Gray"
 status: owned
 tag: office

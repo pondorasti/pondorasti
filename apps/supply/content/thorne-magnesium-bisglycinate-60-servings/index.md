@@ -1,5 +1,6 @@
 ---
-name: "Thorne Magnesium Bisglycinate"
+brand: "Thorne"
+name: "Magnesium Bisglycinate"
 variant: "200 mg, 60 Servings"
 status: owned
 tag: supplements

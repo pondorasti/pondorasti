@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Super-Plush Bath Sheets"
+brand: "Brooklinen"
+name: "Super-Plush Bath Sheets"
 variant: "Marled Black"
 status: owned
 tag: bathroom

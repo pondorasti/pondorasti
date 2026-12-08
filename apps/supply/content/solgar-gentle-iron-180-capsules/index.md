@@ -1,5 +1,6 @@
 ---
-name: "Solgar Gentle Iron"
+brand: "Solgar"
+name: "Gentle Iron"
 variant: "25 mg, 180 Vegetable Capsules"
 status: owned
 tag: supplements

@@ -1,5 +1,6 @@
 ---
-name: "Apple MacBook Pro 14-inch"
+brand: "Apple"
+name: "MacBook Pro 14-inch"
 variant: "M4 Max"
 status: owned
 tag: technology

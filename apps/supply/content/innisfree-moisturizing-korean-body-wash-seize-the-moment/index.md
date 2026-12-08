@@ -1,5 +1,6 @@
 ---
-name: "innisfree Moisturizing Korean Body Wash"
+brand: "innisfree"
+name: "Moisturizing Korean Body Wash"
 variant: "Seize the Moment"
 status: retired
 tag: bathroom

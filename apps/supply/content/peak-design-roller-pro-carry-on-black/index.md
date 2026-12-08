@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Roller Pro Carry-On"
+brand: "Peak Design"
+name: "Roller Pro Carry-On"
 variant: "Black"
 status: owned
 tag: carry

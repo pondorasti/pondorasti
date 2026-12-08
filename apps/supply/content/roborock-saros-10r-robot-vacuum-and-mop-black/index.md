@@ -1,5 +1,6 @@
 ---
-name: "Roborock Saros 10R Robot Vacuum & Mop"
+brand: "Roborock"
+name: "Saros 10R Robot Vacuum & Mop"
 variant: "Black"
 status: owned
 tag: technology

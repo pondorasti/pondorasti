@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Shoe Pouch"
+brand: "Peak Design"
+name: "Shoe Pouch"
 variant: "Charcoal"
 status: owned
 tag: carry

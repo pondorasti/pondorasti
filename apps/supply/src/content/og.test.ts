@@ -13,6 +13,7 @@ describe("Open Graph cards", () => {
     const [item] = content.items
     expect(ogUrl(itemCard(item))).toBe(item.og)
     expect(ogUrl(itemCard({ ...item, name: `${item.name} 2` }))).not.toBe(item.og)
+    expect(ogUrl(itemCard({ ...item, brand: `${item.brand ?? ""} 2` }))).not.toBe(item.og)
   })
   // Cards are drawn by `bun run images`, not the build, so a stale one fails here first.
   it("has every card committed to og/, and nothing else", () => {

@@ -1,5 +1,6 @@
 ---
-name: "Nutricost Collagen Peptides"
+brand: "Nutricost"
+name: "Collagen Peptides"
 variant: "Grass-Fed Bovine, 1 lb"
 status: retired
 tag: supplements

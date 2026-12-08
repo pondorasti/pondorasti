@@ -1,5 +1,6 @@
 ---
-name: "Bonobos Premium 4-Way Stretch Jeans"
+brand: "Bonobos"
+name: "Premium 4-Way Stretch Jeans"
 variant: "Dark Ink"
 status: retired
 tag: apparel

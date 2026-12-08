@@ -1,5 +1,6 @@
 ---
-name: "Bonobos Desk To Dinner Shirt"
+brand: "Bonobos"
+name: "Desk To Dinner Shirt"
 variant: "Solid White"
 status: retired
 tag: apparel

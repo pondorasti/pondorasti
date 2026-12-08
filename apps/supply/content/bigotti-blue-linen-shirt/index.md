@@ -1,5 +1,6 @@
 ---
-name: "Bigotti Blue Linen Shirt"
+brand: "Bigotti"
+name: "Blue Linen Shirt"
 status: owned
 tag: apparel
 group: shirts

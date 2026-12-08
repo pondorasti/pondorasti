@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Everyday Backpack 20L"
+brand: "Peak Design"
+name: "Everyday Backpack 20L"
 variant: "Charcoal"
 status: owned
 tag: carry

@@ -1,5 +1,6 @@
 ---
-name: "Bartnelli Classic Ironing Board"
+brand: "Bartnelli"
+name: "Classic Ironing Board"
 variant: "EZ-Glide, Made in Europe"
 status: owned
 tag: bathroom

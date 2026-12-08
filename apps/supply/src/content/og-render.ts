@@ -106,6 +106,18 @@ export async function renderCard(card: OgCard, resolve: (url: string) => string 
               "div",
               { display: "flex", flexDirection: "column", gap: 16 },
               h("div", { fontSize: 30, color: MUTED }, card.eyebrow),
+              // The brand sits on its own line above the name, like the site's cards.
+              card.brand &&
+                h(
+                  "div",
+                  {
+                    marginTop: 24,
+                    marginBottom: -6,
+                    fontSize: 30,
+                    color: MUTED
+                  },
+                  card.brand
+                ),
               h(
                 "div",
                 {

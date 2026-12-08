@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Field Pouch v1 with Leash"
+brand: "Peak Design"
+name: "Field Pouch v1 with Leash"
 variant: "Charcoal"
 status: owned
 tag: carry

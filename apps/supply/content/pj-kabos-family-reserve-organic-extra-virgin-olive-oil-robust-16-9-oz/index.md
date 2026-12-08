@@ -1,5 +1,6 @@
 ---
-name: "PJ KABOS Family Reserve Organic Extra Virgin Olive Oil"
+brand: "PJ KABOS"
+name: "Family Reserve Organic Extra Virgin Olive Oil"
 variant: "Robust, 16.9 fl oz"
 status: retired
 tag: kitchen

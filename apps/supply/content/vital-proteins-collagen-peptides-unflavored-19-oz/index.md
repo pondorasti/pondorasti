@@ -1,5 +1,6 @@
 ---
-name: "Vital Proteins Collagen Peptides"
+brand: "Vital Proteins"
+name: "Collagen Peptides"
 variant: "Unflavored, 19.3 oz"
 status: retired
 tag: supplements

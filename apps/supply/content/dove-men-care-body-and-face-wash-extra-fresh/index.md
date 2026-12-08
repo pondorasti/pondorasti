@@ -1,5 +1,6 @@
 ---
-name: "Dove Men+Care Body & Face Wash"
+brand: "Dove Men+Care"
+name: "Body & Face Wash"
 variant: "Extra Fresh"
 status: retired
 tag: bathroom

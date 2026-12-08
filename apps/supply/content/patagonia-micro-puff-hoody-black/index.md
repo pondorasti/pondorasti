@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Micro Puff Hoody"
+brand: "Patagonia"
+name: "Micro Puff Hoody"
 variant: "Black"
 status: owned
 tag: apparel

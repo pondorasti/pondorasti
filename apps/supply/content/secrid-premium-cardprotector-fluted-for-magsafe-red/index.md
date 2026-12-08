@@ -1,5 +1,6 @@
 ---
-name: "Secrid Premium Cardprotector+ Fluted for MagSafe"
+brand: "Secrid"
+name: "Premium Cardprotector+ Fluted for MagSafe"
 variant: "Red"
 status: wishlist
 tag: carry

@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Lightweight Synchilla Snap-T Pullover"
+brand: "Patagonia"
+name: "Lightweight Synchilla Snap-T Pullover"
 variant: "Oatmeal Heather / New Navy"
 status: owned
 tag: apparel

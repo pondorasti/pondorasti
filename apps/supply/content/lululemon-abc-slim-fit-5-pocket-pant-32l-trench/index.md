@@ -1,5 +1,6 @@
 ---
-name: "lululemon ABC Slim-Fit 5 Pocket Pant 32L"
+brand: "lululemon"
+name: "ABC Slim-Fit 5 Pocket Pant 32L"
 variant: "Trench"
 status: retired
 tag: apparel

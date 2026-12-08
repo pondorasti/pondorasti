@@ -1,5 +1,6 @@
 ---
-name: "Suitsupply Oxford"
+brand: "Suitsupply"
+name: "Oxford"
 variant: "Brown"
 status: owned
 tag: apparel

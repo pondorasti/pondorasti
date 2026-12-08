@@ -1,5 +1,6 @@
 ---
-name: "Viva Naturals Omega-3 Fish Oil"
+brand: "Viva Naturals"
+name: "Omega-3 Fish Oil"
 variant: "Triple Strength, 180 Softgels"
 status: owned
 tag: supplements

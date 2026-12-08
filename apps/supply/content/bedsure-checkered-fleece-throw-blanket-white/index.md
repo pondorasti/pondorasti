@@ -1,5 +1,6 @@
 ---
-name: "Bedsure Checkered Fleece Throw Blanket"
+brand: "Bedsure"
+name: "Checkered Fleece Throw Blanket"
 variant: "White"
 status: owned
 tag: bedroom

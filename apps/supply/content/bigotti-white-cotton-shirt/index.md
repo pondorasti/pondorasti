@@ -1,5 +1,6 @@
 ---
-name: "Bigotti White Cotton Shirt"
+brand: "Bigotti"
+name: "White Cotton Shirt"
 status: owned
 tag: apparel
 group: shirts

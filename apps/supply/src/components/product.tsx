@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { ImageOff } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import type { CatalogFilters } from "../lib/filters"
-import { label, type ProductSummary } from "../lib/product"
+import { fullName, type ProductSummary } from "../lib/product"
 
 export function ProductImage({
   src,
@@ -56,14 +56,11 @@ export const setCurrentItem = (slug: string) => {
 export function ProductCard({
   product,
   filters,
-  priority = false,
-  caption = label(product.tag)
+  priority = false
 }: {
   product: ProductSummary
   filters?: CatalogFilters
   priority?: boolean
-  /** Muted line above the name; null hides it. */
-  caption?: string | null
 }) {
   return (
     <article className="group min-w-0">
@@ -85,17 +82,50 @@ export function ProductCard({
         <div className="product-stage aspect-[7/6] [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.03]">
           <ProductImage
             src={product.image}
-            name={product.name}
+            name={fullName(product)}
             priority={priority}
             morph={product.slug === current}
           />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-end px-2 pt-4 pb-2 text-sm leading-5">
-          {caption && <p className="truncate text-muted">{caption}</p>}
-          <h2 className="truncate">{product.name}</h2>
+          <ProductTitle
+            product={product}
+            as="h2"
+            brandClassName="mb-0.5 truncate"
+            nameClassName="truncate"
+          />
         </div>
       </Link>
     </article>
+  )
+}
+
+/**
+ * The brand on its own smaller, muted line above the name. Both sit in the heading, so it
+ * still reads "Brand Name"; books have no brand and show just the title.
+ */
+export function ProductTitle({
+  product,
+  as: Heading,
+  className,
+  brandClassName,
+  nameClassName
+}: {
+  product: Pick<ProductSummary, "brand" | "name">
+  as: "h1" | "h2"
+  className?: string
+  brandClassName?: string
+  nameClassName?: string
+}) {
+  return (
+    <Heading className={className}>
+      {product.brand && (
+        <>
+          <span className={`brand block ${brandClassName ?? ""}`}>{product.brand}</span>{" "}
+        </>
+      )}
+      <span className={`block ${nameClassName ?? ""}`}>{product.name}</span>
+    </Heading>
   )
 }
 
@@ -119,7 +149,8 @@ export function CatalogPending() {
         {Array.from({ length: 10 }, (_, i) => (
           <div key={i} className="rounded-2xl bg-surface p-2">
             <div className="aspect-[7/6] rounded-xl bg-page motion-safe:animate-pulse" />
-            <div className="mx-2 mt-4 mb-2 h-4 w-3/4 rounded-full bg-line" />
+            <div className="mx-2 mt-4 h-3 w-1/3 rounded-full bg-line" />
+            <div className="mx-2 mt-1 mb-2 h-4 w-3/4 rounded-full bg-line" />
           </div>
         ))}
       </CatalogGrid>

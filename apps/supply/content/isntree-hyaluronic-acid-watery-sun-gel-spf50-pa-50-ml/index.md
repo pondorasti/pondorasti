@@ -1,5 +1,6 @@
 ---
-name: "ISNTREE Hyaluronic Acid Watery Sun Gel SPF50+ PA++++"
+brand: "ISNTREE"
+name: "Hyaluronic Acid Watery Sun Gel SPF50+ PA++++"
 variant: "50 mL"
 status: owned
 tag: bathroom

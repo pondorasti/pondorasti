@@ -1,5 +1,6 @@
 ---
-name: "Organic India Psyllium Husk"
+brand: "Organic India"
+name: "Psyllium Husk"
 variant: "Whole Husk Powder, 12 oz"
 status: retired
 tag: supplements

@@ -1,5 +1,6 @@
 ---
-name: "Gritin 3D Blackout Sleep Mask"
+brand: "Gritin"
+name: "3D Blackout Sleep Mask"
 variant: "Black"
 status: owned
 tag: bedroom

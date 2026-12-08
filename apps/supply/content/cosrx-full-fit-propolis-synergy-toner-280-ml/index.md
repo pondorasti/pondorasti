@@ -1,5 +1,6 @@
 ---
-name: "COSRX Full Fit Propolis Synergy Toner"
+brand: "COSRX"
+name: "Full Fit Propolis Synergy Toner"
 variant: "280 mL"
 status: owned
 tag: bathroom

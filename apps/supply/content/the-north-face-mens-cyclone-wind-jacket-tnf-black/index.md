@@ -1,5 +1,6 @@
 ---
-name: "The North Face Men’s Cyclone Wind Jacket"
+brand: "The North Face"
+name: "Men’s Cyclone Wind Jacket"
 variant: "TNF Black"
 status: owned
 tag: apparel

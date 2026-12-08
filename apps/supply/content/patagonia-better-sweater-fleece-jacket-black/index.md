@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Better Sweater Fleece Jacket"
+brand: "Patagonia"
+name: "Better Sweater Fleece Jacket"
 variant: "Black"
 status: owned
 tag: apparel

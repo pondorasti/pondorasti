@@ -1,5 +1,6 @@
 ---
-name: "Jack Black True Volume Thickening Shampoo"
+brand: "Jack Black"
+name: "True Volume Thickening Shampoo"
 variant: "16 fl oz"
 status: owned
 tag: bathroom

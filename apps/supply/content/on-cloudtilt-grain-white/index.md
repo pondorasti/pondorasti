@@ -1,5 +1,6 @@
 ---
-name: "On Cloudtilt"
+brand: "On"
+name: "Cloudtilt"
 variant: "Grain/White"
 status: owned
 tag: apparel

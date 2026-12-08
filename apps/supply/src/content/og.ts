@@ -10,7 +10,7 @@ export const README_PREVIEW = "collection.jpg"
 
 /** What an Open Graph card shows. Images are public `/images/…` URLs, which are content hashes. */
 export type OgCard =
-  | { kind: "item"; eyebrow: string; title: string; image: string }
+  | { kind: "item"; eyebrow: string; brand: string | null; title: string; image: string }
   | { kind: "view"; headline: string; images: string[] }
 
 // Editing the renderer changes every card's URL, so a new design never hides behind a cached image.
@@ -24,7 +24,7 @@ export const ogUrl = (card: OgCard) =>
 
 export function itemCard(item: ProductSummary): OgCard {
   const eyebrow = item.group ? `${label(item.tag)} / ${label(item.group)}` : label(item.tag)
-  return { kind: "item", eyebrow, title: item.name, image: item.image }
+  return { kind: "item", eyebrow, brand: item.brand, title: item.name, image: item.image }
 }
 
 /** Hand-picked items for a view's card, by slug and in order. */

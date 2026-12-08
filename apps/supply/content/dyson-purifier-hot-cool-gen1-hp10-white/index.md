@@ -1,5 +1,6 @@
 ---
-name: "Dyson Purifier Hot+Cool Gen1 HP10"
+brand: "Dyson"
+name: "Purifier Hot+Cool Gen1 HP10"
 variant: "White"
 status: owned
 tag: office

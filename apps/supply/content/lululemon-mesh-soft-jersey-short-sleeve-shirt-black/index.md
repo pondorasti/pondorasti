@@ -1,5 +1,6 @@
 ---
-name: "lululemon Mesh Soft Jersey Short-Sleeve Shirt"
+brand: "lululemon"
+name: "Mesh Soft Jersey Short-Sleeve Shirt"
 variant: "Black"
 status: owned
 tag: apparel

@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Torrentshell 3L Rain Pants"
+brand: "Patagonia"
+name: "Torrentshell 3L Rain Pants"
 variant: "Black, Regular"
 status: owned
 tag: apparel

@@ -1,5 +1,6 @@
 ---
-name: "Brooklinen Down Comforter"
+brand: "Brooklinen"
+name: "Down Comforter"
 status: owned
 tag: bedroom
 group: bedding

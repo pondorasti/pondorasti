@@ -1,5 +1,6 @@
 ---
-name: "BAMBOO COOL Men’s Boxer Briefs"
+brand: "BAMBOO COOL"
+name: "Men’s Boxer Briefs"
 variant: "Multicolor, 7-Pack"
 status: owned
 tag: apparel

@@ -1,5 +1,6 @@
 ---
-name: "Banana Republic Standard-Fit Linen Shirt"
+brand: "Banana Republic"
+name: "Standard-Fit Linen Shirt"
 variant: "Olive"
 status: owned
 tag: apparel

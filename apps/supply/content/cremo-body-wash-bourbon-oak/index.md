@@ -1,5 +1,6 @@
 ---
-name: "Cremo Body Wash"
+brand: "Cremo"
+name: "Body Wash"
 variant: "Bourbon & Oak"
 status: owned
 tag: bathroom

@@ -1,5 +1,6 @@
 ---
-name: "lululemon Active Jacket"
+brand: "lululemon"
+name: "Active Jacket"
 variant: "Delicate Mint"
 status: owned
 tag: apparel

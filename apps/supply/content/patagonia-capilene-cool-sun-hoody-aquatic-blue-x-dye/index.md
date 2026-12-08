@@ -1,5 +1,6 @@
 ---
-name: "Patagonia Capilene Cool Sun Hoody"
+brand: "Patagonia"
+name: "Capilene Cool Sun Hoody"
 variant: "Aquatic Blue X-Dye"
 status: owned
 tag: apparel

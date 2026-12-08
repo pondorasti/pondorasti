@@ -1,5 +1,6 @@
 ---
-name: "Bonobos Original Stretch Washed Chino"
+brand: "Bonobos"
+name: "Original Stretch Washed Chino"
 variant: "Jet Blues"
 status: owned
 tag: apparel

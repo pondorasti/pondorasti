@@ -1,5 +1,6 @@
 ---
-name: "lululemon Soft Jersey Short 5″"
+brand: "lululemon"
+name: "Soft Jersey Short 5″"
 variant: "Heathered Oasis Blue"
 status: owned
 tag: apparel

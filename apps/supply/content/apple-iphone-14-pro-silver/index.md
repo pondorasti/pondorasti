@@ -1,5 +1,6 @@
 ---
-name: "Apple iPhone 14 Pro"
+brand: "Apple"
+name: "iPhone 14 Pro"
 variant: "Silver"
 status: owned
 tag: technology

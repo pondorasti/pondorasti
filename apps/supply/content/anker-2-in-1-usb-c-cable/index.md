@@ -1,5 +1,6 @@
 ---
-name: "Anker 2-in-1 USB-C Cable"
+brand: "Anker"
+name: "2-in-1 USB-C Cable"
 status: owned
 tag: technology
 link: "https://www.amazon.com/dp/B0CRZ6JJ6D"

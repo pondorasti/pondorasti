@@ -1,5 +1,6 @@
 ---
-name: "3M Disposable Earplugs"
+brand: "3M"
+name: "Disposable Earplugs"
 variant: "Light Blue, 80 Pairs"
 status: owned
 tag: bathroom

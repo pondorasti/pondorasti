@@ -1,5 +1,6 @@
 ---
-name: "Banana Republic Merino Crew-Neck Sweater"
+brand: "Banana Republic"
+name: "Merino Crew-Neck Sweater"
 variant: "Heather Oatmeal"
 status: owned
 tag: apparel

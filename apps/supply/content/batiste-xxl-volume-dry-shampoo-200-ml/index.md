@@ -1,5 +1,6 @@
 ---
-name: "Batiste XXL Volume Dry Shampoo"
+brand: "Batiste"
+name: "XXL Volume Dry Shampoo"
 variant: "200 mL"
 status: owned
 tag: bathroom

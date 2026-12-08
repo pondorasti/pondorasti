@@ -1,5 +1,6 @@
 ---
-name: "Peak Design Wash Pouch Small"
+brand: "Peak Design"
+name: "Wash Pouch Small"
 variant: "Sage"
 status: owned
 tag: carry

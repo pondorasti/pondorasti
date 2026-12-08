@@ -1,5 +1,6 @@
 ---
-name: "CeraVe Foaming Facial Cleanser"
+brand: "CeraVe"
+name: "Foaming Facial Cleanser"
 variant: "16 fl oz"
 status: retired
 tag: bathroom

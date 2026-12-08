@@ -1,5 +1,6 @@
 ---
-name: "Thorne Basic B Complex"
+brand: "Thorne"
+name: "Basic B Complex"
 variant: "60 Capsules"
 status: retired
 tag: supplements

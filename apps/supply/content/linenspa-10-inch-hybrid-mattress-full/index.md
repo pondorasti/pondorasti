@@ -1,5 +1,6 @@
 ---
-name: "Linenspa 10-inch Hybrid Mattress"
+brand: "Linenspa"
+name: "10-inch Hybrid Mattress"
 variant: "Full"
 status: owned
 tag: bedroom

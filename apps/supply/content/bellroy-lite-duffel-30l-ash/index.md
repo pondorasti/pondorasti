@@ -1,5 +1,6 @@
 ---
-name: "Bellroy Lite Duffel 30L"
+brand: "Bellroy"
+name: "Lite Duffel 30L"
 variant: "Ash"
 status: owned
 tag: carry

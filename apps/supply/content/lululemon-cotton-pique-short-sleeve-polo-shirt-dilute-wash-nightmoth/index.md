@@ -1,5 +1,6 @@
 ---
-name: "lululemon Cotton Pique Short-Sleeve Polo Shirt"
+brand: "lululemon"
+name: "Cotton Pique Short-Sleeve Polo Shirt"
 variant: "Dilute Wash Nightmoth"
 status: retired
 tag: apparel

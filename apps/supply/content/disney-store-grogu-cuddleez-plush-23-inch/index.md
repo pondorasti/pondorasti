@@ -1,5 +1,6 @@
 ---
-name: "Disney Store Grogu Cuddleez Plush"
+brand: "Disney Store"
+name: "Grogu Cuddleez Plush"
 variant: "23-inch"
 status: owned
 tag: bedroom

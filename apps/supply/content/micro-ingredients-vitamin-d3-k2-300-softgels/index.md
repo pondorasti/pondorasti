@@ -1,5 +1,6 @@
 ---
-name: "Micro Ingredients Vitamin D3 + K2"
+brand: "Micro Ingredients"
+name: "Vitamin D3 + K2"
 variant: "5,000 IU D3 + 100 mcg K2, 300 Softgels"
 status: owned
 tag: supplements

@@ -1,5 +1,6 @@
 ---
-name: "ASICS Megablast"
+brand: "ASICS"
+name: "Megablast"
 variant: "White/Orange Glow"
 status: owned
 tag: apparel
