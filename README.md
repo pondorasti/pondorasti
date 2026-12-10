@@ -8,11 +8,11 @@ working on [codevisor.dev](https://codevisor.dev/), and vibe coding out the kazo
 - 😎 **[emojis.com](https://www.emojis.com/)** - AI emojis generator.
 - 🎬 **[Honest Thumbnails](https://github.com/851-labs/honest-thumbnails)** - Unslop YouTube thumbnails with stills from the video.
 - 📊 **[tokenmaxxing.sh](https://github.com/851-labs/tokenmaxxing)** - The best place to track token usage.
-- 🖥️ **[MacRack](https://github.com/851-labs/macrack)** - Turn your MacBook into an always-on server.
 - 🎓 **[makeschool.fail](https://github.com/pondorasti/makeschool)** - Conservatory of a YC backed college.
 
 ## legacy
 
+- 🖥️ **[MacRack](https://github.com/pondorasti/MacRack)** - Turn your MacBook into an always-on server.
 - 🪟 **[Window-in-Picture](https://github.com/851-labs/Window-in-Picture/tree/main)** - Picture-in-picture for any window.
 - ✍️ **[Char](https://github.com/851-labs/char)** - Minimal writing tool with live stats for characters, words, and more.
 - 🚗 **[DuoDMV](https://github.com/pondorasti/duodmv)** - Duolingo but for your driver's permit.
