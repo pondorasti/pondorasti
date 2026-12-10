@@ -60,8 +60,6 @@ cask "tableplus"                          # Modern, native database management t
 
 ## Productivity
 cask "raycast"                            # Productivity launcher with extensions - replaces Spotlight with superpowers
-cask "851-labs/tap/char"                  # Word counter tool
-cask "851-labs/tap/window-in-picture"     # Menubar picture-in-picture window mirror
 cask "1password"                          # Password manager and secure wallet
 cask "1password-cli"                      # 1Password CLI for scripting and automation
 cask "cleanshot"                          # Advanced screenshot and screen recording tool
