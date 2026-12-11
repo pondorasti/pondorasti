@@ -27,6 +27,8 @@ const kgFormat = new Intl.NumberFormat("en-US", {
 })
 
 export const kcal = (value: number) => integer.format(value)
+/** Whole things counted, like steps: 10,000. */
+export const count = (value: number) => integer.format(value)
 /** Surplus and deficit: +412, −180, 0. */
 export const signedKcal = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${integer.format(Math.abs(value))}`

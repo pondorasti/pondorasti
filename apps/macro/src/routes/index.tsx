@@ -6,7 +6,7 @@ import { BalanceBars, DailyBars, type Projection, WeightChart } from "../compone
 import { DayNav, dayName, DayTargets } from "../components/day"
 import { MealList } from "../components/meals"
 import { dashboardQuery, dayQuery } from "../read/queries"
-import { dateIn, dateLong, dateShort, grams, kcal, kg, signedKcal } from "../lib/format"
+import { count, dateIn, dateLong, dateShort, grams, kcal, kg, signedKcal } from "../lib/format"
 import { daysBetween, IsoDate } from "../lib/nutrition"
 
 export const Route = createFileRoute("/")({
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/")({
 
 function Dashboard() {
   const { data } = useSuspenseQuery(dashboardQuery)
-  const { today, latest, recent, balance, weights, progress, weeks } = data
+  const { today, latest, recent, balance, weights, progress, weeks, steps } = data
   const search = Route.useSearch()
   // The loader has already fetched it, so this never waits; the latest day comes with the
   // dashboard.
@@ -158,8 +158,7 @@ function Dashboard() {
 
         <ChartCard id="calories" title="Calories">
           <DailyBars
-            days={recent}
-            metric="kcal"
+            days={recent.map(({ date, totals }) => ({ date, value: totals?.kcal ?? null }))}
             label="Calories"
             goal={TARGETS.kcal}
             unit="kcal"
@@ -169,8 +168,7 @@ function Dashboard() {
 
         <ChartCard id="protein" title="Protein">
           <DailyBars
-            days={recent}
-            metric="protein"
+            days={recent.map(({ date, totals }) => ({ date, value: totals?.protein ?? null }))}
             label="Protein"
             goal={TARGETS.protein}
             unit="g"
@@ -180,14 +178,27 @@ function Dashboard() {
 
         <ChartCard id="fiber" title="Fiber">
           <DailyBars
-            days={recent}
-            metric="fiber"
+            days={recent.map(({ date, totals }) => ({ date, value: totals?.fiber ?? null }))}
             label="Fiber"
             goal={TARGETS.fiber}
             unit="g"
             format={grams}
           />
         </ChartCard>
+
+        {steps.length > 0 && (
+          <ChartCard id="steps" title="Steps">
+            <DailyBars
+              days={steps.map(({ date, steps }) => ({ date, value: steps }))}
+              label="Steps"
+              goal={TARGETS.steps}
+              unit="steps"
+              format={count}
+              link={false}
+              empty="No steps recorded"
+            />
+          </ChartCard>
+        )}
       </div>
 
       <Section id="weeks" title="Weekly averages">

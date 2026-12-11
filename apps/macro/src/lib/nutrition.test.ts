@@ -8,10 +8,12 @@ import {
   type Entry,
   groupMeals,
   IsoDate,
+  mergeByDate,
   morningWeights,
   type Photo,
   reachDate,
   rollingAverage,
+  stepDays,
   weekStart,
   weeklyAverages,
   weightRate
@@ -170,6 +172,55 @@ describe("weights", () => {
     ])
     expect(rollingAverage(readings, 3).map((point) => point.average)).toEqual([
       70, 70.5, 71.5, 73, 74
+    ])
+  })
+})
+
+describe("health server", () => {
+  it("keeps every logged row and fills only the dates the log doesn't have", () => {
+    const logged = [
+      { date: "2026-12-01", time: "08:55", kg: 52.75 },
+      { date: "2026-12-03", time: "09:11", kg: 52.89 }
+    ]
+    const server = [
+      { date: "2026-12-03", time: "09:10", kg: 52.9 },
+      { date: "2026-12-02", time: "09:08", kg: 53.16 },
+      { date: "2026-12-04", time: "09:10", kg: 53.8 }
+    ]
+    expect(mergeByDate(logged, server)).toEqual([
+      { date: "2026-12-01", time: "08:55", kg: 52.75 },
+      { date: "2026-12-02", time: "09:08", kg: 53.16 },
+      { date: "2026-12-03", time: "09:11", kg: 52.89 },
+      { date: "2026-12-04", time: "09:10", kg: 53.8 }
+    ])
+    const energy = mergeByDate(
+      [{ date: "2026-11-01", resting: 1672, active: 740 }],
+      [
+        { date: "2026-11-01", resting: 1655, active: 740 },
+        { date: "2026-10-31", resting: 1548, active: 404 }
+      ]
+    )
+    expect(energy.map((day) => `${day.date} ${day.resting}`)).toEqual([
+      "2026-10-31 1548",
+      "2026-11-01 1672"
+    ])
+  })
+
+  it("puts steps on every calendar day, null where none were recorded", () => {
+    expect(
+      stepDays(
+        [
+          { date: "2026-12-08", steps: 9149 },
+          { date: "2026-12-10", steps: 9444 },
+          { date: "2026-12-12", steps: 50 }
+        ],
+        "2026-12-09",
+        "2026-12-11"
+      )
+    ).toEqual([
+      { date: "2026-12-09", steps: null },
+      { date: "2026-12-10", steps: 9444 },
+      { date: "2026-12-11", steps: null }
     ])
   })
 })
