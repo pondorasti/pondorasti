@@ -73,8 +73,6 @@ function Dashboard() {
       ? { from: progress.current, rate, to: next.by, goal: next }
       : undefined
   const balanced = balance.filter((day) => day.balance !== null)
-  const average = (pick: (day: (typeof balanced)[number]) => number) =>
-    balanced.reduce((sum, day) => sum + pick(day), 0) / balanced.length
   return (
     <main id="main" className="page-width space-y-12 pb-16">
       <section aria-labelledby="day" className="pt-6 sm:pt-10">
@@ -152,22 +150,7 @@ function Dashboard() {
       </Section>
 
       {balanced.length > 0 && (
-        <Section
-          id="balance"
-          title="Energy balance"
-          aside={
-            <span>
-              {balanced.length}-day avg: ate{" "}
-              <span className="text-ink tabular-nums">{kcal(average((day) => day.eaten!))}</span>,
-              burned{" "}
-              <span className="text-ink tabular-nums">{kcal(average((day) => day.burned!))}</span>,{" "}
-              <span className="text-ink tabular-nums">
-                {signedKcal(average((day) => day.balance!))} kcal
-              </span>{" "}
-              a day
-            </span>
-          }
-        >
+        <Section id="balance" title="Energy balance">
           <div className="card">
             <BalanceBars days={balance} />
             <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
