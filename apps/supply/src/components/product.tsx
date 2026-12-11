@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { ImageOff } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import type { CatalogFilters } from "../lib/filters"
-import { fullName, type ProductSummary } from "../lib/product"
+import { byline, fullName, type ProductSummary } from "../lib/product"
 
 export function ProductImage({
   src,
@@ -101,8 +101,8 @@ export function ProductCard({
 }
 
 /**
- * The brand on its own smaller, muted line above the name. Both sit in the heading, so it
- * still reads "Brand Name"; books have no brand and show just the title.
+ * The brand (or a book's author) on its own smaller, muted line above the name. Both sit in the
+ * heading, so it still reads "Brand Name".
  */
 export function ProductTitle({
   product,
@@ -111,17 +111,18 @@ export function ProductTitle({
   brandClassName,
   nameClassName
 }: {
-  product: Pick<ProductSummary, "brand" | "name">
+  product: Pick<ProductSummary, "brand" | "author" | "name">
   as: "h1" | "h2"
   className?: string
   brandClassName?: string
   nameClassName?: string
 }) {
+  const line = byline(product)
   return (
     <Heading className={className}>
-      {product.brand && (
+      {line && (
         <>
-          <span className={`brand block ${brandClassName ?? ""}`}>{product.brand}</span>{" "}
+          <span className={`brand block ${brandClassName ?? ""}`}>{line}</span>{" "}
         </>
       )}
       <span className={`block ${nameClassName ?? ""}`}>{product.name}</span>

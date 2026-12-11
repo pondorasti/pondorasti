@@ -3,14 +3,21 @@
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { label, type ProductSummary, Tag, type View, viewOf } from "../lib/product"
+import { byline, label, type ProductSummary, Tag, type View, viewOf } from "../lib/product"
 
 /** A fixed-name copy of the collection card in og/, for the README, whose card names change. */
 export const README_PREVIEW = "collection.jpg"
 
 /** What an Open Graph card shows. Images are public `/images/…` URLs, which are content hashes. */
 export type OgCard =
-  | { kind: "item"; eyebrow: string; brand: string | null; title: string; image: string }
+  | {
+      kind: "item"
+      eyebrow: string
+      /** The line above the title: the brand, or a book's author. */
+      brand: string | null
+      title: string
+      image: string
+    }
   | { kind: "view"; headline: string; images: string[] }
 
 // Editing the renderer changes every card's URL, so a new design never hides behind a cached image.
@@ -24,7 +31,7 @@ export const ogUrl = (card: OgCard) =>
 
 export function itemCard(item: ProductSummary): OgCard {
   const eyebrow = item.group ? `${label(item.tag)} / ${label(item.group)}` : label(item.tag)
-  return { kind: "item", eyebrow, brand: item.brand, title: item.name, image: item.image }
+  return { kind: "item", eyebrow, brand: byline(item), title: item.name, image: item.image }
 }
 
 /** Hand-picked items for a view's card, by slug and in order. */

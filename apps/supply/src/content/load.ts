@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { byFullName, type ProductDetail, VIEWS, type View } from "../lib/product"
+import { byBrandAndName, type ProductDetail, VIEWS, type View } from "../lib/product"
 import { itemCard, type OgCard, ogUrl, viewCard } from "./og"
 import { parseItem } from "./parse"
 
@@ -37,7 +37,7 @@ export function loadContent(dir: string): Content {
     }
   }
   if (errors.length) throw new Error(`Invalid content:\n${errors.join("\n")}`)
-  parsed.sort(byFullName)
+  parsed.sort(byBrandAndName)
   const cards = new Map<string, OgCard>()
   const card = (spec: OgCard) => {
     const url = ogUrl(spec)

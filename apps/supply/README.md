@@ -39,7 +39,11 @@ ALL notifications are turned off.
 
 - `brand` (required, except for books): the maker, in its own casing (`lululemon`, `GATSBY`,
   `BLACK+DECKER`). It's shown smaller and muted above the name, and joined to it ("Apple Watch
-  Series 10") in page titles, alt text and search. Books leave it out and show just the title.
+  Series 10") in page titles, alt text and search. Books leave it out: their author, from the
+  notes' `Author` spec, takes its place ("1984 by George Orwell" in titles, alt text and search),
+  shortened to the main authors: "A", "A & B", or "A et al." for three or more, without
+  translators, editors, illustrators, "with" co-writers, honorifics, post-nominals or
+  romanizations in parentheses.
 - `name` (required): the product's name without the brand, or a book's title. Quote it if it
   contains a colon.
 - `variant`: colour, size or edition, shown under the name on the item page. Keep it out of
@@ -56,8 +60,9 @@ ALL notifications are turned off.
 - `link`: an `http(s)` URL for the "Visit product" button.
 
 The build, dev server and tests all validate `content/` and fail with the folder's name on a bad
-folder name, an unknown key, tag, status or group, a missing `brand` (or one on a book), a bad
-`order` or `link`, a missing `image.webp` or notes image, or a missing Open Graph card.
+folder name, an unknown key, tag, status or group, a missing `brand` (or one on a book), a book
+without an `Author` spec, a bad `order` or `link`, a missing `image.webp` or notes image, or a
+missing Open Graph card.
 
 ### Notes
 
@@ -73,7 +78,8 @@ Notes have two parts, in this order, separated by a blank line:
 
 Labels, in this order:
 
-- Books: Author, Publisher, Published, Edition, Format, Pages, ISBN
+- Books: Author (required; write it in full, e.g. `Fyodor Dostoevsky; translated by Richard
+  Pevear and Larissa Volokhonsky`), Publisher, Published, Edition, Format, Pages, ISBN
 - Apparel and shoes: Size, Color, Material, Fit, Purchased
 - Skin, oral and bathroom: Size, Type, Skin type or Hair type, SPF, Scent, Key ingredients,
   Purchased
@@ -188,7 +194,8 @@ still doesn't match, keep the current image and flag it.
 
 Every item and view has a 1200×630 card at `/og/<hash>.jpg`:
 
-- An item's card is its image on white with its category, brand, name and the wordmark.
+- An item's card is its image on white with its category, brand (a book's author), name and the
+  wordmark.
 - A view's card is its headline over five items. `FEATURED` in `src/content/og.ts` picks them.
 
 `bun run images` draws the cards into `og/` with `src/content/og-render.ts` (satori and sharp),

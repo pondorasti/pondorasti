@@ -85,6 +85,11 @@ export interface ProductSummary {
   slug: string
   /** Shown above the name in the brand's own casing, e.g. "lululemon"; books have none. */
   brand: string | null
+  /**
+   * A book's author, shortened from the Author spec in its notes, e.g. "Katie Hafner & Matthew
+   * Lyon"; shown where the brand goes. Null for everything else.
+   */
+  author: string | null
   /** The product's name without its brand, e.g. "Smooth Spacer Jogger", or a book's title. */
   name: string
   status: Status
@@ -107,13 +112,26 @@ export interface ProductDetail extends ProductSummary {
   og: string
 }
 
-/** Brand and name on one line, e.g. "lululemon Smooth Spacer Jogger", for titles, alt text and search. */
-export const fullName = ({ brand, name }: Pick<ProductSummary, "brand" | "name">) =>
-  brand ? `${brand} ${name}` : name
+/** The muted line above the name: the brand, or a book's author. */
+export const byline = ({ brand, author }: Pick<ProductSummary, "brand" | "author">) =>
+  brand ?? author
 
-/** Sorts by brand, then name, the way they read; numbers in names sort by value. */
-export const byFullName = (a: ProductSummary, b: ProductSummary) =>
-  fullName(a).localeCompare(fullName(b), "en", { numeric: true, sensitivity: "base" })
+/**
+ * The item on one line, for titles, alt text and search: "lululemon Smooth Spacer Jogger", or
+ * "1984 by George Orwell" for a book.
+ */
+export const fullName = ({
+  brand,
+  author,
+  name
+}: Pick<ProductSummary, "brand" | "author" | "name">) =>
+  brand ? `${brand} ${name}` : author ? `${name} by ${author}` : name
+
+const sortName = ({ brand, name }: ProductSummary) => (brand ? `${brand} ${name}` : name)
+
+/** Sorts by brand, then name, the way they read (books by title); numbers in names sort by value. */
+export const byBrandAndName = (a: ProductSummary, b: ProductSummary) =>
+  sortName(a).localeCompare(sortName(b), "en", { numeric: true, sensitivity: "base" })
 
 /** Catalog views, one per status. Collection is the default and carries no URL value. */
 export const VIEWS = [
