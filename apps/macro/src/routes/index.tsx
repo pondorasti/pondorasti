@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
-import { ESTIMATE_DAYS, PROJECT_DAYS, RECENT_DAYS, ROLLING_DAYS, TARGETS } from "../config"
+import { ESTIMATE_DAYS, PROJECT_DAYS, ROLLING_DAYS, TARGETS } from "../config"
 import { BalanceBars, DailyBars, type Projection, WeightChart } from "../components/charts"
 import { DayNav, dayName, DayTargets } from "../components/day"
 import { MealList } from "../components/meals"
@@ -165,23 +165,27 @@ function Dashboard() {
         </Section>
       )}
 
-      <Section id="recent" title={`Last ${RECENT_DAYS} days`}>
-        <div className="grid gap-3 lg:grid-cols-3">
-          <Chart title="Calories" unit="kcal">
-            <DailyBars days={recent} metric="kcal" goal={TARGETS.kcal} unit="kcal" format={kcal} />
-          </Chart>
-          <Chart title="Protein" unit="g">
-            <DailyBars
-              days={recent}
-              metric="protein"
-              goal={TARGETS.protein}
-              unit="g"
-              format={grams}
-            />
-          </Chart>
-          <Chart title="Fiber" unit="g">
-            <DailyBars days={recent} metric="fiber" goal={TARGETS.fiber} unit="g" format={grams} />
-          </Chart>
+      <Section id="calories" title="Calories">
+        <div className="card">
+          <DailyBars days={recent} metric="kcal" goal={TARGETS.kcal} unit="kcal" format={kcal} />
+        </div>
+      </Section>
+
+      <Section id="protein" title="Protein">
+        <div className="card">
+          <DailyBars
+            days={recent}
+            metric="protein"
+            goal={TARGETS.protein}
+            unit="g"
+            format={grams}
+          />
+        </div>
+      </Section>
+
+      <Section id="fiber" title="Fiber">
+        <div className="card">
+          <DailyBars days={recent} metric="fiber" goal={TARGETS.fiber} unit="g" format={grams} />
         </div>
       </Section>
 
@@ -277,17 +281,6 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
       <p className="eyebrow">{label}</p>
       <p className="mt-3 text-[28px] leading-none font-medium tracking-[-0.02em]">{value}</p>
       <p className="mt-2 text-xs text-muted">{note}</p>
-    </div>
-  )
-}
-
-function Chart({ title, unit, children }: { title: string; unit: string; children: ReactNode }) {
-  return (
-    <div className="card">
-      <p className="mb-4 eyebrow">
-        {title} <span className="text-xs">({unit})</span>
-      </p>
-      {children}
     </div>
   )
 }
