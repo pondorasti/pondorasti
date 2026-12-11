@@ -171,7 +171,7 @@ export function DailyBars({
   const h = (value: number) => (value / max) * 100
   return (
     <div>
-      <div className="relative h-36">
+      <div className="relative h-44">
         <div className="absolute inset-0 flex items-end gap-1 sm:gap-1.5">
           {days.map(({ date, totals }, i) => {
             const value = values[i]
@@ -180,7 +180,7 @@ export function DailyBars({
               : `${dateMedium(date)}: nothing logged`
             const bar = (
               <span
-                className={`block w-full rounded-t-md ${value >= goal ? "bg-accent" : "bg-ink/80"}`}
+                className={`mx-auto block w-full max-w-6 rounded-t-[4px] ${value >= goal ? "bg-accent" : "bg-ink/80"}`}
                 style={{ height: totals ? `max(${pct(h(value))}, 3px)` : 0 }}
               />
             )
@@ -197,7 +197,7 @@ export function DailyBars({
               </Link>
             ) : (
               <span key={date} title={title} className="flex h-full flex-1 items-end">
-                <span className="block h-[3px] w-full rounded-full bg-track" />
+                <span className="mx-auto block h-[3px] w-full max-w-6 rounded-full bg-track" />
               </span>
             )
           })}
@@ -208,7 +208,7 @@ export function DailyBars({
           style={{ bottom: pct(h(goal)) }}
         >
           <span className="absolute right-0 bottom-1 rounded bg-surface px-1 text-[11px] text-muted">
-            {format(goal)}
+            {format(goal)} {unit}
           </span>
         </div>
       </div>
