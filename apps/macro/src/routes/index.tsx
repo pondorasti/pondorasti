@@ -153,14 +153,6 @@ function Dashboard() {
         {balanced.length > 0 && (
           <ChartCard id="balance" title="Energy balance">
             <BalanceBars days={balance} />
-            <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-[2px] bg-surplus" /> Surplus: ate more than burned
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="size-2 rounded-[2px] bg-deficit" /> Deficit: burned more than ate
-              </span>
-            </p>
           </ChartCard>
         )}
 
