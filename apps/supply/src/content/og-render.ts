@@ -22,16 +22,31 @@ const h = (type: string, style: Record<string, unknown>, ...children: unknown[])
   props: { style, children: children.length === 1 ? children[0] : children }
 })
 
-let fonts: { name: string; data: Buffer; weight: 400 | 500 }[] | undefined
-function loadFonts() {
+type Font = { name: string; data: Buffer; weight: 400 | 500 }
+const require = createRequire(import.meta.url)
+
+let geist: Font[] | undefined
+function loadGeist() {
   // The package only exports its next/font entries, so the TTFs are found next to one.
-  const dir = path.join(
-    path.dirname(createRequire(import.meta.url).resolve("geist/font/sans")),
-    "fonts/geist-sans"
-  )
-  return (fonts ??= [
+  const dir = path.join(path.dirname(require.resolve("geist/font/sans")), "fonts/geist-sans")
+  return (geist ??= [
     { name: "Geist", data: readFileSync(path.join(dir, "Geist-Regular.ttf")), weight: 400 },
     { name: "Geist", data: readFileSync(path.join(dir, "Geist-Medium.ttf")), weight: 500 }
+  ])
+}
+
+// Geist has no Japanese glyphs, so cards with Japanese text fall back to Noto Sans JP for them.
+// It's ~6 MB a weight, so it's only read for those cards.
+const JAPANESE = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}]/u
+let notoSansJp: Font[] | undefined
+function loadNotoSansJp() {
+  const file = (weight: string) =>
+    readFileSync(
+      require.resolve(`@expo-google-fonts/noto-sans-jp/${weight}/NotoSansJP_${weight}.ttf`)
+    )
+  return (notoSansJp ??= [
+    { name: "Noto Sans JP", data: file("400Regular"), weight: 400 },
+    { name: "Noto Sans JP", data: file("500Medium"), weight: 500 }
   ])
 }
 
@@ -114,6 +129,8 @@ export async function renderCard(card: OgCard, resolve: (url: string) => string 
                     marginTop: 24,
                     marginBottom: -6,
                     fontSize: 30,
+                    // Geist's normal line height, which Noto Sans JP's taller one would otherwise grow.
+                    lineHeight: 1.3,
                     color: MUTED
                   },
                   card.brand
@@ -159,6 +176,15 @@ export async function renderCard(card: OgCard, resolve: (url: string) => string 
             ...(await Promise.all(card.images.map((image) => stage(file(image), 200, 24))))
           )
         )
-  const svg = await satori(element as never, { ...OG_SIZE, fonts: loadFonts() })
+  // satori lines up a text node starting with a glyph no font has (the wordmark's "\u2009]") by the
+  // last font loaded, so Geist goes last again under another name.
+  const fonts = JAPANESE.test(JSON.stringify(card))
+    ? [
+        ...loadGeist(),
+        ...loadNotoSansJp(),
+        ...loadGeist().map((font) => ({ ...font, name: "Geist Last" }))
+      ]
+    : loadGeist()
+  const svg = await satori(element as never, { ...OG_SIZE, fonts })
   return sharp(Buffer.from(svg)).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
 }
