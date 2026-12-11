@@ -165,8 +165,8 @@ function Dashboard() {
         </Section>
       )}
 
-      <Section id="calories" title="Calories">
-        <div className="card">
+      <div className="space-y-3">
+        <ChartCard id="calories" title="Calories">
           <DailyBars
             days={recent}
             metric="kcal"
@@ -175,11 +175,9 @@ function Dashboard() {
             unit="kcal"
             format={kcal}
           />
-        </div>
-      </Section>
+        </ChartCard>
 
-      <Section id="protein" title="Protein">
-        <div className="card">
+        <ChartCard id="protein" title="Protein">
           <DailyBars
             days={recent}
             metric="protein"
@@ -188,11 +186,9 @@ function Dashboard() {
             unit="g"
             format={grams}
           />
-        </div>
-      </Section>
+        </ChartCard>
 
-      <Section id="fiber" title="Fiber">
-        <div className="card">
+        <ChartCard id="fiber" title="Fiber">
           <DailyBars
             days={recent}
             metric="fiber"
@@ -201,8 +197,8 @@ function Dashboard() {
             unit="g"
             format={grams}
           />
-        </div>
-      </Section>
+        </ChartCard>
+      </div>
 
       <Section id="weeks" title="Weekly averages">
         <div className="card overflow-x-auto p-0 sm:p-0">
@@ -297,6 +293,18 @@ function Stat({ label, value, note }: { label: string; value: string; note: stri
       <p className="mt-3 text-[28px] leading-none font-medium tracking-[-0.02em]">{value}</p>
       <p className="mt-2 text-xs text-muted">{note}</p>
     </div>
+  )
+}
+
+/** A chart in its own card, titled inside the card rather than above it. */
+function ChartCard({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="card">
+      <h2 id={id} className="mb-4 eyebrow">
+        {title}
+      </h2>
+      {children}
+    </section>
   )
 }
 
