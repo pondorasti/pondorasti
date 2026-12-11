@@ -167,7 +167,14 @@ function Dashboard() {
 
       <Section id="calories" title="Calories">
         <div className="card">
-          <DailyBars days={recent} metric="kcal" goal={TARGETS.kcal} unit="kcal" format={kcal} />
+          <DailyBars
+            days={recent}
+            metric="kcal"
+            label="Calories"
+            goal={TARGETS.kcal}
+            unit="kcal"
+            format={kcal}
+          />
         </div>
       </Section>
 
@@ -176,6 +183,7 @@ function Dashboard() {
           <DailyBars
             days={recent}
             metric="protein"
+            label="Protein"
             goal={TARGETS.protein}
             unit="g"
             format={grams}
@@ -185,7 +193,14 @@ function Dashboard() {
 
       <Section id="fiber" title="Fiber">
         <div className="card">
-          <DailyBars days={recent} metric="fiber" goal={TARGETS.fiber} unit="g" format={grams} />
+          <DailyBars
+            days={recent}
+            metric="fiber"
+            label="Fiber"
+            goal={TARGETS.fiber}
+            unit="g"
+            format={grams}
+          />
         </div>
       </Section>
 

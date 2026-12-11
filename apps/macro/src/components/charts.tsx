@@ -16,6 +16,7 @@ import {
   signedKcal,
   weekdayInitial
 } from "../lib/format"
+import { ChartTip, type Tip, TipTrigger, useTip } from "./tooltip"
 const pct = (value: number) => `${value}%`
 
 /** The rolling average carried forward at the current rate, toward a goal. */
@@ -40,6 +41,7 @@ export function WeightChart({
   points: WeightPoint[]
   projection?: Projection
 }) {
+  const tip = useTip()
   if (!points.length) {
     return <p className="py-12 text-center text-sm text-muted">No morning weigh-ins yet.</p>
   }
@@ -66,6 +68,7 @@ export function WeightChart({
   const ticks = [hi - pad, (hi + lo) / 2, lo + pad]
   return (
     <div>
+      <ChartTip handle={tip} />
       <div className="flex gap-3">
         <div className="relative h-56 flex-1 sm:h-64">
           {ticks.map((tick) => (
@@ -105,18 +108,55 @@ export function WeightChart({
             )}
           </svg>
           {points.map((point) => (
-            <span
+            <TipTrigger
               key={point.date}
-              title={`${dateMedium(point.date)} ${point.time}: ${kg(point.kg)} kg (${ROLLING_DAYS}-day avg ${kg(point.average)} kg)`}
-              className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-muted/70"
-              style={{ left: pct(x(point.date)), top: pct(y(point.kg)) }}
+              handle={tip}
+              tip={{
+                title: `${dateMedium(point.date)}, ${point.time}`,
+                rows: [
+                  {
+                    label: "Weight",
+                    value: `${kg(point.kg)} kg`,
+                    swatch: "rounded-full bg-muted/70"
+                  },
+                  {
+                    label: `${ROLLING_DAYS}-day average`,
+                    value: `${kg(point.average)} kg`,
+                    swatch: "rounded-full bg-accent"
+                  }
+                ]
+              }}
+              render={
+                <span
+                  className="group absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                  style={{ left: pct(x(point.date)), top: pct(y(point.kg)) }}
+                >
+                  <span className="size-2 rounded-full bg-muted/70 transition-transform group-hover:scale-150 group-data-popup-open:scale-150" />
+                </span>
+              }
             />
           ))}
           {projection && end && (
-            <span
-              title={`${dateMedium(end.date)}: ${kg(end.kg)} kg at the current pace`}
-              className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-surface"
-              style={{ left: pct(x(end.date)), top: pct(y(end.kg)) }}
+            <TipTrigger
+              handle={tip}
+              tip={{
+                title: dateMedium(end.date),
+                rows: [
+                  {
+                    label: "At the current pace",
+                    value: `${kg(end.kg)} kg`,
+                    swatch: "rounded-full bg-accent"
+                  }
+                ]
+              }}
+              render={
+                <span
+                  className="absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                  style={{ left: pct(x(end.date)), top: pct(y(end.kg)) }}
+                >
+                  <span className="size-2.5 rounded-full bg-accent ring-2 ring-surface" />
+                </span>
+              }
             />
           )}
           {/* Last, so it paints over the dots and lines without a z-index. */}
@@ -156,12 +196,14 @@ export function WeightChart({
 export function DailyBars({
   days,
   metric,
+  label,
   goal,
   unit,
   format
 }: {
   days: { date: string; totals: DayTotals | null }[]
   metric: "kcal" | "protein" | "fiber"
+  label: string
   goal: number
   unit: string
   format: (value: number) => string
@@ -169,8 +211,10 @@ export function DailyBars({
   const values = days.map((day) => day.totals?.[metric] ?? 0)
   const max = Math.max(...values, goal * 1.15)
   const h = (value: number) => (value / max) * 100
+  const tip = useTip()
   return (
     <div>
+      <ChartTip handle={tip} follow />
       <div className="relative h-44">
         <div className="absolute inset-0 flex items-end gap-1 sm:gap-1.5">
           {days.map(({ date, totals }, i) => {
@@ -178,27 +222,48 @@ export function DailyBars({
             const title = totals
               ? `${dateMedium(date)}: ${format(value)} ${unit}`
               : `${dateMedium(date)}: nothing logged`
+            const met = value >= goal
+            const dayTip: Tip = totals
+              ? {
+                  title: dateMedium(date),
+                  rows: [
+                    {
+                      label,
+                      value: `${format(value)} ${unit}`,
+                      swatch: met ? "rounded-[2px] bg-accent" : "rounded-[2px] bg-ink/80"
+                    },
+                    { label: "Goal", value: `${format(goal)} ${unit}` }
+                  ]
+                }
+              : { title: dateMedium(date), rows: [], note: "Nothing logged" }
             const bar = (
               <span
-                className={`mx-auto block w-full max-w-6 rounded-t-[4px] ${value >= goal ? "bg-accent" : "bg-ink/80"}`}
+                className={`mx-auto block w-full max-w-6 rounded-t-[4px] ${met ? "bg-accent" : "bg-ink/80"}`}
                 style={{ height: totals ? `max(${pct(h(value))}, 3px)` : 0 }}
               />
             )
-            return totals ? (
-              <Link
+            return (
+              <TipTrigger
                 key={date}
-                to="/"
-                search={{ day: date }}
-                title={title}
-                aria-label={title}
-                className="flex h-full flex-1 items-end transition-opacity hover:opacity-70"
-              >
-                {bar}
-              </Link>
-            ) : (
-              <span key={date} title={title} className="flex h-full flex-1 items-end">
-                <span className="mx-auto block h-[3px] w-full max-w-6 rounded-full bg-track" />
-              </span>
+                handle={tip}
+                tip={dayTip}
+                render={
+                  totals ? (
+                    <Link
+                      to="/"
+                      search={{ day: date }}
+                      aria-label={title}
+                      className="flex h-full flex-1 items-end transition-opacity hover:opacity-70 data-popup-open:opacity-70"
+                    >
+                      {bar}
+                    </Link>
+                  ) : (
+                    <span className="flex h-full flex-1 items-end">
+                      <span className="mx-auto block h-[3px] w-full max-w-6 rounded-full bg-track" />
+                    </span>
+                  )
+                }
+              />
             )
           })}
         </div>
@@ -233,8 +298,10 @@ export function BalanceBars({ days }: { days: BalanceDay[] }) {
   const extent = Math.ceil(Math.max(...values.map(Math.abs), 250) / 250) * 250
   const h = (value: number) => (Math.abs(value) / extent) * 50
   const ticks = [extent, 0, -extent]
+  const tip = useTip()
   return (
     <div>
+      <ChartTip handle={tip} follow />
       <div className="flex gap-3">
         <div className="relative h-44 flex-1">
           <div className="absolute inset-x-0 top-1/2 border-t border-line" />
@@ -249,6 +316,31 @@ export function BalanceBars({ days }: { days: BalanceDay[] }) {
                         : `ate ${kcal(day.eaten)} kcal, burn not logged yet`
                     }`
                   : `${dateMedium(day.date)}: ate ${kcal(day.eaten!)}, burned ${kcal(day.burned!)}, ${signedKcal(value)} kcal`
+              const dayTip: Tip = {
+                title: dateMedium(day.date),
+                rows: [
+                  ...(day.eaten === null
+                    ? []
+                    : [{ label: "Ate", value: `${kcal(day.eaten)} kcal` }]),
+                  ...(day.burned === null || day.balance === null
+                    ? []
+                    : [
+                        { label: "Burned", value: `${kcal(day.burned)} kcal` },
+                        {
+                          label: value >= 0 ? "Surplus" : "Deficit",
+                          value: `${signedKcal(value)} kcal`,
+                          swatch:
+                            value >= 0 ? "rounded-[2px] bg-surplus" : "rounded-[2px] bg-deficit"
+                        }
+                      ])
+                ],
+                note:
+                  day.eaten === null
+                    ? "Nothing logged"
+                    : day.balance === null
+                      ? "Burn not logged yet"
+                      : undefined
+              }
               const bar =
                 day.balance === null ? (
                   <span className="absolute inset-x-0 top-1/2 mx-auto h-[3px] max-w-6 -translate-y-1/2 rounded-full bg-track" />
@@ -262,21 +354,26 @@ export function BalanceBars({ days }: { days: BalanceDay[] }) {
                     style={{ height: `max(${pct(h(value))}, 2px)` }}
                   />
                 )
-              return day.eaten === null ? (
-                <span key={day.date} title={title} className="relative h-full flex-1">
-                  {bar}
-                </span>
-              ) : (
-                <Link
+              return (
+                <TipTrigger
                   key={day.date}
-                  to="/"
-                  search={{ day: day.date }}
-                  title={title}
-                  aria-label={title}
-                  className="relative h-full flex-1 transition-opacity hover:opacity-70"
-                >
-                  {bar}
-                </Link>
+                  handle={tip}
+                  tip={dayTip}
+                  render={
+                    day.eaten === null ? (
+                      <span className="relative h-full flex-1">{bar}</span>
+                    ) : (
+                      <Link
+                        to="/"
+                        search={{ day: day.date }}
+                        aria-label={title}
+                        className="relative h-full flex-1 transition-opacity hover:opacity-70 data-popup-open:opacity-70"
+                      >
+                        {bar}
+                      </Link>
+                    )
+                  }
+                />
               )
             })}
           </div>
