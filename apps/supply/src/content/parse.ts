@@ -26,6 +26,33 @@ const FrontMatter = z
 
 const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
 
+const AUTHOR_SPEC = /^- Author:[^\S\r\n]*(.*?)\s*$/m
+// Post-nominals after a comma, e.g. "MD", "PhD", "MSCI", "Ph.D.", "Jr.".
+const CREDENTIAL = /^(?:(?:[A-Z][a-z]?\.?){2,}|Jr\.?|Sr\.?)$/
+const HONORIFIC = /^(?:Dr|Prof)\.?\s+/
+
+/**
+ * Shortens a book's Author spec to fit the line above its title: drops translator, editor,
+ * illustrator and "with" co-writer clauses, honorifics, post-nominals and romanizations in
+ * parentheses, then joins two authors with " & " and cuts three or more to the first "et al.".
+ */
+export function shortAuthor(spec: string) {
+  const main = spec
+    .split(";")[0]
+    .split(/,?\s+(?:with|translated by|edited by|illustrated by)\s/i)[0]
+  const names = main
+    .split(/\s*,\s*(?:(?:and|&)\s+)?|\s+(?:and|&)\s+/)
+    .map((name) =>
+      name
+        .replace(HONORIFIC, "")
+        .replace(/\s*\([^)]*\)/g, "")
+        .trim()
+    )
+    .filter((name) => name && !CREDENTIAL.test(name))
+  if (names.length > 2) return `${names[0]} et al.`
+  return names.join(" & ")
+}
+
 /** Resolves a file in the item's folder to its public URL, or undefined if it isn't a usable image. */
 export type ImageResolver = (file: string) => string | undefined
 
@@ -51,9 +78,15 @@ export function parseItem(
   const cover = image("image.webp")
   if (!cover) throw new Error("missing image.webp")
   const { brand, name, variant, status, tag, group, order, link } = result.data
+  const notes = match[2]
+  // A book's author stands in for the brand, taken from the Author spec its notes already have.
+  const spec = tag === "books" ? AUTHOR_SPEC.exec(notes)?.[1] : undefined
+  const author = spec ? shortAuthor(spec) : ""
+  if (tag === "books" && !author) throw new Error("books need an `- Author: …` spec in their notes")
   return {
     slug,
     brand: brand ?? null,
+    author: author || null,
     name,
     status,
     tag,
@@ -62,7 +95,7 @@ export function parseItem(
     variant: variant ?? null,
     link: link ?? null,
     image: cover,
-    notes: renderNotes(match[2], image)
+    notes: renderNotes(notes, image)
   }
 }
 

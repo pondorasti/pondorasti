@@ -8,9 +8,11 @@ const product = (
   tag: Tag = "office",
   group: Group | null = null,
   order: number | null = null,
-  brand: string | null = null
+  brand: string | null = null,
+  author: string | null = null
 ): ProductSummary => ({
   brand,
+  author,
   name,
   status,
   tag,
@@ -65,6 +67,23 @@ describe("catalog URL filters", () => {
     ])
     expect(filterCatalog(products, { q: "LULULEMON jogger" })).toEqual([products[0]])
     expect(filterCatalog(products, { q: "patagonia jogger" })).toEqual([])
+  })
+  it("searches books by author but keeps sorting them by title", () => {
+    const products = [
+      product("Nineteen Eighty-Four", "owned", "books", null, null, null, "George Orwell"),
+      product("Animal Farm", "owned", "books", null, null, null, "George Orwell"),
+      product("Dune", "owned", "books", null, null, null, "Frank Herbert")
+    ]
+    expect(filterCatalog(products, {}).map((p) => p.name)).toEqual([
+      "Animal Farm",
+      "Dune",
+      "Nineteen Eighty-Four"
+    ])
+    expect(filterCatalog(products, { q: "orwell" }).map((p) => p.name)).toEqual([
+      "Animal Farm",
+      "Nineteen Eighty-Four"
+    ])
+    expect(filterCatalog(products, { q: "herbert dune" })).toEqual([products[2]])
   })
   it("splits products into tag sections in pill order without empty sections", () => {
     const products = [

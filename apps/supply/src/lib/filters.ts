@@ -1,6 +1,6 @@
 import { z } from "zod/mini"
 import {
-  byFullName,
+  byBrandAndName,
   fullName,
   Group,
   type ProductSummary,
@@ -62,7 +62,7 @@ export function filterCatalog(products: ProductSummary[], filters: CatalogFilter
         (!filters.tag || product.tag === filters.tag) && terms.every((term) => text.includes(term))
       )
     })
-    .sort(byFullName)
+    .sort(byBrandAndName)
 }
 
 /** Splits products into per-tag sections in pill order, keeping each section's order and skipping empty tags. */
