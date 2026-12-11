@@ -67,7 +67,7 @@ authorization server and the MCP server; the upstream credentials never leave it
   link. Calls always go live.
 - `src/connectors/health/`: Apple Health, sent by Health Auto Export to
   `POST /health/ingest` (the connector's `routes` in the registry) and served as
-  `health_*` tools, in the "Health and fitness" consent group with Hevy. See [Apple Health](#apple-health).
+  `health_*` tools and to macro's dashboard (`MacroHealth`), in the "Health and fitness" consent group with Hevy. See [Apple Health](#apple-health).
 
 Each connector registers on its own, under its own prefixes, so one failing (or one bad
 tool) never hides the others. Upstream tool lists (Google's included) are cached in
@@ -191,6 +191,14 @@ version 2, `Authorization: Bearer <HAE_INGEST_TOKEN>`, Batch Requests on.
   ECG with voltages, heart rate notifications, cycle tracking) and `health_sql` (read-only
   SELECT). Local days use `HEALTH_TIME_ZONE` (America/Los_Angeles) unless a tool call
   passes `timeZone`.
+- `days.ts`: the per-day reads behind `health_weights`, `health_daily_energy` and macro's
+  entrypoint (morning weights, daily sums of energy and steps), so they can't drift apart.
+- `macro.ts`: `MacroHealth`, a named Worker entrypoint that
+  [macro.alexandru.so](../macro/README.md) calls over a service binding. Its one method,
+  `log({ from, to })` (at most 400 days), returns only what that public site shows: each
+  day's morning weight, resting and active kcal for complete days, and step counts (today's
+  so far included). A named entrypoint has no URL, so nothing here is reachable from the
+  internet and it needs no token; only Workers in this Cloudflare account can bind to it.
 
 Deletions in Apple Health aren't propagated: a resend can't prove a sample is gone. Fix
 a stray sample with `bunx wrangler d1 execute alexandru-health --remote --command "…"`.

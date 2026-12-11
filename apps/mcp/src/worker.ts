@@ -10,6 +10,8 @@ import { mcpApi } from "./mcp"
 import { SCOPE } from "./oauth"
 
 export { CredentialStore } from "./credentials/store"
+// macro.alexandru.so's read-only view of Apple Health, over a service binding.
+export { MacroHealth } from "./connectors/health/macro"
 
 let provider: OAuthProvider<Env> | undefined
 

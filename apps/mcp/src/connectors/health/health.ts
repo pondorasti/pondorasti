@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import { call } from "../shared/result"
-import { type Reading, energyDay, morningReading } from "./rules"
+import { ENERGY_METRICS, dailySums, weightDays } from "./days"
+import { energyDay } from "./rules"
 import { readJsonBlob } from "./store"
 import { type Segments, addDays, dayRange, localParts, localSql, segments, today } from "./zone"
 
@@ -512,7 +513,7 @@ export function registerHealth(server: McpServer, env: HealthEnv) {
           end
         ),
         all(db, "SELECT substr(type, 8) AS metric, unit FROM coverage WHERE type LIKE 'metric:%'"),
-        weightDays(zone, from, to),
+        weightDays(db, zone, from, to),
         all(
           db,
           "SELECT id, name, start, duration_s, active_kcal, distance_km, avg_hr FROM workouts WHERE start >= ? AND start < ? ORDER BY start",
@@ -553,32 +554,6 @@ export function registerHealth(server: McpServer, env: HealthEnv) {
     })
   )
 
-  async function weightDays(zone: string, from: string, to: string) {
-    const { start, end, segs } = dayRange(zone, from, to)
-    const rows = await all(
-      db,
-      "SELECT ts, qty FROM metric_samples WHERE metric = 'weight_body_mass' AND ts >= ? AND ts < ? AND qty IS NOT NULL ORDER BY ts",
-      start,
-      end
-    )
-    const byDay = new Map<string, Reading[]>()
-    for (const row of rows) {
-      const ts = Number(row.ts)
-      const local = localParts(segs, ts)
-      const list = byDay.get(local.date) ?? []
-      byDay.set(local.date, list)
-      list.push({ ts, time: local.time, kg: Number(row.qty) })
-    }
-    return [...byDay].map(([date, readings]) => {
-      const morning = morningReading(readings)
-      return {
-        date,
-        morning: morning && { time: morning.time, kg: morning.kg },
-        readings: readings.map((r) => ({ time: r.time, kg: round(r.kg, 2) }))
-      }
-    })
-  }
-
   server.registerTool(
     "health_weights",
     {
@@ -595,7 +570,15 @@ export function registerHealth(server: McpServer, env: HealthEnv) {
     call(async ({ from, to, timeZone: tz }) => {
       checkRange(from, to)
       const zone = zoneOf(tz)
-      return { timeZone: zone, unit: "kg", days: await weightDays(zone, from, to) }
+      const days = await weightDays(db, zone, from, to)
+      return {
+        timeZone: zone,
+        unit: "kg",
+        days: days.map(({ readings, ...day }) => ({
+          ...day,
+          readings: readings.map((r) => ({ time: r.time, kg: round(r.kg, 2) }))
+        }))
+      }
     })
   )
 
@@ -614,23 +597,13 @@ export function registerHealth(server: McpServer, env: HealthEnv) {
     call(async ({ from, to, timeZone: tz }) => {
       checkRange(from, to)
       const zone = zoneOf(tz)
-      const { start, end, segs } = dayRange(zone, from, to)
-      const rows = await all(
-        db,
-        `SELECT date(${localSql("ts", segs)}, 'unixepoch') AS day,
-           sum(CASE WHEN metric = 'basal_energy_burned' THEN qty END) AS resting,
-           sum(CASE WHEN metric = 'active_energy' THEN qty END) AS active
-         FROM metric_samples WHERE metric IN ('basal_energy_burned', 'active_energy') AND ts >= ? AND ts < ?
-         GROUP BY day ORDER BY day`,
-        start,
-        end
-      )
+      const days = await dailySums(db, zone, from, to, ENERGY_METRICS)
       const now = today(zone)
       return {
         timeZone: zone,
         unit: "kcal",
-        days: rows.map((row) =>
-          energyDay(String(row.day), Number(row.resting ?? 0), Number(row.active ?? 0), now)
+        days: days.map(({ date, sums }) =>
+          energyDay(date, sums.basal_energy_burned ?? 0, sums.active_energy ?? 0, now)
         )
       }
     })
