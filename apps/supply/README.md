@@ -204,6 +204,10 @@ and they're committed; the build only copies them. The hash covers what a card s
 then. Never edit `og/` by hand. `og/collection.jpg` is a fixed-name copy of the collection card,
 used in this README.
 
+Cards are set in Geist. Cards with Japanese text also load Noto Sans JP (from
+`@expo-google-fonts/noto-sans-jp`) for the glyphs Geist lacks; other scripts Geist lacks would
+need a font of their own there.
+
 ## Layout
 
 - `content/`: one folder per item.

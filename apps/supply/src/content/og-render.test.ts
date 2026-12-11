@@ -18,6 +18,15 @@ describe("Open Graph cards", () => {
       })
     }
   })
+  it("draws Japanese text, which Geist has no glyphs for", async () => {
+    // Without a font for them, every character is the same empty box, so the cards would match.
+    const card = (title: string) =>
+      renderCard(
+        { kind: "item", eyebrow: "Books", brand: null, title, image: content.items[0].image },
+        resolve
+      )
+    expect((await card("横井")).equals(await card("軍平"))).toBe(false)
+  })
   it("fails loudly on an image it can't find", async () => {
     await expect(
       renderCard(
