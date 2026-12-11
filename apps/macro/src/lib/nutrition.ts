@@ -55,6 +55,12 @@ export interface EnergyDay {
   active: number
 }
 
+/** Steps over a day as Apple Health counts them; null when none were recorded. */
+export interface StepDay {
+  date: string
+  steps: number | null
+}
+
 export interface BalanceDay {
   date: string
   /** Null when no food was logged. */
@@ -228,6 +234,27 @@ export function groupMeals(entries: Entry[], photos: Photo[] = []): MealGroup[] 
         run.entries.some((entry) => entry.date === photo.date && entry.time === photo.time)
     )
   }))
+}
+
+/**
+ * `kept` plus the rows of `extra` on dates `kept` doesn't have, oldest first: a date in `kept`
+ * replaces everything `extra` has for it, so a hand-logged row always wins.
+ */
+export function mergeByDate<T extends { date: string; time?: string }>(kept: T[], extra: T[]): T[] {
+  const dates = new Set(kept.map((row) => row.date))
+  return [...kept, ...extra.filter((row) => !dates.has(row.date))].sort(
+    (a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "")
+  )
+}
+
+/** Every calendar day from `from` to `to` with its steps, null where none were recorded. */
+export function stepDays(steps: { date: string; steps: number }[], from: string, to: string) {
+  const byDate = new Map(steps.map((day) => [day.date, day.steps]))
+  const days: StepDay[] = []
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    days.push({ date, steps: byDate.get(date) ?? null })
+  }
+  return days
 }
 
 /** The first reading before `MORNING_BEFORE` on each day, oldest first. */

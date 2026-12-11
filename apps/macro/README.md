@@ -1,16 +1,19 @@
 # Macro
 
 Alexandru's nutrition dashboard: daily calories, protein and fiber against targets, the
-meals behind them and their photos, the morning-weight trend, and the energy balance of
-eating against burning. The logs live in this repository as four CSV files and a folder of
-photos, and they're public, as is this repository's history.
+meals behind them and their photos, the morning-weight trend, the energy balance of
+eating against burning, and daily steps. The food log lives in this repository as CSV files
+and a folder of photos, and it's public, as is this repository's history. Weigh-ins, energy
+burned and steps come from Apple Health through the health server ([`apps/mcp`](../mcp)),
+read when a page is served; the weigh-in and energy CSVs here are frozen history.
 
 ## Stack
 
 TanStack Start, Router and Query; React; Tailwind CSS with system light/dark mode; a
-Cloudflare Worker. No database: `content/` is validated at build time and bundled into
-the Worker, and the photos are shipped as static assets. Pages are server-rendered on each
-request; changes to the logs reach the site by deploying. Photos are served at
+Cloudflare Worker. No database of its own: `content/` is validated at build time and
+bundled into the Worker, and the photos are shipped as static assets. Pages are
+server-rendered on each request; changes to the CSVs reach the site by deploying, while
+Apple Health data is read live (see [Apple Health](#apple-health)). Photos are served at
 content-addressed `/images/<hash>.webp` URLs and cached by browsers for a year
 (`public/_headers`), as in `apps/supply`.
 
@@ -41,7 +44,23 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 - `fiber_g` may be left blank when unknown. It counts as 0 in the day's total, and the
   page notes how many items had none logged. Every other column is required.
 
-### `content/weigh-ins.csv`
+### `content/weigh-ins.csv` and `content/energy.csv`: frozen history
+
+These two files held every weigh-in and energy day until 2026-12-11, synced in from Apple
+Health each day. Nothing is synced into them anymore: the dashboard reads both from the
+health server (see [Apple Health](#apple-health)) and merges in these files, where a date
+in the file wins over the server's numbers for that day. They're kept because:
+
+- the server has no weigh-ins for 2026-12-01 to 12-04 (a Fitdays sync bug kept them out of
+  Apple Health; they were logged from the scale's screenshots), and
+- the published numbers stay exactly as they were: the server's resting energy runs 10 to
+  20 kcal lower through 2026-11-10, and its weights differ by up to 0.03 kg on a few days.
+
+To fill a day the server can't have, add a row by hand as before; it replaces whatever the
+server has for that date. To drop a bad reading, delete the sample on the server instead
+(see `apps/mcp`'s README, Apple Health).
+
+#### `content/weigh-ins.csv`
 
 One row per morning reading, in kilograms.
 
@@ -54,10 +73,10 @@ date,time,kg
 Only the morning reading is logged, taken after a shower and before breakfast, at the
 time the scale recorded it. It comes from the Fitdays scale through Apple Health. The
 first reading before 12:00 is the day's morning weight, the one charted and averaged;
-afternoon and evening readings aren't logged. To discard a mis-weigh, delete its row
-rather than adding a second morning reading after it.
+afternoon and evening readings aren't logged. A row added by hand is the day's morning
+weight, whatever the server has.
 
-### `content/energy.csv`
+#### `content/energy.csv`
 
 One row per finished day: the energy Apple Watch reports to Apple Health as burned, in
 kilocalories, rounded to whole numbers. `resting_kcal` is resting (basal) energy and
@@ -69,8 +88,8 @@ date,resting_kcal,active_kcal
 2026-10-14,1576,593
 ```
 
-A date appears at most once. A day still in progress isn't logged, so today shows no
-balance until tomorrow.
+A date appears at most once. A day still in progress isn't logged; the server doesn't
+return one either, so today shows no balance until tomorrow.
 
 ### `content/photos.csv` and `content/photos/`
 
@@ -117,9 +136,31 @@ photo row with no matching meal, a missing or repeated file, or a file that's ov
 carries metadata or isn't WebP, and a file in `content/photos/` that `photos.csv` doesn't
 list.
 
+### Apple Health
+
+`src/read/health.ts` calls the health server's `MacroHealth` entrypoint through the
+`HEALTH` service binding in `wrangler.jsonc`. The entrypoint lives in the `alexandru-mcp`
+Worker (`apps/mcp/src/connectors/health/macro.ts`), has no public URL, and returns only what
+this site shows, for the `HEALTH_DAYS` ending today:
+
+- each day's morning weight: the first reading before 12:00, with a re-weigh within five
+  minutes replacing the reading before it;
+- resting and active kcal for each finished day: one that's over, with at least 1,500 kcal
+  resting and 100 kcal active (less means the watch was off), so today never shows;
+- steps per day, summed from Apple Health's merged iPhone and Watch count, today's so far
+  included.
+
+Those rules are the server's (`apps/mcp/src/connectors/health/rules.ts`), shared with its
+`health_weights` and `health_daily_energy` tools. A read is reused for
+`HEALTH_FRESH_SECONDS` (five minutes) from the data center's cache, since summing months of
+per-minute energy samples takes the server a few hundred milliseconds. If the server can't
+be read, the error is logged and the page renders from the CSVs alone, without the Steps
+chart.
+
 ## Targets and settings
 
-`src/config.ts` holds the targets (2,500 kcal, 110 g protein, 20 g fiber a day), the
+`src/config.ts` holds the targets (2,500 kcal, 110 g protein, 20 g fiber and 10,000 steps
+a day; change `TARGETS.steps` for a different step goal), the
 weight goals (125 lb by the end of 2026, 145 lb by the end of 2027), the time zone, the
 morning cutoff, the rolling-average window (7 calendar days), the estimate window (28
 days), and how many days and weeks the dashboard shows.
@@ -127,6 +168,8 @@ days), and how many days and weeks the dashboard shows.
 - The rolling average for a morning is the mean of the morning readings in the 7
   calendar days ending on it, so a missed weigh-in shortens the window instead of
   reaching further back.
+- The Steps chart shows the `RECENT_DAYS` ending today, today's partial count included,
+  with days at or over the target in green.
 - Weekly averages run Monday to Sunday. Food averages are over the days with anything
   logged; a day with nothing logged is treated as missing, not as zero.
 - The energy balance is eaten minus burned for each day with both logged: positive is a
@@ -146,14 +189,16 @@ days), and how many days and weeks the dashboard shows.
 
 ## Layout
 
-- `content/`: the four CSV logs and `photos/`.
+- `content/`: the meal and photo logs, the frozen weigh-in and energy history, and
+  `photos/`.
 - `scripts/images.ts`: `bun run images`, which prepares photos.
 - `src/config.ts`: targets and dashboard settings.
 - `src/content/`: the CSV parser, row validation, the WebP header reader that checks
   photos, and the Vite plugin behind `virtual:macro-content` and `/images/`.
 - `src/lib/`: daily totals, meal grouping, morning weights, energy balance, rolling and
   weekly averages, and formatting, shared by server and browser.
-- `src/read/`: the server functions and query options.
+- `src/read/`: the server functions and query options, and `health.ts`, the read from the
+  health server.
 - `src/components/` and `src/routes/`: the dashboard (`/`, and `/?day=<date>` for a past
   day) and the redirect from the old day pages (`/days/<date>`).
 
@@ -167,7 +212,11 @@ cd apps/macro
 bun run dev
 ```
 
-The dev server reloads when anything under `content/` changes.
+The dev server reloads when anything under `content/` changes. On its own it can't reach the
+health server, so it shows the CSV history and no steps. To use live data, run the
+`alexandru-mcp` Worker locally too (`bun run dev` in `apps/mcp`): the two dev servers find
+each other, and macro's `HEALTH` binding calls it. Its `HEALTH_DB` is then a local, empty
+database unless the binding is marked `"remote": true` in a local copy of its config.
 
 ## Cloudflare Deployment
 

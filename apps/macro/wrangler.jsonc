@@ -9,5 +9,8 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "macro.alexandru.so", "custom_domain": true }],
-  "vars": { "PUBLIC_ORIGIN": "https://macro.alexandru.so" }
+  "vars": { "PUBLIC_ORIGIN": "https://macro.alexandru.so" },
+  // Weigh-ins, energy and steps from Apple Health: the health server's MacroHealth entrypoint
+  // (apps/mcp/src/connectors/health/macro.ts), private to this account.
+  "services": [{ "binding": "HEALTH", "service": "alexandru-mcp", "entrypoint": "MacroHealth" }]
 }

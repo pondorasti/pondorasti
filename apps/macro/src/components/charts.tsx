@@ -1,12 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ROLLING_DAYS } from "../config"
-import {
-  type BalanceDay,
-  type DayTotals,
-  daysBetween,
-  fromIso,
-  type WeightPoint
-} from "../lib/nutrition"
+import { type BalanceDay, daysBetween, fromIso, type WeightPoint } from "../lib/nutrition"
 import {
   dateMedium,
   dateShort,
@@ -192,23 +186,30 @@ export function WeightChart({
   )
 }
 
-/** One bar per calendar day against the goal; logged days open on the dashboard. */
+/**
+ * One bar per calendar day against the goal, styled alike for food and steps. With `link`,
+ * a day with a value opens on the dashboard.
+ */
 export function DailyBars({
   days,
-  metric,
   label,
   goal,
   unit,
-  format
+  format,
+  link = true,
+  empty = "Nothing logged"
 }: {
-  days: { date: string; totals: DayTotals | null }[]
-  metric: "kcal" | "protein" | "fiber"
+  /** Null where the day has nothing. */
+  days: { date: string; value: number | null }[]
   label: string
   goal: number
   unit: string
   format: (value: number) => string
+  link?: boolean
+  /** The tooltip for a day with nothing. */
+  empty?: string
 }) {
-  const values = days.map((day) => day.totals?.[metric] ?? 0)
+  const values = days.map((day) => day.value ?? 0)
   const max = Math.max(...values, goal * 1.15)
   const h = (value: number) => (value / max) * 100
   const tip = useTip()
@@ -217,29 +218,31 @@ export function DailyBars({
       <ChartTip handle={tip} follow />
       <div className="relative h-44">
         <div className="absolute inset-0 flex items-end gap-1 sm:gap-1.5">
-          {days.map(({ date, totals }, i) => {
+          {days.map(({ date, value: logged }, i) => {
             const value = values[i]
-            const title = totals
-              ? `${dateMedium(date)}: ${format(value)} ${unit}`
-              : `${dateMedium(date)}: nothing logged`
+            const title =
+              logged === null
+                ? `${dateMedium(date)}: ${empty.toLowerCase()}`
+                : `${dateMedium(date)}: ${format(value)} ${unit}`
             const met = value >= goal
-            const dayTip: Tip = totals
-              ? {
-                  title: dateMedium(date),
-                  rows: [
-                    {
-                      label,
-                      value: `${format(value)} ${unit}`,
-                      swatch: met ? "rounded-[2px] bg-accent" : "rounded-[2px] bg-ink/80"
-                    },
-                    { label: "Goal", value: `${format(goal)} ${unit}` }
-                  ]
-                }
-              : { title: dateMedium(date), rows: [], note: "Nothing logged" }
+            const dayTip: Tip =
+              logged === null
+                ? { title: dateMedium(date), rows: [], note: empty }
+                : {
+                    title: dateMedium(date),
+                    rows: [
+                      {
+                        label,
+                        value: `${format(value)} ${unit}`,
+                        swatch: met ? "rounded-[2px] bg-accent" : "rounded-[2px] bg-ink/80"
+                      },
+                      { label: "Goal", value: `${format(goal)} ${unit}` }
+                    ]
+                  }
             const bar = (
               <span
                 className={`mx-auto block w-full max-w-6 rounded-t-[4px] ${met ? "bg-accent" : "bg-ink/80"}`}
-                style={{ height: totals ? `max(${pct(h(value))}, 3px)` : 0 }}
+                style={{ height: logged === null ? 0 : `max(${pct(h(value))}, 3px)` }}
               />
             )
             return (
@@ -248,7 +251,11 @@ export function DailyBars({
                 handle={tip}
                 tip={dayTip}
                 render={
-                  totals ? (
+                  logged === null ? (
+                    <span className="flex h-full flex-1 items-end">
+                      <span className="mx-auto block h-[3px] w-full max-w-6 rounded-full bg-track" />
+                    </span>
+                  ) : link ? (
                     <Link
                       to="/"
                       search={{ day: date }}
@@ -258,8 +265,8 @@ export function DailyBars({
                       {bar}
                     </Link>
                   ) : (
-                    <span className="flex h-full flex-1 items-end">
-                      <span className="mx-auto block h-[3px] w-full max-w-6 rounded-full bg-track" />
+                    <span role="img" aria-label={title} className="flex h-full flex-1 items-end">
+                      {bar}
                     </span>
                   )
                 }
