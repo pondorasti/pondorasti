@@ -1,6 +1,7 @@
 /**
- * Macro's rules for its weigh-in and energy logs (apps/macro/content/weigh-ins.csv and
- * energy.csv), as its earlier iCloud sync script applied them.
+ * Macro's rules for morning weights and finished days, as its earlier iCloud sync script
+ * applied them to apps/macro/content/weigh-ins.csv and energy.csv. macro.alexandru.so now
+ * reads both through `MacroHealth` (macro.ts), and the `health_*` tools apply the same rules.
  */
 
 /** A morning reading is one taken before noon, local time. */
