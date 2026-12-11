@@ -149,9 +149,9 @@ function Dashboard() {
         </div>
       </Section>
 
-      {balanced.length > 0 && (
-        <Section id="balance" title="Energy balance">
-          <div className="card">
+      <div className="space-y-3">
+        {balanced.length > 0 && (
+          <ChartCard id="balance" title="Energy balance">
             <BalanceBars days={balance} />
             <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
               <span className="inline-flex items-center gap-1.5">
@@ -161,11 +161,9 @@ function Dashboard() {
                 <span className="size-2 rounded-[2px] bg-deficit" /> Deficit: burned more than ate
               </span>
             </p>
-          </div>
-        </Section>
-      )}
+          </ChartCard>
+        )}
 
-      <div className="space-y-3">
         <ChartCard id="calories" title="Calories">
           <DailyBars
             days={recent}
