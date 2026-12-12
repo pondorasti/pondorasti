@@ -12,7 +12,7 @@ brew "neovim"                             # Hyperextensible Vim-based text edito
 brew "gh"                                 # GitHub CLI - work with issues, PRs, releases, and more from the terminal
 brew "tmux"                               # Terminal multiplexer - multiple terminal sessions in one window
 brew "uv"                                 # Fast Python package and project manager
-brew "rust"                               # Safe, concurrent, practical language
+brew "rustup"                             # Rust toolchain installer - follows each repo's rust-toolchain.toml
 brew "vite-plus"                          # Vite+ (vp) - unified web toolchain that also manages Node.js and package managers
 brew "rbenv"                              # Ruby version manager - simple, lightweight Ruby environment manager
 brew "stripe/stripe-cli/stripe"           # Stripe CLI for testing and managing Stripe resources
