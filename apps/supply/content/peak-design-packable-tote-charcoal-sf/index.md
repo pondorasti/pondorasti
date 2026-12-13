@@ -2,7 +2,7 @@
 brand: "Peak Design"
 name: "Packable Tote"
 variant: "Charcoal (SF)"
-status: owned
+status: retired
 tag: carry
 group: bags
 link: "https://www.peakdesign.com/eu/products/packable-tote"
