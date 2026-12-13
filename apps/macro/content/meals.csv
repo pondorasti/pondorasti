@@ -463,3 +463,5 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 2026-12-12,18:41,snack,Usual protein shake with banana and peanut butter,610,59,53,20,4
 2026-12-12,21:00,dinner,SUR doner chicken wrap (half; rest saved for tomorrow; est; time est),400,22.5,35,17.5,2
 2026-12-12,21:00,dinner,SUR fries (~5 fries; est),50,0.6,6.5,2.5,0.6
+2026-12-13,11:54,breakfast,SUR doner chicken wrap (leftover other half; est),400,22.5,35,17.5,2
+2026-12-13,11:54,breakfast,SUR fries (~10 leftover fries; est),100,1.2,13,5,1.2
