@@ -15,3 +15,4 @@ link: "https://www.peakdesign.com/eu/products/packable-tote"
 - Capacity: 12 L
 - Material: Recycled 70D ripstop nylon/poly shell
 - Purchased: June 21, 2026
+- Retired: Never used it
