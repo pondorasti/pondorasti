@@ -4,7 +4,7 @@ name: "HEATTECH Ultra Warm Crew Neck Long Sleeve T-Shirt"
 variant: "Off White"
 status: owned
 tag: apparel
-group: basics
+group: tees
 link: "https://www.uniqlo.com/us/en/products/E479525-000/00?colorDisplayCode=01&sizeDisplayCode=003"
 ---
 
