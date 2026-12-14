@@ -13,7 +13,11 @@ const withMDX = nextMDX({
 export default withMDX({
   images: {
     domains: ["alexandru.so"],
+    // Static export for Cloudflare: no image optimization server.
+    unoptimized: true,
   },
+
+  // Cloudflare serves the static export with auto trailing slashes; rewrites/headers live in public/_redirects and public/_headers.
 
   // Support MDX files as pages:
   pageExtensions: ["mdx", "tsx", "ts", "jsx", "js"],

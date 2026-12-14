@@ -9,9 +9,9 @@ import NavigationBar from "@components/NavigationBar"
 import clsx from "clsx"
 import Footer from "@components/Footer"
 import { TooltipProvider } from "@radix-ui/react-tooltip"
-import { Analytics } from "@vercel/analytics/react"
 import "@lib/palette"
 import { PaletteProvider } from "@lib/palette"
+import HoldingPage from "@components/HoldingPage"
 
 export default function MyApp({ Component, pageProps }: AppProps): JSX.Element {
   // Fathom Analytics
@@ -36,6 +36,11 @@ export default function MyApp({ Component, pageProps }: AppProps): JSX.Element {
 
   const hideGradient = router.route.includes("journal")
   const showFooter = router.route !== "/"
+
+  // Temporary: the homepage is a minimal black page. Revert this commit to restore it.
+  if (router.route === "/") {
+    return <HoldingPage />
+  }
 
   return (
     <PaletteProvider>
@@ -68,7 +73,6 @@ export default function MyApp({ Component, pageProps }: AppProps): JSX.Element {
               </TooltipProvider>
             )}
           </>
-          <Analytics />
         </Inspect>
       </ThemeProvider>
     </PaletteProvider>
