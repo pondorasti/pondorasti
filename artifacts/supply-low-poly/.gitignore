@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vite/
+.sites-runtime/
+.DS_Store
+*.log
