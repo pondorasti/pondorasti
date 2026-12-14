@@ -3,9 +3,7 @@ import * as os from "os"
 import { $ } from "bun"
 
 // Embed the Brewfiles directly into the compiled binary
-// @ts-expect-error - Bun's file embedding syntax
 import embeddedBrewfile from "../../Brewfile" with { type: "file" }
-// @ts-expect-error - Bun's file embedding syntax
 import embeddedBrewfileMas from "../../Brewfile.mas" with { type: "file" }
 
 const BREW_PATH_M1 = "/opt/homebrew/bin/brew"

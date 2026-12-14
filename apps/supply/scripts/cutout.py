@@ -7,10 +7,10 @@
 #   "pillow==13.0.0",
 #   "pymatting==1.1.16",
 #   "scipy==1.18.1",
-#   "timm==1.0.31",
+#   "timm==1.0.32",
 #   "torch==2.15.0",
 #   "torchvision==0.29.2",
-#   "transformers==5.24.1",
+#   "transformers==5.27.1",
 # ]
 # ///
 """Lifts the subject out of each image with BiRefNet and crops it to the subject plus a thin
