@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.151.1/config-schema.json",
+  "name": "alexandru-site",
+  "account_id": "630f294bcb2c1e9b751d9fe0655a453a",
+  "compatibility_date": "2026-12-01",
+  // Static export of the Next.js site (`next build && next export` writes ./out).
+  "assets": {
+    "directory": "./out",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [{ "pattern": "alexandru.so", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false
+}

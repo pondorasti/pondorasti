@@ -46,7 +46,7 @@ export default function Experiments(): JSX.Element {
         </BrowserFrame>
 
         <BrowserFrame
-          href="/experiments/github-contributions?search=pondorasti"
+          href="/secrets/github-contributions"
           title="Github Contributions"
           containerClassName="relative m-auto h-full w-full max-w-sm sm:max-w-md grayscale-0 group-hover:grayscale-0 sm:grayscale"
         >
