@@ -5,7 +5,7 @@ version: 2
 #
 # `exclude-paths` and `open-pull-requests-limit` only affect version updates,
 # so they can't stop security PRs. `ignore` does apply to security updates, so
-# artifacts/ and zold/ get their own blocks that ignore every dependency.
+# artifacts/ gets its own blocks that ignore every dependency.
 # Blocks for one ecosystem must not overlap, and `directories` can't be
 # negated, so the main blocks list the remaining top-level directories instead
 # of "/**".
@@ -22,9 +22,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 0
 
-  # artifacts/ and zold/: no PRs at all, security or version.
+  # Suppress security and version PRs for artifacts/.
   - package-ecosystem: npm
-    directories: ["/artifacts/**", "/zold/**"]
+    directories: ["/artifacts/**"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
@@ -32,7 +32,7 @@ updates:
       - dependency-name: "*"
 
   - package-ecosystem: bun
-    directories: ["/artifacts/**", "/zold/**"]
+    directories: ["/artifacts/**"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 0

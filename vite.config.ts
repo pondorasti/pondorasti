@@ -7,7 +7,6 @@ export default defineConfig({
     printWidth: 100,
     sortPackageJson: false,
     ignorePatterns: [
-      "zold/**",
       "artifacts/**",
       "bun.lock",
       "**/*.html",
@@ -20,7 +19,6 @@ export default defineConfig({
   },
   lint: {
     ignorePatterns: [
-      "zold/**",
       "artifacts/**",
       "**/dist/**",
       "**/.output/**",

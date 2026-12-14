@@ -1,10 +1,5 @@
 # AGENTS
 
-## /zold
-
-- this is an archive of old and unused code
-- do not edit this directory (i.e. updating deps) unless when explicitly told so
-
 ## /artifacts
 
 - standalone one-off projects, not workspaces: deps are pinned in each project's own `package.json`, outside the catalog
