@@ -41,7 +41,8 @@ authorization server and the MCP server; the upstream credentials never leave it
   (see [Hevy](#hevy)).
 - `src/connectors/notion/notion.ts`: Notion API tools using the `NOTION_TOKEN` internal
   integration secret. Notion enforces access to explicitly shared pages and their
-  children; the gateway never signs into the hosted Notion MCP service.
+  children. These serve `notion_*` unless Notion's hosted MCP is signed in (see
+  [Notion page access](#notion-page-access)).
 - `src/connectors/google/auth.ts`: one Google sign-in for Gmail and Calendar, using the
   OAuth client in the `alexandru-mcp` Google Cloud project. Client credentials are
   Cloudflare secrets; account tokens are in the `google` credential store.
@@ -274,10 +275,19 @@ returns the link with an error asking you to open it and retry.
 4. Store the token as the Cloudflare secret `NOTION_TOKEN`, then deploy. For local
    development, add it to the ignored `.dev.vars` file.
 
-`/connect/notion` links to these access settings; it no longer starts OAuth. Changes
-to page access take effect on subsequent API calls without redeploying. Search is
-title-based over shared pages/data sources; hosted Notion MCP's AI, connected-app
-search, and agent tools are not exposed by this connector.
+Changes to page access take effect on subsequent API calls without redeploying. Search
+is title-based over shared pages/data sources.
+
+### Hosted Notion MCP (experiment)
+
+`/connect/notion` can instead sign the gateway into Notion's hosted MCP
+(`https://mcp.notion.com/mcp`, OAuth with a Client ID Metadata Document, like Luma).
+While that sign-in exists, `notion_*` is every hosted tool, renamed from
+`notion-create-pages` to `notion_create_pages`, and it reaches **everything the Notion
+account can see**, not just the pages shared with the integration. **Disconnect hosted
+MCP** on the same page forgets the sign-in and goes back to the integration's tools,
+which also serve whenever the hosted tool list can't be fetched. Local development can't
+sign in, because Notion fetches the HTTPS metadata document.
 
 Run `bun run test` for the login, consent, client list, credential store, Notion
 permission-error, and Workspace proxy checks. The Workspace tests run against fake servers registered with Google's

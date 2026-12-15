@@ -7,6 +7,8 @@ export type Upstream = {
    * /connect/<id>/client-metadata.json, which the upstream fetches during sign-in.
    */
   clientIdMetadataDocument?: true
+  /** The gateway's name for an upstream tool, after `<id>_`; defaults to the tool's own name. */
+  toolName?: (name: string) => string
 }
 
 /**
@@ -18,7 +20,16 @@ export const UPSTREAMS = {
   yc: { name: "YC", url: "https://api.ycombinator.com/v1/mcp" },
   robinhood: { name: "Robinhood", url: "https://agent.robinhood.com/mcp/trading" },
   // Luma has no dynamic client registration and issues no client IDs; CIMD only.
-  luma: { name: "Luma", url: "https://mcp.luma.com", clientIdMetadataDocument: true }
+  luma: { name: "Luma", url: "https://mcp.luma.com", clientIdMetadataDocument: true },
+  // Notion's hosted MCP, when signed in at /connect/notion; otherwise the integration-token
+  // tools in connectors/notion serve notion_* (see registry.ts). Its tools are named
+  // `notion-create-pages`; they become notion_create_pages rather than notion_notion-create-pages.
+  notion: {
+    name: "Notion",
+    url: "https://mcp.notion.com/mcp",
+    clientIdMetadataDocument: true,
+    toolName: (name: string) => name.replace(/^notion-/, "").replaceAll("-", "_")
+  }
 } as const satisfies Record<string, Upstream>
 
 export type UpstreamId = keyof typeof UPSTREAMS

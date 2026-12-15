@@ -7,7 +7,10 @@ export const SCOPE_GROUPS = {
     name: "Gmail and Calendar",
     description: "Read, organize, draft and send mail; read and edit calendar events."
   },
-  notion: { name: "Notion", description: "Read and edit the pages shared with the gateway." },
+  notion: {
+    name: "Notion",
+    description: "Read and edit Notion: the pages shared with the gateway, or the workspace."
+  },
   health: { name: "Health and fitness", description: "Workouts, routines and health data." },
   yc: { name: "YC", description: "Y Combinator's tools for your account." },
   luma: { name: "Luma", description: "Events you host or manage on Luma." },

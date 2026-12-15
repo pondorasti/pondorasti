@@ -17,7 +17,7 @@ import { timedFetch } from "../shared/fetch"
 import { type ToolResult, toolError } from "../shared/result"
 import { cachedTools } from "../shared/tool-cache"
 import { needsReconnect } from "./credential"
-import { UPSTREAMS, type UpstreamId, reconnectMessage, toolsKey } from "./upstreams"
+import { UPSTREAMS, type Upstream, type UpstreamId, reconnectMessage, toolsKey } from "./upstreams"
 
 export const upstreamStore = (env: Env, id: UpstreamId) => credentialStore(env, `upstream:${id}`)
 
@@ -80,23 +80,32 @@ async function listTools(env: Env, id: UpstreamId) {
  * live. An upstream that was never connected contributes no tools; one whose sign-in
  * expired contributes a single `<id>_reconnect` tool that returns the link.
  */
-export async function registerUpstream(server: McpServer, env: Env, id: UpstreamId) {
+export async function registerUpstream(
+  server: McpServer,
+  env: Env,
+  id: UpstreamId
+): Promise<"tools" | "reconnect" | "none"> {
   const status = await upstreamStore(env, id).upstreamStatus(id)
-  if (status === "disconnected") return
-  if (status === "expired") return registerReconnect(server, env, id)
+  if (status === "disconnected") return "none"
+  if (status === "expired") {
+    registerReconnect(server, env, id)
+    return "reconnect"
+  }
 
   let tools: Tool[]
   try {
     tools = await cachedTools(env.OAUTH_KV, toolsKey(id), () => listTools(env, id))
   } catch (error) {
     console.error(`upstream ${id}: listing tools failed`, error)
-    if (needsReconnect(error)) registerReconnect(server, env, id)
-    return
+    if (!needsReconnect(error)) return "none"
+    registerReconnect(server, env, id)
+    return "reconnect"
   }
 
+  const upstream: Upstream = UPSTREAMS[id]
   for (const tool of tools) {
     server.registerTool(
-      `${id}_${tool.name}`,
+      `${id}_${upstream.toolName?.(tool.name) ?? tool.name}`,
       {
         title: tool.title ? `${UPSTREAMS[id].name}: ${tool.title}` : undefined,
         description: tool.description,
@@ -124,6 +133,7 @@ export async function registerUpstream(server: McpServer, env: Env, id: Upstream
       }
     )
   }
+  return "tools"
 }
 
 /** Stands in for an upstream's tools while its sign-in needs redoing. */

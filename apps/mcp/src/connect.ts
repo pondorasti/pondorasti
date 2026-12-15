@@ -9,13 +9,14 @@ import { escape, html, page, text } from "./login"
  *   GET  /connect/<id>           sign-in or status page
  *   POST /connect/<id>           owner session → redirect to the provider's sign-in
  *   GET  /connect/<id>/callback  finish the sign-in; credentials go to the credential store
+ *   POST /connect/<id>/disconnect  owner session → forget the sign-in (upstreams)
  *   GET  /connect/<id>/client-metadata.json  public OAuth client ID (CIMD upstreams, e.g. luma)
  *   POST /connect/<id>/import    public: move credentials a local helper left in KV
  */
 export async function connect(request: Request, env: Env): Promise<Response | undefined> {
   const url = new URL(request.url)
   const match = url.pathname.match(
-    /^\/connect\/([a-z]+)(?:\/(callback|client-metadata\.json|import))?$/
+    /^\/connect\/([a-z]+)(?:\/(callback|disconnect|client-metadata\.json|import))?$/
   )
   if (!match) return undefined
   const [, id, sub] = match
@@ -38,6 +39,10 @@ export async function connect(request: Request, env: Env): Promise<Response | un
     return connectForm(connector, false, undefined)
   }
   const context = { request, url, env, session }
+  if (sub === "disconnect") {
+    if (request.method !== "POST" || !handlers.disconnect) return text("Method not allowed", 405)
+    return handlers.disconnect(context)
+  }
   if (callback) {
     if (request.method !== "GET") return text("Method not allowed", 405)
     return handlers.callback ? handlers.callback(context) : text("Not found", 404)
