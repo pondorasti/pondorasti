@@ -21,9 +21,8 @@ export const UPSTREAMS = {
   robinhood: { name: "Robinhood", url: "https://agent.robinhood.com/mcp/trading" },
   // Luma has no dynamic client registration and issues no client IDs; CIMD only.
   luma: { name: "Luma", url: "https://mcp.luma.com", clientIdMetadataDocument: true },
-  // Notion's hosted MCP, when signed in at /connect/notion; otherwise the integration-token
-  // tools in connectors/notion serve notion_* (see registry.ts). Its tools are named
-  // `notion-create-pages`; they become notion_create_pages rather than notion_notion-create-pages.
+  // Notion's hosted MCP: everything the signed-in Notion account can see. Its tools are
+  // named `notion-create-pages`; they become notion_create_pages, not notion_notion-create-pages.
   notion: {
     name: "Notion",
     url: "https://mcp.notion.com/mcp",

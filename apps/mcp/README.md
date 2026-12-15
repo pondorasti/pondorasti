@@ -39,10 +39,6 @@ authorization server and the MCP server; the upstream credentials never leave it
   a minute, for tokens an older deploy or the Robinhood helper wrote there.
 - `src/connectors/hevy/hevy.ts`: Hevy tools using `HEVY_API_KEY` against Hevy's public API
   (see [Hevy](#hevy)).
-- `src/connectors/notion/notion.ts`: Notion API tools using the `NOTION_TOKEN` internal
-  integration secret. Notion enforces access to explicitly shared pages and their
-  children. These serve `notion_*` unless Notion's hosted MCP is signed in (see
-  [Notion page access](#notion-page-access)).
 - `src/connectors/google/auth.ts`: one Google sign-in for Gmail and Calendar, using the
   OAuth client in the `alexandru-mcp` Google Cloud project. Client credentials are
   Cloudflare secrets; account tokens are in the `google` credential store.
@@ -112,7 +108,6 @@ bunx wrangler login
 bunx wrangler secret put HEVY_API_KEY
 bunx wrangler secret put GOOGLE_CLIENT_ID
 bunx wrangler secret put GOOGLE_CLIENT_SECRET
-bunx wrangler secret put NOTION_TOKEN     # internal integration token, not a personal token
 bunx wrangler secret put HAE_INGEST_TOKEN # bearer token Health Auto Export sends
 openssl rand -base64 32 | bunx wrangler secret put CREDENTIALS_KEY
 bun run deploy
@@ -261,34 +256,22 @@ so it can't hold a Luma call open while relaying a prompt to you, and Luma uses 
 non-interactive path instead. If Luma needs you in a browser (URL elicitation), the tool
 returns the link with an error asking you to open it and retry.
 
-## Notion page access
+## Notion
 
-1. Open [Notion connections](https://app.notion.com/developers/connections) and create
-   an **API token** internal connection named `mcp.alexandru.so` in the intended workspace.
-   Use its integration token, not a personal access token: a personal token inherits
-   the user's wider page permissions.
-2. Enable the content capabilities you need. The gateway supports reading, creating,
-   and updating pages and blocks, plus reading/querying databases and data sources.
-3. In **Content access → Edit access**, select only the pages/databases the gateway
-   should use. Selecting a parent includes all its child pages. New integrations have
-   no page access until content is shared.
-4. Store the token as the Cloudflare secret `NOTION_TOKEN`, then deploy. For local
-   development, add it to the ignored `.dev.vars` file.
+Notion uses its official hosted MCP at `https://mcp.notion.com/mcp`, signed in like
+Luma with a Client ID Metadata Document
+(`https://mcp.alexandru.so/connect/notion/client-metadata.json`). After deploying, sign
+in with Google at `/connect/notion` and approve access in Notion. Tokens live in the
+`upstream:notion` credential store.
 
-Changes to page access take effect on subsequent API calls without redeploying. Search
-is title-based over shared pages/data sources.
+The gateway reaches **everything the signed-in Notion account can see**, with every
+hosted tool. Notion's names lose their own prefix: `notion-create-pages` becomes
+`notion_create_pages`, not `notion_notion-create-pages`. Notion's own text can still
+mention its short names (e.g. `connector_search` for `notion_connector_search`).
+**Disconnect Notion** on `/connect/notion` forgets the sign-in, and its tools disappear
+until you connect again. Local development can't sign in, because Notion fetches the
+HTTPS metadata document.
 
-### Hosted Notion MCP (experiment)
-
-`/connect/notion` can instead sign the gateway into Notion's hosted MCP
-(`https://mcp.notion.com/mcp`, OAuth with a Client ID Metadata Document, like Luma).
-While that sign-in exists, `notion_*` is every hosted tool, renamed from
-`notion-create-pages` to `notion_create_pages`, and it reaches **everything the Notion
-account can see**, not just the pages shared with the integration. **Disconnect hosted
-MCP** on the same page forgets the sign-in and goes back to the integration's tools,
-which also serve whenever the hosted tool list can't be fetched. Local development can't
-sign in, because Notion fetches the HTTPS metadata document.
-
-Run `bun run test` for the login, consent, client list, credential store, Notion
-permission-error, and Workspace proxy checks. The Workspace tests run against fake servers registered with Google's
+Run `bun run test` for the login, consent, client list, credential store, upstream
+proxy (Luma, Notion), and Workspace proxy checks. The Workspace tests run against fake servers registered with Google's
 recorded tool schemas (`src/connectors/google/fixtures/*-mcp-tools.fixture.json`, from `tools/list` on 2026-12-03).

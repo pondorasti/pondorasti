@@ -51,13 +51,11 @@ const hosted = createMcpHandler(() => {
 const kv = new Map<string, string>()
 let env: Env
 let request: ReturnType<typeof vi.fn<typeof fetch>>
-const url = (input: RequestInfo | URL) => new Request(input).url
 
 beforeEach(() => {
   kv.clear()
   env = {
     PUBLIC_ORIGIN: origin,
-    NOTION_TOKEN: "integration-token",
     CREDENTIALS_KEY: TEST_CREDENTIALS_KEY,
     OAUTH_KV: {
       get: async (name: string, type?: string) => {
@@ -96,9 +94,6 @@ beforeEach(() => {
         })
       }
       return hosted.fetch(req)
-    }
-    if (url.startsWith("https://api.notion.com/")) {
-      return Response.json({ object: "list", results: [], has_more: false })
     }
     return new Response("Not found", { status: 404 })
   })
@@ -145,20 +140,15 @@ async function link() {
   return consent
 }
 
-test("until the hosted MCP is signed in, notion_* comes from the integration", async () => {
-  const { names } = await gateway()
-  expect(names).toContain("notion_read_page")
-  expect(names).not.toContain("notion_create_pages")
-  expect(await notion.status?.(env)).toBe("connected")
-
-  const page = await connect(new Request(`${origin}/connect/notion`), env)
-  const body = await page!.text()
-  expect(body).toContain("internal integration")
-  expect(body).toContain("Use Notion's hosted MCP")
-  expect(body).not.toContain("/connect/notion/disconnect")
+test("until Notion is connected there are no notion_* tools, and the page offers sign-in", async () => {
+  expect((await gateway()).names).toEqual([])
+  expect(await notion.status?.(env)).toBe("disconnected")
+  const page = await (await connect(new Request(`${origin}/connect/notion`), env))!.text()
+  expect(page).toContain("Continue to Notion")
+  expect(page).not.toContain("/connect/notion/disconnect")
 })
 
-test("signing in swaps notion_* for the hosted tools, renamed without Notion's own prefix", async () => {
+test("signing in serves the hosted tools, renamed without Notion's own prefix", async () => {
   const consent = await link()
   expect(consent.origin + consent.pathname).toBe("https://mcp.notion.com/authorize")
   expect(consent.searchParams.get("client_id")).toBe(
@@ -169,21 +159,17 @@ test("signing in swaps notion_* for the hosted tools, renamed without Notion's o
   expect(names).toEqual(["notion_create_pages", "notion_search"])
   const result = await client.callTool({ name: "notion_search", arguments: { query: "plans" } })
   expect(result.content).toEqual([{ type: "text", text: "hosted results for plans" }])
-  expect(
-    request.mock.calls.some(([input]) => url(input).startsWith("https://api.notion.com"))
-  ).toBe(false)
 })
 
-test("disconnecting goes back to the integration", async () => {
+test("disconnecting forgets the sign-in and its tools", async () => {
   await link()
-  const page = await connect(new Request(`${origin}/connect/notion`), env)
-  expect(await page!.text()).toContain("/connect/notion/disconnect")
+  const page = await (await connect(new Request(`${origin}/connect/notion`), env))!.text()
+  expect(page).toContain('action="/connect/notion/disconnect"')
 
   const done = await connect(post("/connect/notion/disconnect"), env)
   expect(done?.status).toBe(200)
-  const { names } = await gateway()
-  expect(names).toContain("notion_read_page")
-  expect(names).not.toContain("notion_create_pages")
+  expect((await gateway()).names).toEqual([])
+  expect(await notion.status?.(env)).toBe("disconnected")
 })
 
 test("disconnect only answers a same-origin POST", async () => {
@@ -202,16 +188,4 @@ test("disconnect only answers a same-origin POST", async () => {
   )
   expect(foreign?.status).toBe(403)
   expect((await gateway()).names).toContain("notion_create_pages")
-})
-
-test("if the hosted tool list can't be fetched, the integration's tools are served", async () => {
-  await link()
-  kv.clear()
-  request.mockImplementation(async (input) => {
-    if (url(input).startsWith("https://mcp.notion.com"))
-      return new Response("down", { status: 503 })
-    return Response.json({ object: "list", results: [], has_more: false })
-  })
-  const { names } = await gateway()
-  expect(names).toContain("notion_read_page")
 })

@@ -131,11 +131,11 @@ test("the gateway's connectors claim distinct prefixes", async () => {
     "hevy",
     "gmail",
     "calendar",
-    "notion",
     "health",
     "yc",
     "robinhood",
-    "luma"
+    "luma",
+    "notion"
   ])
   await gateway(CONNECTORS.map((connector) => ({ ...connector, register: () => {} })))
   expect(errors).not.toHaveBeenCalled()
@@ -144,7 +144,6 @@ test("the gateway's connectors claim distinct prefixes", async () => {
 test("with KV and the credential stores down, the connectors that don't need them still serve tools", async () => {
   const env = {
     HEVY_API_KEY: "hevy",
-    NOTION_TOKEN: "notion",
     PUBLIC_ORIGIN: "https://mcp.example.com",
     OAUTH_KV: {
       get: vi.fn<() => Promise<never>>(async () => {
@@ -159,6 +158,7 @@ test("with KV and the credential stores down, the connectors that don't need the
   const { names } = await gateway(CONNECTORS, env)
   const listed = await names()
   expect(listed.some((name) => name.startsWith("hevy_"))).toBe(true)
-  expect(listed.some((name) => name.startsWith("notion_"))).toBe(true)
-  expect(listed.some((name) => /^(gmail|calendar|yc|robinhood|luma)_/.test(name))).toBe(false)
+  expect(listed.some((name) => /^(gmail|calendar|notion|yc|robinhood|luma)_/.test(name))).toBe(
+    false
+  )
 })
