@@ -217,6 +217,15 @@ const message = (error: unknown) => {
   return /[.!?]$/.test(text) ? text : `${text}.`
 }
 
+/**
+ * Forgets the working sign-in and the cached tool list, so the upstream contributes no
+ * tools until /connect/<id> signs in again. A sign-in in progress is left to expire.
+ */
+export async function disconnectUpstream(vault: Vault, env: Env, id: UpstreamId) {
+  await vault.delete("working")
+  await forgetTools(env.OAUTH_KV, toolsKey(id))
+}
+
 /** Whether tools can be listed, or the sign-in has to be redone at /connect/<id>. */
 export async function upstreamStatus(vault: Vault): Promise<UpstreamStatus> {
   const working = await vault.get<Working>("working")

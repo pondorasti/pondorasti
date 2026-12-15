@@ -17,6 +17,8 @@ export type ConnectHandlers = {
   page?: (context: ConnectContext) => Response | Promise<Response>
   /** POST /connect/<id>: start the sign-in, usually a redirect to the provider. */
   start?: (context: ConnectContext) => Response | Promise<Response>
+  /** POST /connect/<id>/disconnect: forget the sign-in, so its tools go away. */
+  disconnect?: (context: ConnectContext) => Response | Promise<Response>
   /** GET /connect/<id>/callback: finish the sign-in. */
   callback?: (context: ConnectContext) => Response | Promise<Response>
   /** Answers every /connect/<id> path to anyone, with no session: static instructions. */

@@ -12,6 +12,7 @@ import {
   type SignInFinish,
   type SignInStart,
   type UpstreamStatus,
+  disconnectUpstream,
   finishUpstreamSignIn,
   importLegacyUpstream,
   refreshUpstream,
@@ -156,6 +157,11 @@ export class CredentialStore extends DurableObject<Env> {
   ): Promise<SignInFinish> {
     const vault = await this.#vault(`upstream:${id}`)
     return this.#serialized(() => finishUpstreamSignIn(vault, this.env, id, params))
+  }
+
+  async upstreamDisconnect(id: UpstreamId): Promise<void> {
+    const vault = await this.#vault(`upstream:${id}`)
+    await this.#serialized(() => disconnectUpstream(vault, this.env, id))
   }
 
   /** Purges sign-ins that were started and never finished. */

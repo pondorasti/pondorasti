@@ -20,7 +20,16 @@ export function upstreamConnect(id: UpstreamId): ConnectHandlers {
       .catch(() => "")
   const shared: ConnectHandlers = {
     clientMetadata: (env) => clientMetadataDocument(id, env),
-    import: (env) => store(env).importNow(`upstream:${id}`)
+    import: (env) => store(env).importNow(`upstream:${id}`),
+    async disconnect({ env }) {
+      await store(env).upstreamDisconnect(id)
+      return html(
+        page(
+          `${escape(name)} disconnected`,
+          `<p>The gateway forgot its ${escape(name)} sign-in; its ${id}_* tools are gone until you <a href="/connect/${id}">connect again</a>.</p>`
+        )
+      )
+    }
   }
   if (id === "robinhood") return { ...shared, ...robinhood }
 

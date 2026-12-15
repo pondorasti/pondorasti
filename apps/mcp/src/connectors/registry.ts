@@ -1,3 +1,4 @@
+import type { McpServer } from "@modelcontextprotocol/server"
 import { googleConnect, googleConnectionStatus } from "./google/connect"
 import { registerGoogle } from "./google/google"
 import type { ScopeGroup } from "./groups"
@@ -23,10 +24,24 @@ const upstream = (id: UpstreamId): ConnectorEntry => {
     name: UPSTREAMS[id].name,
     prefixes: [id],
     group,
-    register: (server, env) => registerUpstream(server, env, id),
+    register: async (server, env) => {
+      await registerUpstream(server, env, id)
+    },
     connect: upstreamConnect(id),
     status: (env) => upstreamStore(env, id).upstreamStatus(id)
   }
+}
+
+/**
+ * Notion's hosted MCP when it is signed in at /connect/notion; otherwise, or when its
+ * tools can't be listed, the integration-token tools, so Notion never just disappears.
+ */
+async function registerNotionTools(server: McpServer, env: Env) {
+  const hosted = await registerUpstream(server, env, "notion").catch((error: unknown) => {
+    console.error("Notion's hosted MCP unavailable, using the integration", error)
+    return "none" as const
+  })
+  if (hosted !== "tools") registerNotion(server, env)
 }
 
 /**
@@ -58,9 +73,12 @@ export const CONNECTORS: readonly ConnectorEntry[] = [
     name: "Notion",
     prefixes: ["notion"],
     group: "notion",
-    register: registerNotion,
+    register: registerNotionTools,
     connect: notionConnect,
-    status: (env) => configured(env.NOTION_TOKEN)
+    status: async (env) => {
+      const hosted = await upstreamStore(env, "notion").upstreamStatus("notion")
+      return hosted === "disconnected" ? configured(env.NOTION_TOKEN) : hosted
+    }
   },
   {
     id: "health",
@@ -73,7 +91,7 @@ export const CONNECTORS: readonly ConnectorEntry[] = [
     routes: async (request, env) =>
       new URL(request.url).pathname === INGEST_PATH ? ingest(request, env) : undefined
   },
-  ...(Object.keys(UPSTREAMS) as UpstreamId[]).map(upstream)
+  ...(Object.keys(UPSTREAMS) as UpstreamId[]).filter((id) => id !== "notion").map(upstream)
 ]
 
 export const findConnector = (id: string) => CONNECTORS.find((connector) => connector.id === id)
