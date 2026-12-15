@@ -9,7 +9,7 @@ export const SCOPE_GROUPS = {
   },
   notion: {
     name: "Notion",
-    description: "Read and edit Notion: the pages shared with the gateway, or the workspace."
+    description: "Read and edit your Notion workspace through Notion's hosted MCP."
   },
   health: { name: "Health and fitness", description: "Workouts, routines and health data." },
   yc: { name: "YC", description: "Y Combinator's tools for your account." },

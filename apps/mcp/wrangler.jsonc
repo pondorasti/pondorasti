@@ -15,7 +15,6 @@
       "HEVY_API_KEY",
       "GOOGLE_CLIENT_ID",
       "GOOGLE_CLIENT_SECRET",
-      "NOTION_TOKEN",
       "HAE_INGEST_TOKEN",
       // 32 random bytes, base64: encrypts account credentials at rest (src/credentials)
       "CREDENTIALS_KEY"

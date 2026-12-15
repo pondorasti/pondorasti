@@ -246,15 +246,15 @@ test.each([
   expect(store.size).toBe(0)
 })
 
-test.each(["google", "notion", ...Object.keys(UPSTREAMS)])(
+test.each(["google", ...Object.keys(UPSTREAMS)])(
   "signing in from /connect/%s while signed out returns to that page",
   async (id) => {
     const page = await connect(new Request(`${origin}/connect/${id}`), env)
     expect(page?.status).toBe(200)
     const html = await page!.text()
-    // Notion's page needs no session; the others offer Google sign-in that returns there.
+    // Each offers Google sign-in that returns there.
     const returnTo = html.match(/name="returnTo" value="([^"]+)"/)?.[1] ?? `/connect/${id}`
-    expect(id === "notion" || html.includes('formaction="/login/google"')).toBe(true)
+    expect(html).toContain('formaction="/login/google"')
     expect(returnTo).toBe(`/connect/${id}`)
     const { response } = await signIn(returnTo)
     expect(response.headers.get("Location")).toBe(`${origin}/connect/${id}`)

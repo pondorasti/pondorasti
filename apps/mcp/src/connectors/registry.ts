@@ -1,12 +1,9 @@
-import type { McpServer } from "@modelcontextprotocol/server"
 import { googleConnect, googleConnectionStatus } from "./google/connect"
 import { registerGoogle } from "./google/google"
 import type { ScopeGroup } from "./groups"
 import { registerHealth } from "./health/health"
 import { INGEST_PATH, ingest } from "./health/ingest"
 import { registerHevy } from "./hevy/hevy"
-import { notionConnect } from "./notion/connect"
-import { registerNotion } from "./notion/notion"
 import type { ConnectorEntry } from "./shared/connector"
 import { upstreamConnect } from "./upstream/connect"
 import { registerUpstream, upstreamStore } from "./upstream/proxy"
@@ -30,18 +27,6 @@ const upstream = (id: UpstreamId): ConnectorEntry => {
     connect: upstreamConnect(id),
     status: (env) => upstreamStore(env, id).upstreamStatus(id)
   }
-}
-
-/**
- * Notion's hosted MCP when it is signed in at /connect/notion; otherwise, or when its
- * tools can't be listed, the integration-token tools, so Notion never just disappears.
- */
-async function registerNotionTools(server: McpServer, env: Env) {
-  const hosted = await registerUpstream(server, env, "notion").catch((error: unknown) => {
-    console.error("Notion's hosted MCP unavailable, using the integration", error)
-    return "none" as const
-  })
-  if (hosted !== "tools") registerNotion(server, env)
 }
 
 /**
@@ -69,18 +54,6 @@ export const CONNECTORS: readonly ConnectorEntry[] = [
     status: googleConnectionStatus
   },
   {
-    id: "notion",
-    name: "Notion",
-    prefixes: ["notion"],
-    group: "notion",
-    register: registerNotionTools,
-    connect: notionConnect,
-    status: async (env) => {
-      const hosted = await upstreamStore(env, "notion").upstreamStatus("notion")
-      return hosted === "disconnected" ? configured(env.NOTION_TOKEN) : hosted
-    }
-  },
-  {
     id: "health",
     name: "Apple Health",
     prefixes: ["health"],
@@ -91,7 +64,7 @@ export const CONNECTORS: readonly ConnectorEntry[] = [
     routes: async (request, env) =>
       new URL(request.url).pathname === INGEST_PATH ? ingest(request, env) : undefined
   },
-  ...(Object.keys(UPSTREAMS) as UpstreamId[]).filter((id) => id !== "notion").map(upstream)
+  ...(Object.keys(UPSTREAMS) as UpstreamId[]).map(upstream)
 ]
 
 export const findConnector = (id: string) => CONNECTORS.find((connector) => connector.id === id)

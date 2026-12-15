@@ -96,7 +96,15 @@ function connectForm(connector: ConnectorEntry, connected: boolean, session: Ses
   <input type="hidden" name="returnTo" value="/connect/${escape(connector.id)}">
   ${session ? `<p>Signed in as <b>${escape(session.email)}</b>.</p>` : "<p>Sign in with Google to manage this connection.</p>"}
   <div class="row">${session ? `<button value="approve">Continue to ${name}</button>` : '<button formaction="/login/google" value="approve">Continue with Google</button>'}</div>
+</form>${
+        session && connected && connector.connect?.disconnect
+          ? `
+<form method="post" action="/connect/${escape(connector.id)}/disconnect">
+  <p>Disconnecting forgets the sign-in; its tools disappear until you connect again.</p>
+  <div class="row"><button value="disconnect">Disconnect ${name}</button></div>
 </form>`
+          : ""
+      }`
     )
   )
 }

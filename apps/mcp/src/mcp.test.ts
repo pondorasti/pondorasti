@@ -8,12 +8,11 @@ import { mcpApi } from "./mcp"
 
 beforeEach(() => {
   const kv = new Map<string, string>()
-  // src/mcp.ts reads its bindings from cloudflare:workers. Hevy and Notion register
-  // without network calls; Google and the upstreams have no credentials, so none.
+  // src/mcp.ts reads its bindings from cloudflare:workers. Hevy registers without
+  // network calls; Google and the upstreams (Notion too) have no credentials, so none.
   const env: Record<string, unknown> = {
     PUBLIC_ORIGIN: "https://mcp.example.com",
     HEVY_API_KEY: "hevy",
-    NOTION_TOKEN: "notion",
     GOOGLE_CLIENT_SECRET: "google-secret",
     CREDENTIALS_KEY: TEST_CREDENTIALS_KEY,
     OAUTH_KV: {
@@ -54,11 +53,11 @@ describe("tools follow the groups the client was granted", () => {
   })
 
   test("a client granted Notion doesn't get health tools", async () => {
-    expect(await toolsFor({ userId: "alexandru", groups: ["notion"] })).toEqual(["notion"])
+    expect(await toolsFor({ userId: "alexandru", groups: ["notion"] })).toEqual([])
   })
 
   test("a client approved before groups existed keeps the groups that existed then", async () => {
-    expect(await toolsFor({ userId: "alexandru" })).toEqual(["hevy", "notion"])
+    expect(await toolsFor({ userId: "alexandru" })).toEqual(["hevy"])
     expect(grantedGroups({ userId: "alexandru" })).toEqual(GROUPS_BEFORE_SCOPES)
   })
 
@@ -82,10 +81,10 @@ describe("connector registry", () => {
   test("connectors that link an account get a /connect page login can return to", () => {
     expect(CONNECT_PAGES).toEqual([
       "/connect/google",
-      "/connect/notion",
       "/connect/yc",
       "/connect/robinhood",
-      "/connect/luma"
+      "/connect/luma",
+      "/connect/notion"
     ])
     expect(findConnector("hevy")?.connect).toBeUndefined()
   })
