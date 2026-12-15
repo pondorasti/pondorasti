@@ -5,6 +5,7 @@
 import { DatabaseSync } from "node:sqlite"
 import health from "../../../migrations/0001_health.sql?raw"
 import hevyRoutineNotes from "../../../migrations/0002_hevy_routine_notes.sql?raw"
+import hevySaves from "../../../migrations/0003_hevy_saves.sql?raw"
 
 type Param = string | number | null
 
@@ -45,7 +46,7 @@ export class FakeD1 {
   failing = false
 
   constructor() {
-    for (const migration of [health, hevyRoutineNotes]) this.db.exec(migration)
+    for (const migration of [health, hevyRoutineNotes, hevySaves]) this.db.exec(migration)
   }
 
   prepare(sql: string) {

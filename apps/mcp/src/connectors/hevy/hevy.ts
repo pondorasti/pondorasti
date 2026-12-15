@@ -1,7 +1,17 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import { call } from "../shared/result"
+import { registerHevyCards } from "./cards"
 import { HevyError, hevyClient, segment } from "./client"
+import {
+  type RoutineRequest,
+  folderId,
+  newPlan,
+  newRoutine,
+  planRequest,
+  routineRequest,
+  saveId
+} from "./inputs"
 import { applyChanges, routineChange, routineChanges, workoutChange, workoutChanges } from "./edit"
 import {
   NOTES_HELP,
@@ -25,6 +35,7 @@ import {
   workoutExercises,
   workoutRequestExercise
 } from "./schemas"
+import { type SaveRecord, hevySaves, newSaveId } from "./saves"
 import { resolveKg, withPounds } from "./units"
 
 const readOnly = { readOnlyHint: true, openWorldHint: true } as const
@@ -53,11 +64,6 @@ const page = z.number().int().min(1).default(1).describe("1-based page number")
 const pageSize = z.number().int().min(1).max(10).default(5).describe("Items per page (max 10)")
 const datetime = z.iso.datetime({ offset: true })
 const date = z.iso.date().describe("YYYY-MM-DD")
-const folderId = z
-  .number()
-  .int()
-  .nullable()
-  .describe("Routine folder id from hevy_list_routine_folders; null is 'My Routines'")
 const routineNotesArg = z
   .string()
   .optional()
@@ -87,6 +93,7 @@ type RoutinePage = { page: number; page_count: number; routines: HevyRoutine[] }
 export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | "HEALTH_DB">) {
   const hevy = hevyClient(env.HEVY_API_KEY)
   const notes = routineNotes(env.HEALTH_DB)
+  const saves = hevySaves(env.HEALTH_DB)
   /** Every result shows each `*_kg` weight in lb too. */
   const tool = <A>(fn: (args: A) => Promise<unknown>) =>
     call(async (args: A) => withPounds(await fn(args)))
@@ -363,39 +370,117 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
     })
   )
 
+  /** POST a routine and record its notes. Without an id in Hevy's answer, returns it as is. */
+  async function createRoutine(routine: RoutineRequest) {
+    const result = await hevy<{ routine?: HevyRoutine | HevyRoutine[] }>("/routines", {
+      method: "POST",
+      body: { routine }
+    })
+    const saved = one(result.routine)
+    if (!saved?.id) return { raw: result }
+    const warning = await notes.write(saved.id, routine.notes, saved.updated_at)
+    return { routine: (await withRoutineNotes([saved]))[0], ...(warning && { warning }) }
+  }
+
   server.registerTool(
     "hevy_create_routine",
     {
       title: "Create Hevy routine",
       description:
-        "Save a new routine (workout template). Find exercise_template_id values with " +
-        "hevy_search_exercises and folder ids with hevy_list_routine_folders. Weights: " +
-        "weight_kg, or weight + unit. Hevy's API can't delete routines.",
-      inputSchema: z.object({
-        title: z.string().min(1),
-        folder_id: folderId.default(null),
-        notes: z.string().default("").describe("Notes for the whole routine"),
-        unit,
-        exercises: routineExercises
-      }),
+        "Save a new routine (workout template) right away. Unless the user asked to save " +
+        "directly, show it first with hevy_preview_routine (same arguments). Find " +
+        "exercise_template_id values with hevy_search_exercises and folder ids with " +
+        "hevy_list_routine_folders. Weights: weight_kg, or weight + unit. Hevy's API can't " +
+        "delete routines.",
+      inputSchema: z.object({ ...newRoutine, save_id: saveId }),
       annotations: create
     },
-    tool(async ({ title, folder_id, notes: routineNotesText, unit, exercises }) => {
-      const result = await hevy<{ routine?: HevyRoutine | HevyRoutine[] }>("/routines", {
-        method: "POST",
-        body: {
-          routine: {
-            title,
-            folder_id,
-            notes: routineNotesText,
-            exercises: exercises.map((exercise) => routineRequestExercise(exercise, unit))
+    tool(async ({ save_id, ...args }) => {
+      const request = routineRequest(args)
+      const TOOL = "hevy_create_routine"
+      const record = save_id ? await saves.read<object>(save_id, TOOL) : undefined
+      if (record?.done) return { ...record.state, already_saved: true }
+      const created = await createRoutine(request)
+      const result = created.raw ?? created
+      if (save_id) await saves.write(save_id, TOOL, result, true)
+      return result
+    })
+  )
+
+  type PlanState = {
+    folder?: { id: number | null; title?: string }
+    routines: ({ id: string; title: string } | null)[]
+    warnings?: string[]
+  }
+  const planResult = (state: PlanState, save_id: string) => ({
+    folder: state.folder,
+    routines: state.routines,
+    save_id,
+    ...(state.warnings?.length && { warnings: state.warnings })
+  })
+
+  server.registerTool(
+    "hevy_create_plan",
+    {
+      title: "Create Hevy plan",
+      description:
+        "Save a training plan in one call: a new routine folder (folder_title), or an " +
+        "existing one (folder_id), with its routines in order. Unless the user asked to " +
+        "save directly, show it first with hevy_preview_plan (same arguments). Everything " +
+        "is checked before anything is saved. If it fails partway, the error says what was " +
+        "saved; call again with the save_id it gives to finish without duplicates. Weights: " +
+        "weight_kg, or weight + unit. Hevy's API can't delete routines or folders.",
+      inputSchema: z.object({ ...newPlan, save_id: saveId }),
+      annotations: create
+    },
+    tool(async ({ save_id, ...args }) => {
+      const plan = planRequest(args)
+      const TOOL = "hevy_create_plan"
+      const saveIdUsed = save_id ?? newSaveId()
+      const record: SaveRecord<PlanState> | undefined = await saves.read(saveIdUsed, TOOL)
+      if (record?.done) return { ...planResult(record.state, saveIdUsed), already_saved: true }
+      const state: PlanState = record?.state ?? { routines: [] }
+      const progress = () => saves.write(saveIdUsed, TOOL, state, false)
+      try {
+        if (!state.folder) {
+          if ("id" in plan.folder) {
+            state.folder = { id: plan.folder.id }
+          } else {
+            const result = await hevy<{ routine_folder?: { id: number; title: string } }>(
+              "/routine_folders",
+              { method: "POST", body: { routine_folder: { title: plan.folder.title } } }
+            )
+            const folder = one(result.routine_folder) ?? (result as { id?: number; title?: string })
+            if (typeof folder.id !== "number") {
+              throw new Error(`Hevy returned no folder id: ${JSON.stringify(result).slice(0, 200)}`)
+            }
+            state.folder = { id: folder.id, title: folder.title ?? plan.folder.title }
+            await progress()
           }
         }
-      })
-      const saved = one(result.routine)
-      if (!saved?.id) return result
-      const warning = await notes.write(saved.id, routineNotesText, saved.updated_at)
-      return { routine: (await withRoutineNotes([saved]))[0], ...(warning && { warning }) }
+        for (const [index, routine] of plan.routines.entries()) {
+          if (state.routines[index]) continue
+          const created = await createRoutine({ ...routine, folder_id: state.folder.id })
+          // Saved but unidentified still counts as saved: resuming must not post it again.
+          const saved = "routine" in created ? created : undefined
+          state.routines[index] = { id: saved?.routine.id ?? "unknown", title: routine.title }
+          if (saved?.warning) (state.warnings ??= []).push(`${routine.title}: ${saved.warning}`)
+          await progress()
+        }
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        const saved = [
+          state.folder?.title && `folder "${state.folder.title}" (id ${state.folder.id})`,
+          ...state.routines.flatMap((routine) => (routine ? [`"${routine.title}"`] : []))
+        ].filter(Boolean)
+        throw new Error(
+          `Plan not finished: ${reason}. Saved so far: ${saved.join(", ") || "nothing"}. ` +
+            `Call hevy_create_plan again with the same arguments and save_id "${saveIdUsed}" ` +
+            "to save the rest without duplicating these."
+        )
+      }
+      await saves.write(saveIdUsed, TOOL, state, true)
+      return planResult(state, saveIdUsed)
     })
   )
 
@@ -728,4 +813,6 @@ export function registerHevy(server: McpServer, env: Pick<Env, "HEVY_API_KEY" | 
     },
     tool(() => hevy("/user/info"))
   )
+
+  registerHevyCards(server, hevy)
 }

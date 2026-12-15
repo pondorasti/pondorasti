@@ -699,3 +699,130 @@ test("write tools are annotated as writes", async () => {
   const reads = tools.filter((tool) => !/_(create|update|edit|log)_/.test(tool.name))
   expect(reads.map((tool) => tool.annotations?.readOnlyHint)).toEqual(reads.map(() => true))
 })
+
+const planRoutines = [
+  { title: "Day 1", notes: "Heavy", exercises },
+  { title: "Day 2", exercises }
+]
+
+/** Routes for a plan save; Day 2's first POST fails when `failDay2` is set. */
+function planHevy({ failDay2 = false } = {}) {
+  let routineCount = 0
+  let day2Failed = false
+  hevy({
+    "POST /v1/routine_folders": () => ({ routine_folder: { id: 9, title: "Block 2" } }),
+    "POST /v1/routines": (body) => {
+      const { routine } = body as { routine: { title: string } }
+      if (failDay2 && routine.title === "Day 2" && !day2Failed) {
+        day2Failed = true
+        return Response.json({ error: "busy" }, { status: 503 })
+      }
+      routineCount++
+      return {
+        routine: {
+          id: `r${routineCount}`,
+          title: routine.title,
+          updated_at: "2026-12-14T10:00:00Z"
+        }
+      }
+    }
+  })
+}
+
+test("create_plan makes the folder, then each routine in it, in order", async () => {
+  planHevy()
+  const { result, data } = await callTool("hevy_create_plan", {
+    folder_title: "Block 2",
+    routines: planRoutines
+  })
+  expect(result.isError).not.toBe(true)
+  expect(calls()).toEqual(["POST /v1/routine_folders", "POST /v1/routines", "POST /v1/routines"])
+  expect(sentBody(0)).toEqual({ routine_folder: { title: "Block 2" } })
+  expect(sentBody(1).routine).toMatchObject({ title: "Day 1", folder_id: 9, notes: "Heavy" })
+  expect(sentBody(2).routine).toMatchObject({ title: "Day 2", folder_id: 9, notes: "" })
+  expect(data).toMatchObject({
+    folder: { id: 9, title: "Block 2" },
+    routines: [
+      { id: "r1", title: "Day 1" },
+      { id: "r2", title: "Day 2" }
+    ]
+  })
+  expect(data.save_id).toEqual(expect.any(String))
+})
+
+test("create_plan resumes from its save_id after failing partway, without duplicates", async () => {
+  planHevy({ failDay2: true })
+  const first = await callTool("hevy_create_plan", {
+    folder_title: "Block 2",
+    routines: planRoutines
+  })
+  expect(first.result.isError).toBe(true)
+  expect(first.data).toContain('folder "Block 2" (id 9), "Day 1"')
+  const saveId = /save_id "([^"]+)"/.exec(first.data)?.[1]
+  expect(saveId).toBeDefined()
+
+  request.mockClear()
+  const retry = await callTool("hevy_create_plan", {
+    folder_title: "Block 2",
+    routines: planRoutines,
+    save_id: saveId
+  })
+  expect(retry.result.isError).not.toBe(true)
+  expect(calls()).toEqual(["POST /v1/routines"])
+  expect(sentBody(0).routine).toMatchObject({ title: "Day 2", folder_id: 9 })
+  expect(retry.data.routines.map((routine: { title: string }) => routine.title)).toEqual([
+    "Day 1",
+    "Day 2"
+  ])
+
+  request.mockClear()
+  const again = await callTool("hevy_create_plan", {
+    folder_title: "Block 2",
+    routines: planRoutines,
+    save_id: saveId
+  })
+  expect(calls()).toEqual([])
+  expect(again.data).toMatchObject({ already_saved: true, folder: { id: 9 } })
+})
+
+test("create_plan uses an existing folder and checks everything before saving", async () => {
+  planHevy()
+  await callTool("hevy_create_plan", { folder_id: 42, routines: planRoutines })
+  expect(calls()).toEqual(["POST /v1/routines", "POST /v1/routines"])
+  expect(sentBody(0).routine.folder_id).toBe(42)
+
+  request.mockClear()
+  const both = await callTool("hevy_create_plan", {
+    folder_id: 42,
+    folder_title: "Block 2",
+    routines: planRoutines
+  })
+  const neither = await callTool("hevy_create_plan", { routines: planRoutines })
+  const unitless = await callTool("hevy_create_plan", {
+    folder_title: "Block 2",
+    routines: [
+      ...planRoutines,
+      { title: "Day 3", exercises: [{ ...exercises[0], sets: [{ weight: 135, reps: 5 }] }] }
+    ]
+  })
+  for (const attempt of [both, neither, unitless]) expect(attempt.result.isError).toBe(true)
+  expect(unitless.data).toContain("Pass unit")
+  expect(calls()).toEqual([])
+})
+
+test("create_routine with a save_id saves once", async () => {
+  const args = { title: "Pull", exercises, save_id: "card-save-1" }
+  const first = await callTool("hevy_create_routine", args)
+  const second = await callTool("hevy_create_routine", args)
+  expect(calls().filter((call) => call.startsWith("POST"))).toEqual(["POST /v1/routines"])
+  expect(first.data.routine.id).toBe("r1")
+  expect(second.data).toMatchObject({ already_saved: true, routine: { id: "r1" } })
+
+  const reused = await callTool("hevy_create_plan", {
+    folder_id: null,
+    routines: planRoutines,
+    save_id: "card-save-1"
+  })
+  expect(reused.result.isError).toBe(true)
+  expect(reused.data).toContain("already used by hevy_create_routine")
+})

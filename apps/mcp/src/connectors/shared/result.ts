@@ -1,5 +1,7 @@
 export type ToolResult = {
   content: { type: "text"; text: string }[]
+  /** For tools that render a card (MCP Apps): what the card shows, apart from the text. */
+  structuredContent?: Record<string, unknown>
   isError?: boolean
 }
 
