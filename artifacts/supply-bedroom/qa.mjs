@@ -1,0 +1,87 @@
+import { chromium } from "playwright"
+import { pathToFileURL } from "node:url"
+import assert from "node:assert/strict"
+import sharp from "sharp"
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ["--enable-unsafe-swiftshader"]
+})
+let errors = []
+try {
+  const page = await browser.newPage({ viewport: { width: 1220, height: 790 } })
+  page.on("pageerror", (e) => errors.push(e.message))
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 100))
+  })
+  await page.goto(process.env.SITE_URL || pathToFileURL(process.cwd() + "/dist/index.html").href)
+  await page.waitForSelector("#loading", { state: "hidden", timeout: 10000 })
+  const thumb = async () =>
+    sharp(await page.screenshot())
+      .resize(90, 60)
+      .removeAlpha()
+      .raw()
+      .toBuffer()
+  let delta = (a, b) => a.reduce((acc, v, i) => acc + Math.abs(v - b[i]), 0) / a.length
+  let img = await thumb()
+  await page.mouse.click(344, 528)
+  assert.match(await page.textContent("#detail h2"), /Aeron/)
+  let first = await thumb()
+  await page.mouse.move(484, 289)
+  await page.mouse.down()
+  await page.mouse.move(830, 325, { steps: 4 })
+  await page.mouse.up()
+  assert(delta(first, await thumb()) > 0.35)
+  await page.keyboard.press("Escape")
+  await page.keyboard.down("w")
+  await page.waitForTimeout(680)
+  await page.keyboard.up("w")
+  console.log("walk difference", delta(img, await thumb()))
+  assert(delta(img, await thumb()) > 5)
+  await page.mouse.move(613, 432)
+  await page.mouse.down()
+  await page.mouse.move(905, 311, { steps: 5 })
+  await page.mouse.up()
+  console.log("dragged camera")
+  await page.keyboard.press("b")
+  assert.equal(await page.locator("#results button").count(), 133)
+  await page.getByRole("button", { name: "Books", exact: true }).click()
+  assert.equal(await page.locator("#results button").count(), 85)
+  await page.fill("#search", "orwell")
+  assert.equal(await page.locator("#results button").count(), 2)
+  await page.click("#results button")
+  console.log("first book", await page.textContent("#detail h2"))
+  await page.click("#next")
+  console.log("second book", await page.textContent("#detail h2"))
+  await page.click("#locate")
+  await page.waitForTimeout(1050)
+  await page.keyboard.press("1")
+  await page.waitForTimeout(1050)
+  let day = await thumb()
+  await page.keyboard.press("l")
+  await page.waitForTimeout(200)
+  assert(delta(day, await thumb()) > 7)
+  console.log("night toggled")
+  await page.keyboard.press("l")
+  await page.keyboard.press("b")
+  await page.locator("#search").fill("")
+  await page.getByRole("button", { name: "All", exact: true }).click()
+  await page.click("#results button")
+  for (let i = 0; i < 133; i++) {
+    assert((await page.textContent("#detail h2")).trim())
+    await page.locator("#next").dispatchEvent("click")
+  }
+  console.log("all 133 objects inspected")
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Escape")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.keyboard.press("1")
+  await page.waitForTimeout(950)
+  await page.keyboard.press("b")
+  await page.fill("#search", "chair")
+  await page.click("#results button")
+  console.log("errors", errors)
+  assert.equal(errors.length, 0)
+} finally {
+  await browser.close()
+}

@@ -1,0 +1,21 @@
+{
+  "name": "supply-bedroom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "bun run build && node qa.mjs",
+    "deploy": "bun run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource/jersey-10": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "sharp": "0.35.6",
+    "wrangler": "4.173.1"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "alexandru-supply-bedroom",
+  "account_id": "630f294bcb2c1e9b751d9fe0655a453a",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash"
+  },
+  "routes": [{ "pattern": "supply-bedroom.alexandru.so", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

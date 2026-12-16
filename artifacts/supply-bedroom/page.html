@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Supply · Bedroom</title><link href="@logo" rel="icon">
+<style>
+@font-face{font-family:Pixel;src:url(@pixel)}@font-face{font-family:Geist;src:url(@sans)}
+*{box-sizing:border-box}body{margin:0;background:#161323;color:#fff7de;font:500 14px Geist,sans-serif;user-select:none;overflow:hidden;overscroll-behavior:none;--gold:#ffce70;--ink:#211b30;--line:#fff3e333;--glass:rgba(26,21,39,.91)}
+canvas{display:block}#world,#shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none}#world{cursor:grab}#shade{pointer-events:none;background:radial-gradient(ellipse farthest-corner,transparent 54%,#25112a34),linear-gradient(#18122750,transparent 19%,transparent 77%,#170f296e)}
+button,input,a{font:inherit;color:inherit;cursor:pointer;border:0;text-decoration:none}button{background:none;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 14px;flex:none}button:hover,a:hover{background:#ffffff1f}button:active{transform:translateY(1px)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffcc67;outline-offset:2px}
+svg{height:19px;width:19px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{position:fixed;top:max(env(safe-area-inset-top),22px);left:26px;right:26px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+header>*{pointer-events:auto}.brand{font:40px/1 Pixel;filter:drop-shadow(0 3px 0 #291c39) drop-shadow(0 1px 10px #180f3060);display:flex;align-items:center;gap:9px;padding:0}.brand img{width:42px;image-rendering:pixelated}.brand small{font:500 18px Geist;letter-spacing:-.4px;border-left:1px solid #fff5ce99;padding-left:15px;margin-left:6px}
+.glass{border:1px solid var(--line);background:var(--glass);box-shadow:0 4px 0 #140c25a3,0 8px 28px #1f133023;backdrop-filter:blur(18px);border-radius:15px}
+.row{display:flex;align-items:center;gap:5px}.tools{gap:10px}.tools .row{padding:4px;gap:0}.tools button{width:40px;height:39px;padding:0}#browse{padding:0 17px;height:48px;width:auto;font-weight:620}
+#browse span{opacity:.68;font-size:12px;font-variant-numeric:tabular-nums}
+nav{position:fixed;bottom:max(25px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:6px;z-index:2}
+nav button{font-weight:580;font-size:15px;gap:8px;padding:0 17px}
+button.on,.gold,.gold:hover,button.on:hover{background:var(--gold);color:#241b2d;box-shadow:inset 0 -3px #d98940}
+#hint{position:fixed;bottom:99px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:600;display:flex;align-items:center;gap:9px;text-shadow:0 1px 5px #171128,0 0 11px #171128;transition:opacity .4s;pointer-events:none}
+#hint i{font-style:normal;font-size:12px;opacity:.65}#hint.mobile,.touch{display:none}
+#mark{position:fixed;pointer-events:none;top:calc(50% - 56px);left:50%;transform:translateX(-50%);max-width:70vw;text-overflow:ellipsis;white-space:nowrap;background:#241b32ed;color:#ffe4ab;border-radius:7px;padding:7px 12px}#mark:after{content:"";position:absolute;top:100%;left:calc(50% - 8px);border:8px solid transparent;border-top-color:var(--gold)}#tip{position:fixed;border-radius:9px;background:#171126eb;border:1px solid #fff4d744;padding:8px 13px;pointer-events:none;max-width:min(340px,82vw);font-size:14px;z-index:3}
+#tip:before{content:'✦';color:var(--gold);margin-right:7px}
+#veil{position:fixed;inset:0;background:#0d061c55;z-index:5}
+aside,section{position:fixed;z-index:6;padding:20px}
+aside{top:14px;bottom:14px;right:14px;width:min(402px,calc(100vw - 28px));display:flex;flex-direction:column;gap:14px}h2{font:40px/.94 Pixel;margin:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:18px}.close{background:#ffffff12;width:38px;height:38px;padding:0}#search{background:#120e21;border:1px solid var(--line);border-radius:9px;width:100%;padding:12px 13px;cursor:text;font-size:16px}#results{overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#726887 transparent}
+#results button{width:100%;text-align:left;justify-content:start;height:auto;padding:9px;white-space:normal;gap:12px}#results img,.thumb{width:40px;height:48px;object-fit:contain;flex:none}.thumb{display:grid;place-items:center;background:#ffffff0b;border-radius:6px;color:var(--gold)}
+#results b{font-weight:600}#results small{display:block;color:#b9afcd;font-size:12px;margin-top:4px}#filters{gap:1px;display:flex;flex-wrap:wrap}#filters button{font-size:13px;height:32px;padding:0 7px}
+section{top:50%;left:50%;transform:translate(-50%,-50%);width:min(480px,94vw);max-height:95dvh;overflow:auto}
+#detail{padding:0;overflow:auto}#detail .head{position:absolute;top:14px;left:16px;right:15px;pointer-events:none}#detail button{pointer-events:auto}#detail .close{background:#211933b8}
+#object{width:100%;height:min(46dvh,400px);touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 70%,#bd96e8,#674687 57%,#352d59)}
+#object canvas{width:100%!important;height:100%!important}#info{padding:22px 24px 24px}#info h2{margin:6px 0 12px;overflow-wrap:anywhere}#detail .bottom{justify-content:space-between;padding-top:15px;margin-top:17px;border-top:1px solid var(--line)}#detail a{padding:10px;font-weight:650;color:var(--gold);border-radius:8px}
+#byline{color:var(--gold);text-transform:uppercase;letter-spacing:1.7px;font-size:12px;font-weight:670}#descr{color:#d7cce5;font-size:14px}.label{font-size:12px;background:#1b1329aa;padding:6px 10px;border-radius:7px}
+#help p{display:flex;justify-content:space-between;margin:0;padding:14px 0;border-bottom:1px solid var(--line);gap:15px}#help p:last-child{border:0}#help b{font-weight:620;color:var(--gold)}
+#loading{position:fixed;inset:0;z-index:20;background:#171329;display:grid;place-items:center;font:38px Pixel;text-align:center}
+[hidden]{display:none!important}
+#joy{position:fixed;left:24px;bottom:108px;background:#18142c5e;border:2px solid #fff2ce70;width:102px;height:102px;border-radius:50%;touch-action:none;align-items:center;justify-content:center}#joy b{width:43px;height:43px;background:#fff0c7ba;border-radius:50%}
+@media(pointer:coarse){#joy{display:flex}#hint{display:none}.touch{display:block}}
+@media(max-width:720px){header{top:14px;left:13px;right:13px}.brand{font-size:30px;gap:5px}.brand img{width:34px}.brand small,#browse span,#full{display:none}.tools{gap:5px}.tools button{width:34px;height:34px}#browse{padding:0 11px;height:43px}nav{width:min(96%,435px);bottom:max(14px,env(safe-area-inset-bottom))}nav button{padding:3px 0;flex:1;font-size:12px;gap:3px;height:50px;flex-direction:column}#hint{font-size:11px;gap:5px}#filters button{padding:0 7px}#info h2{font-size:32px}}
+@media(max-height:550px){nav{bottom:10px}header{top:10px}#hint{display:none}#joy{bottom:78px}#object{height:43dvh}#info{padding:12px 16px!important}#info h2{font-size:29px}#detail .bottom{margin-top:8px;padding-top:7px}}
+</style>
+<body>
+<canvas id="world" aria-label="Walk around the bedroom"></canvas><div id="shade"></div>
+<header><div class="brand"><img src="@logo" alt="">Supply <small>Bedroom</small></div>
+<div class="row tools"><div class="row glass"><button id="light" title="Switch to night (L)"></button><button id="full" title="Fullscreen (F)"></button><button id="guide" title="Controls (?)"></button></div>
+<button class="glass" id="browse" title="Browse items (B)">Items</button></div></header>
+<div id="hint">WASD to walk <i>•</i> Drag to look <i>•</i> Click to inspect</div>
+<nav class="row glass" aria-label="Viewpoints"></nav><div id="joy" class="touch"><b></b></div><div id="mark" hidden></div><div id="tip" hidden></div>
+<div id="veil" hidden></div>
+<aside class="glass" hidden><div class="head"><h2>Items</h2><button class="close" title="Close"></button></div>
+<input id="search" type="search" placeholder="Find an item or author…" aria-label="Search items"><div id="filters"></div><div id="results"></div></aside>
+<section class="glass" id="detail" hidden>
+<div id="object"></div><div class="head"><span class="label">Drag to rotate</span><button class="close" title="Close"></button></div>
+<div id="info"><div id="byline"></div><h2></h2><div id="descr"></div><div class="bottom row"><button class="gold" id="locate">View in room</button><a target="_blank" rel="noopener" id="source">Supply ↗</a><div class="row"><button class="close" id="prev" title="Previous item"></button><button class="close" id="next" title="Next item"></button></div></div></div></section>
+<section class="glass" id="help" hidden><div class="head"><h2>Controls</h2><button class="close" title="Close"></button></div>
+<p>Walk <b>WASD or joystick</b></p><p>Look around <b>Drag or arrow keys</b></p><p>Raise / lower view <b>E / Q</b></p><p>Zoom <b>Scroll or pinch</b></p><p>Inspect an object <b>Click or tap</b></p><p>Change viewpoint <b>1 – 5</b></p><p>Day / night <b>L</b></p><p>Browse items <b>B</b></p><p>Close panel <b>Esc</b></p></section>
+<div id="loading"><div><img src="@logo" width="64" alt=""><br>Building your room…</div></div>
+<script>@bundle</script></body></html>

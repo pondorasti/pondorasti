@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wrangler/
+.venv/
+p.bin
+i.bin
+baked.npz
+*.log
+.DS_Store
