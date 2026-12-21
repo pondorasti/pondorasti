@@ -138,9 +138,7 @@ export function HistoryChart({
           <Value reading={active.reading} />
         </div>
         <Status reading={active.reading} />
-        <div className="date">
-          {formatDate(active.reading.date)} · {active.reading.lab}
-        </div>
+        <div className="date">{formatDate(active.reading.date)}</div>
       </div>
       {rows.length === 1 ? (
         <p className="muted">One measurement in this period.</p>
