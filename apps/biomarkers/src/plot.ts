@@ -2,6 +2,44 @@ import { samplesInUnit, type Marker, type Reading } from "./labs"
 
 export type ChartOptions = { period: "1Y" | "3Y" | "All"; range: boolean }
 
+type LabelAnchor = { x: number; y: number; width: number }
+
+// Pixel offsets from each point's center. Prefer above, then below, then
+// stagger a second row when neighboring collections are close together.
+export function labelOffsets(points: LabelAnchor[], height: number) {
+  const placed: LabelAnchor[] = []
+  return points.map(({ x, y, width }) => {
+    const crossesLine = (offset: number) => {
+      const center = y + offset
+      const radius = width / 2 + 2
+      return points.some((end, i) => {
+        const start = points[i - 1]
+        if (!start || end.x < x - radius || start.x > x + radius) return false
+        // Clip the segment to the width of the label before checking its height.
+        const slope = (end.y - start.y) / (end.x - start.x || 1)
+        const left = start.y + slope * Math.max(0, x - radius - start.x)
+        const right = end.y - slope * Math.max(0, end.x - x - radius)
+        return Math.min(left, right) < center + 8 && Math.max(left, right) > center - 8
+      })
+    }
+    const fits = (offset: number) => {
+      const center = y + offset
+      if (center < -14 || center > height + 3) return false
+      const hitsPoint = points.some(
+        (p) => Math.abs(p.x - x) < width / 2 + 8 && Math.abs(p.y - center) < 16
+      )
+      const hitsLabel = placed.some(
+        (p) => Math.abs(p.x - x) < (width + p.width) / 2 + 4 && Math.abs(p.y - center) < 18
+      )
+      return !hitsPoint && !hitsLabel
+    }
+    const options = [-20, 20, -40, 40, -60, 60].filter(fits)
+    const offset = options.find((d) => !crossesLine(d)) ?? options[0] ?? -20
+    placed.push({ x, y: y + offset, width })
+    return offset
+  })
+}
+
 export function sparklinePlot(marker: Marker, reading: Reading) {
   if (!reading.measure) return []
   // An old report can use different units from the latest report. Always end

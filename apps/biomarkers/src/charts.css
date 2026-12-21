@@ -211,12 +211,17 @@
 .chart-stat .value {
   margin: 3px 0;
 }
+.trend-line {
+  stroke: var(--secondary);
+  stroke-opacity: 0.75;
+  stroke-linejoin: round;
+  fill: none;
+}
 .plot {
   position: relative;
   isolation: isolate;
   height: clamp(170px, 26vh, 282px);
-  margin: 30px 54px 50px 14px;
-  color: var(--accent);
+  margin: 34px 64px 54px 14px;
   touch-action: pan-y;
 }
 .gridline,
@@ -239,7 +244,7 @@
   color: var(--secondary);
 }
 .gridline span {
-  left: calc(100% + 9px);
+  left: calc(100% + 22px);
   transform: translateY(-50%);
 }
 .month,
@@ -248,7 +253,7 @@
   inset-block: 0;
 }
 .month span {
-  top: calc(100% + 8px);
+  top: calc(100% + 13px);
   transform: translateX(-50%);
 }
 .cursor {
@@ -265,12 +270,29 @@
 }
 .point {
   transform: translate(-50%, -50%);
-  background: var(--card);
-  color: inherit;
+  background: currentColor;
   width: 13px;
   height: 13px;
-  border: 3px solid currentColor;
+  border: 2px solid var(--card);
   border-radius: 50%;
+}
+.point[data-limit="true"] {
+  background: var(--card);
+  border: 3px solid currentColor;
+}
+.point-value {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, calc(-50% + var(--offset, -20px)));
+  width: max-content;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, currentColor 68%, var(--text));
+  text-shadow: 0 0 3px var(--card);
 }
 .point::after {
   content: "";
@@ -282,9 +304,6 @@
 }
 .point[aria-pressed="true"] {
   box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 20%, transparent);
-}
-.point[aria-pressed="true"][data-limit="false"] {
-  background: currentColor;
 }
 .range-control {
   display: flex;
@@ -351,10 +370,11 @@
   }
   .plot {
     height: 175px;
-    margin-right: 44px;
+    margin-right: 55px;
   }
   .gridline span,
-  .month span {
+  .month span,
+  .point-value {
     font-size: 11px;
   }
   .point {

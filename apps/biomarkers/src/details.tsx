@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
-import { formatDate, hasChart, type Marker, type Report, type Result } from "./labs"
-import { HistoryChart, RangeBar, ResultTrend, Status, Value } from "./charts"
+import { formatDate, hasChart, type Marker, type Reading, type Report } from "./labs"
+import { HistoryChart, RangeBar, Status, Value } from "./charts"
 import type { ChartOptions } from "./plot"
 import { Icon, markerIcon } from "./icons"
 import { ReportRow } from "./reports"
@@ -23,7 +23,7 @@ export function MarkerDetails({
   const reading = marker.history.find((row) => row.reportKey === sampleKey) ?? marker.latest
   return (
     <>
-      <div className="card" data-color={marker.cat}>
+      <div className="card">
         {hasChart(marker, sampleKey) ? (
           <HistoryChart
             key={period}
@@ -130,14 +130,14 @@ function RecordedData({ marker, sampleKey }: { marker: Marker; sampleKey?: strin
   )
 }
 
-export function ReadingDetails({ marker, reading, report }: Result & { report: Report }) {
+export function ReadingDetails({ reading, report }: { reading: Reading; report: Report }) {
   const { measure } = reading
   return (
     <>
       <div className="card group reading-detail">
         <div className="row reading-value">
           <Value reading={reading} />
-          <ResultTrend marker={marker} reading={reading} />
+          <RangeBar reading={reading} />
         </div>
         {measure && (
           <div className="row">

@@ -1,6 +1,26 @@
 import { expect, test } from "vite-plus/test"
 import { hasChart, markerById, markers } from "./labs"
-import { historyPlot, sparklinePlot } from "./plot"
+import { historyPlot, labelOffsets, sparklinePlot } from "./plot"
+
+test("chart labels stay above isolated readings and stagger when the chart narrows", () => {
+  const point = { x: 0, y: 70, width: 24 }
+  expect(labelOffsets([point, { ...point, x: 80 }], 175)).toEqual([-20, -20])
+  expect(labelOffsets([point, { ...point, x: 18 }], 175)).toEqual([-20, 20])
+})
+
+test("chart labels avoid steep lines and stay clear of the date axis", () => {
+  expect(
+    labelOffsets(
+      [
+        { x: 0, y: 100, width: 18 },
+        { x: 20, y: 30, width: 18 }
+      ],
+      175
+    )
+  ).toEqual([20, -20])
+  const low = { x: 0, y: 160, width: 22 }
+  expect(labelOffsets([low, { ...low, x: 15 }], 175)).toEqual([-20, -40])
+})
 
 test("sparklines show the last three comparable samples through the selected report", () => {
   const marker = markerById.get("ferritin")!

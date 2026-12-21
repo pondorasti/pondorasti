@@ -1,7 +1,7 @@
 import { Button } from "@base-ui/react/button"
-import { useMemo, useState } from "react"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { formatDate, outside, type Marker, type Reading, type Result, type Sample } from "./labs"
-import { historyPlot, sparklinePlot, type ChartOptions } from "./plot"
+import { historyPlot, labelOffsets, sparklinePlot, type ChartOptions } from "./plot"
 
 const formatNumber = (n: number) => Number(n.toPrecision(6)).toString()
 
@@ -24,6 +24,10 @@ function sampleLabel(reading: Sample) {
   return `${formatDate(reading.date)}, ${reading.lab}, ${reading.text} ${unit}, ${reading.status}, reference range ${range}`
 }
 
+function pointColor(reading: Sample) {
+  return outside(reading) ? "var(--orange)" : "var(--green)"
+}
+
 export function ResultTrend({ marker, reading }: Result) {
   if (!reading.measure) return null
   const points = sparklinePlot(marker, reading)
@@ -37,17 +41,15 @@ export function ResultTrend({ marker, reading }: Result) {
       {points.length > 0 && (
         <svg width="70" height="24" viewBox="0 0 70 24" role="img" aria-label={label}>
           <polyline
+            className="trend-line"
             points={points.map(({ x, y }) => `${x},${y}`).join(" ")}
-            fill="none"
-            stroke="var(--secondary)"
-            strokeOpacity="0.75"
             strokeWidth="1.4"
           />
           {points.map(({ reading: sample, x, y }, i) => (
             <g key={sample.reportKey} transform={`translate(${x} ${y})`}>
               <circle
                 r={i === points.length - 1 ? 3.9 : 3.3}
-                fill={outside(sample) ? "var(--orange)" : "var(--green)"}
+                fill={pointColor(sample)}
                 stroke="var(--card)"
                 strokeWidth="2"
                 paintOrder="stroke"
@@ -104,6 +106,26 @@ export function HistoryChart({
     () => historyPlot(marker, period),
     [marker, period]
   )
+  const plot = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const chart = plot.current
+    if (!chart) return
+    const values = chart.querySelectorAll<HTMLElement>(".point-value")
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      const offsets = labelOffsets(
+        points.map(({ x, y }, i) => ({
+          x: (x * width) / 100,
+          y: (y * height) / 100,
+          width: values[i].offsetWidth
+        })),
+        height
+      )
+      values.forEach((value, i) => value.style.setProperty("--offset", offsets[i] + "px"))
+    })
+    observer.observe(chart)
+    return () => observer.disconnect()
+  }, [points])
   const reportIndex = rows.findIndex((row) => row.reportKey === sampleKey)
   const selected = hovered ?? (reportIndex < 0 ? undefined : reportIndex)
   const active = selected === undefined ? points.at(-1)! : points[selected]
@@ -124,6 +146,7 @@ export function HistoryChart({
         <p className="muted">One measurement in this period.</p>
       ) : (
         <div
+          ref={plot}
           className="plot"
           onPointerLeave={() => select(undefined)}
           onPointerMove={(e) => {
@@ -149,10 +172,8 @@ export function HistoryChart({
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             {range && <path className="range-band" d={band} />}
             <polyline
-              stroke="currentColor"
-              strokeWidth="3"
-              fill="none"
-              strokeLinejoin="round"
+              className="trend-line"
+              strokeWidth="2"
               vectorEffect="non-scaling-stroke"
               points={line}
             />
@@ -165,11 +186,15 @@ export function HistoryChart({
               data-limit={!!reading.measure.limit}
               aria-pressed={selected === i}
               aria-label={sampleLabel(reading)}
-              style={{ left: x + "%", top: y + "%" }}
+              style={{ left: x + "%", top: y + "%", color: pointColor(reading) }}
               onClick={() => select(i)}
               onFocus={() => select(i)}
               onBlur={() => select(undefined)}
-            />
+            >
+              <span className="point-value" aria-hidden>
+                {reading.text}
+              </span>
+            </Button>
           ))}
         </div>
       )}
