@@ -2,8 +2,8 @@ import { Drawer } from "@base-ui/react/drawer"
 import { Toolbar } from "@base-ui/react/toolbar"
 import { Toggle } from "@base-ui/react/toggle"
 import { ToggleGroup } from "@base-ui/react/toggle-group"
-import { Link, useCanGoBack, useRouter } from "@tanstack/react-router"
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
+import { Link } from "@tanstack/react-router"
+import { lazy, Suspense, type ReactNode } from "react"
 import { Icon } from "./icons"
 import { CATS, type Marker, type Reading, type Report } from "./labs"
 import type { ChartOptions } from "./plot"
@@ -62,53 +62,6 @@ export function ChartTools({
         <span>Range</span>
       </Toolbar.Button>
     </>
-  )
-}
-
-function HistoryButtons() {
-  const { history } = useRouter()
-  const canGoBack = useCanGoBack()
-  const [canGoForward, setCanGoForward] = useState(() => window.navigation?.canGoForward ?? false)
-  useEffect(() => {
-    const navigation = window.navigation
-    if (navigation) {
-      const update = () => setCanGoForward(navigation.canGoForward)
-      navigation.addEventListener("currententrychange", update)
-      return () => navigation.removeEventListener("currententrychange", update)
-    }
-    // Older browsers expose no forward count. A push discards the old forward branch.
-    let lastIndex = history.location.state.__TSR_index
-    return history.subscribe(({ location, action }) => {
-      const index = location.state.__TSR_index
-      lastIndex = action.type === "PUSH" ? index : Math.max(lastIndex, index)
-      setCanGoForward(index < lastIndex)
-    })
-  }, [history])
-  return (
-    <Toolbar.Group className="tool-history" aria-label="History">
-      <Toolbar.Button
-        tabIndex={0}
-        className="back"
-        aria-label="Back"
-        title="Back"
-        disabled={!canGoBack}
-        focusableWhenDisabled={false}
-        onClick={() => history.back()}
-      >
-        <Icon name="back" size={toolbarIconSize} />
-      </Toolbar.Button>
-      <Toolbar.Button
-        tabIndex={0}
-        className="forward"
-        aria-label="Forward"
-        title="Forward"
-        disabled={!canGoForward}
-        focusableWhenDisabled={false}
-        onClick={() => history.forward()}
-      >
-        <Icon name="next" size={toolbarIconSize} />
-      </Toolbar.Button>
-    </Toolbar.Group>
   )
 }
 
@@ -226,7 +179,6 @@ export function DashboardToolbar({
         <SearchButton search={search} />
       </div>
       <div className="toolbar-main" data-detail={detail}>
-        <HistoryButtons />
         <div className="toolbar-path">
           {marker && reading ? (
             <Toolbar.Link

@@ -29,7 +29,6 @@
 .toolbar-path,
 .toolbar-actions,
 .tool,
-.tool-history,
 .tool-segments {
   display: flex;
   align-items: center;
@@ -147,7 +146,6 @@
   flex: none;
 }
 .dashboard-toolbar .tool,
-.tool-history,
 .tool-segments {
   height: var(--tool-size);
   border-radius: 999px;
@@ -165,47 +163,6 @@
   width: var(--tool-size);
   padding: 0;
 }
-.tool-history {
-  padding: 0;
-  gap: 0;
-}
-@media (prefers-color-scheme: dark) {
-  .tool-history {
-    --glass: #ffffff34;
-  }
-}
-.tool-history::before {
-  content: "";
-  width: 1px;
-  height: 55%;
-  background: color-mix(in srgb, var(--text) 26%, transparent);
-}
-.tool-history button {
-  width: var(--tool-size);
-  height: 100%;
-  color: inherit;
-  border: 4px solid transparent;
-  border-radius: inherit;
-  background-clip: padding-box;
-}
-.tool-history .back {
-  order: -1;
-  border-right-width: 2px;
-  padding-right: 2px;
-}
-.tool-history .forward {
-  border-left-width: 2px;
-  padding-left: 2px;
-}
-.tool-history .symbol[data-symbol] {
-  margin: 0;
-  color: inherit;
-}
-.tool-history button:disabled {
-  cursor: default;
-  color: color-mix(in srgb, var(--text) 30%, transparent);
-}
-.tool-history button:focus-visible,
 .tool-segments button:focus-visible {
   outline-offset: -2px;
 }
@@ -217,18 +174,6 @@
   .dashboard-toolbar .tool:hover {
     --glass: var(--glass-hover);
   }
-  .tool-history button:enabled:hover {
-    background-color: light-dark(#0000000d, #ffffff1a);
-  }
-  .tool-history:has(button:enabled:hover)::before {
-    opacity: 0;
-  }
-}
-.tool-history:has(button:enabled:active)::before {
-  opacity: 0;
-}
-.dashboard-toolbar .tool-history button:enabled:active {
-  background-color: light-dark(#00000019, #ffffff48);
 }
 .dashboard-toolbar .tool:active {
   --glass: var(--glass-pressed);
@@ -237,11 +182,7 @@
     0 1px 6px #0002;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tool-history::before {
-    transition: opacity 150ms ease-out;
-  }
   .dashboard-toolbar .tool,
-  .tool-history button,
   .tool-segments button {
     transition:
       background-color 150ms ease-out,
@@ -253,7 +194,6 @@
     transition: color 150ms ease-out;
   }
   .dashboard-toolbar .tool:active,
-  .tool-history button:enabled:active,
   .tool-segments button:active {
     transition-duration: 85ms;
     transition-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1);

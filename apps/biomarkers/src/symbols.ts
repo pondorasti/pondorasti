@@ -6,7 +6,6 @@ export const symbols = {
   search: "magnifyingglass",
   sidebar: "sidebar.left",
   next: "chevron.right",
-  back: "chevron.left",
   external: "arrow.up.right",
   heart: "heart.fill",
   liver: "cross.case.fill",
