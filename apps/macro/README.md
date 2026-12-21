@@ -161,7 +161,7 @@ chart.
 
 `src/config.ts` holds the targets (2,500 kcal, 110 g protein, 20 g fiber and 10,000 steps
 a day; change `TARGETS.steps` for a different step goal), the
-weight goals (125 lb by the end of 2026, 145 lb by the end of 2027), the time zone, the
+weight goals (125 lb by the end of 2026, 140 lb by the end of 2027), the time zone, the
 morning cutoff, the rolling-average window (7 calendar days), the estimate window (28
 days), and how many days and weeks the dashboard shows.
 

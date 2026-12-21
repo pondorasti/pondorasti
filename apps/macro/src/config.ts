@@ -10,7 +10,7 @@ export const TARGETS = {
 /** Morning-weight goals: the trend weight to reach, in kilograms, and the date it's due. */
 export const GOALS = [
   { label: "125 lb", kg: 56.7, by: "2026-12-31" },
-  { label: "145 lb", kg: 65.77, by: "2027-12-31" }
+  { label: "140 lb", kg: 63.5, by: "2027-12-31" }
 ] as const
 
 /** Calendar days of food, energy and weigh-ins behind the gain-rate and maintenance estimates. */
