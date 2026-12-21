@@ -137,12 +137,12 @@ const secrets: IProject[] = [
     preview: "/images/projects/StonkScorer.webp",
   },
   {
-    name: "og-personal-website",
+    name: "personal-website-v1",
     description: "My first proper personal website",
     month: "September",
     year: 2019,
-    href: "https://alexandru.so/secrets/og-personal-website",
-    preview: "/images/projects/og-personal-website.png",
+    href: "https://alexandru.so/secrets/personal-website-v1",
+    preview: "/images/projects/personal-website-v1.png",
   },
   {
     name: "Envision",

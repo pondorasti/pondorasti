@@ -78,20 +78,20 @@ export default withMDX({
         destination: "/secrets/90s-portfolio/index.html",
       },
       {
-        source: "/secrets/og-personal-website",
-        destination: "/secrets/og-personal-website/index.html",
+        source: "/secrets/personal-website-v1",
+        destination: "/secrets/personal-website-v1/index.html",
       },
       {
-        source: "/secrets/og-personal-website/apps",
-        destination: "/secrets/og-personal-website/apps/index.html",
+        source: "/secrets/personal-website-v1/apps",
+        destination: "/secrets/personal-website-v1/apps/index.html",
       },
       {
-        source: "/secrets/og-personal-website/awards",
-        destination: "/secrets/og-personal-website/awards/index.html",
+        source: "/secrets/personal-website-v1/awards",
+        destination: "/secrets/personal-website-v1/awards/index.html",
       },
       {
-        source: "/secrets/og-personal-website/experience",
-        destination: "/secrets/og-personal-website/experience/index.html",
+        source: "/secrets/personal-website-v1/experience",
+        destination: "/secrets/personal-website-v1/experience/index.html",
       },
       {
         source: "/secrets/national-day",
