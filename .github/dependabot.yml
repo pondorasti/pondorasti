@@ -1,40 +1,19 @@
 version: 2
 
-# Only used to scope Dependabot security updates (enabled in repo settings).
-# `open-pull-requests-limit: 0` keeps routine version-update PRs off.
-#
-# `exclude-paths` and `open-pull-requests-limit` only affect version updates,
-# so they can't stop security PRs. `ignore` does apply to security updates, so
-# artifacts/ gets its own blocks that ignore every dependency.
-# Blocks for one ecosystem must not overlap, and `directories` can't be
-# negated, so the main blocks list the remaining top-level directories instead
-# of "/**".
+# Keep routine version PRs off. Security updates stay enabled in repository settings.
+# When adding an artifact, also add its manifest to the GitHub auto-triage rule
+# "Ignore dependency alerts for archived projects in artifacts".
 updates:
   - package-ecosystem: npm
-    directories: ["/", "/apps/**", "/packages/**"]
+    directory: "/"
+    exclude-paths: ["artifacts/**"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
 
   - package-ecosystem: bun
-    directories: ["/", "/apps/**", "/packages/**"]
+    directory: "/"
+    exclude-paths: ["artifacts/**"]
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
-
-  # Suppress security and version PRs for artifacts/.
-  - package-ecosystem: npm
-    directories: ["/artifacts/**"]
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "*"
-
-  - package-ecosystem: bun
-    directories: ["/artifacts/**"]
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "*"
