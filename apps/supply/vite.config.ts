@@ -13,7 +13,7 @@ export default defineConfig({
       fileURLToPath(new URL("./content", import.meta.url)),
       fileURLToPath(new URL("./og", import.meta.url))
     ),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({ types: { generate: false }, viteEnvironment: { name: "ssr" } }),
     tailwindcss(),
     tanstackStart(),
     react()

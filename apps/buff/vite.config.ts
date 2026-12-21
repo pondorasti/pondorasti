@@ -11,7 +11,7 @@ export default defineConfig({
     }
   },
   plugins: lazyPlugins(() => [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({ types: { generate: false }, viteEnvironment: { name: "ssr" } }),
     tailwindcss(),
     tanstackStart(),
     react()

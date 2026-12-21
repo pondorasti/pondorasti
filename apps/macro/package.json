@@ -7,9 +7,9 @@
     "build": "vp build",
     "preview": "vp preview",
     "deploy": "bun run build && wrangler deploy",
-    "typecheck": "wrangler types --check && vp check --no-fmt --no-lint",
+    "typecheck": "wrangler types --include-main-module=false --check && vp check --no-fmt --no-lint",
     "test": "vp test run",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "wrangler types --include-main-module=false",
     "images": "bun scripts/images.ts"
   },
   "dependencies": {

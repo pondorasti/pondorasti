@@ -5,3 +5,4 @@
 .dev.vars.*
 !.dev.vars.example
 coverage/
+.cloudflare/
