@@ -1,12 +1,12 @@
 /**
- * Sync `current` load values in apps/buff/src/data.ts from actual Hevy logs.
+ * Sync `current` load values in src/data.ts from actual Hevy logs.
  *
- *   bun apps/buff/scripts/hevy-sync.ts          # rewrite data.ts
- *   bun apps/buff/scripts/hevy-sync.ts --dry    # show what would change
+ *   bun scripts/hevy-sync.ts          # rewrite data.ts
+ *   bun scripts/hevy-sync.ts --dry    # show what would change
  *
  * Current = top working-set weight from the most recent workout containing
  * the exercise. Rows whose exercises have never been logged are left alone.
- * Run from repo root (bun loads .env for HEVY_API_KEY).
+ * Run from the Buff directory (Bun loads .env for HEVY_API_KEY).
  */
 import { readFileSync, writeFileSync } from "node:fs"
 import { loads, loadRowExercises, type ExerciseId } from "../src/data"

@@ -3,11 +3,11 @@ Builds public/models/body.glb (the rigged human used by the /form pages) from
 Quaternius' "Universal Base Characters [Standard]" pack (CC0 1.0).
 
   1. Download the free pack: https://quaternius.itch.io/universal-base-characters
-  2. Unzip it somewhere, then run:
+  2. Unzip it somewhere, then run from the Buff directory:
 
      blender --background --factory-startup \
-       --python apps/buff/scripts/build-body-model.py -- \
-       "/path/to/Universal Base Characters[Standard]" apps/buff/public/models/body.glb
+       --python scripts/build-body-model.py -- \
+       "/path/to/Universal Base Characters[Standard]" public/models/body.glb
 
 What it does: imports the male base body (UE-mannequin style skeleton), parents
 the "Simple Parted" hairstyle to the head bone, downsizes the textures and

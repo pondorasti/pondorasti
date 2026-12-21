@@ -1,13 +1,13 @@
 /**
  * Shared Hevy API client for the buff scripts (import, sync, ad-hoc edits).
- * Run scripts from the repo root so bun auto-loads .env (HEVY_API_KEY).
+ * Run scripts from the Buff directory so Bun auto-loads .env (HEVY_API_KEY).
  */
 
 const API = "https://api.hevyapp.com/v1"
 const KEY = process.env.HEVY_API_KEY
 
 if (!KEY) {
-  console.error("✗ HEVY_API_KEY not set — run from repo root so bun loads .env")
+  console.error("✗ HEVY_API_KEY not set — run from the Buff directory so Bun loads .env")
   process.exit(1)
 }
 

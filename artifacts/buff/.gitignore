@@ -1,0 +1,10 @@
+.wrangler/
+.output/
+.tanstack/
+.cloudflare/
+
+node_modules/
+dist/
+.env
+.env.local
+.dev.vars

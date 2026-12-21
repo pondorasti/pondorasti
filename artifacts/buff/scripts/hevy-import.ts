@@ -1,10 +1,10 @@
 /**
- * Import the buff routine (apps/buff/src/data.ts) into Hevy as 5 routines.
+ * Import the buff routine (src/data.ts) into Hevy as 5 routines.
  *
- *   bun apps/buff/scripts/hevy-import.ts --dry   # print resolved plan, no writes
- *   bun apps/buff/scripts/hevy-import.ts         # create folder + routines
+ *   bun scripts/hevy-import.ts --dry   # print resolved plan, no writes
+ *   bun scripts/hevy-import.ts         # create folder + routines
  *
- * Run from the repo root so bun auto-loads .env (HEVY_API_KEY).
+ * Run from the Buff directory so Bun auto-loads .env (HEVY_API_KEY).
  * Idempotent: routines whose titles already exist are skipped.
  */
 import { days, loadsForExercise, type DayItem, type ExerciseId } from "../src/data"

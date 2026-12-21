@@ -10,7 +10,6 @@ export default defineConfig({
       "artifacts/**",
       "bun.lock",
       "**/*.html",
-      "apps/buff/docs/history/**",
       "**/routeTree.gen.ts",
       "**/worker-configuration.d.ts",
       "apps/supply/drizzle/meta/**",

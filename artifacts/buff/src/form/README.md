@@ -34,7 +34,7 @@ form/
    Put a seat under `seated()` with `seatProps()` (its top is `SEAT_HEIGHT`, measured on the mesh).
    Give boxes that the body rests on `contact: "seat" | "back" | "feet"` so the checks verify it.
 5. Add `props` if the movement needs equipment: boxes (seats, pads), `cable`s, a `bar` or a `band` between `"gripL"`/`"gripR"`, and `pulley`s. Cables and bars follow the hands every frame.
-6. Run `bun run test` in `apps/buff`. Every movement is checked at 50 frames per loop, for both
+6. Run `bun run test` in `artifacts/buff`. Every movement is checked at 50 frames per loop, for both
    variants, on the real skinned mesh. It fails if anything is physically wrong (below).
    `FORM_REPORT=1 bun run test` prints every problem with the frames where it happens.
 7. Run `bun run dev`, open `/form/<id>`, and step through with the scrubber from the Front,
