@@ -204,6 +204,9 @@
   font-size: inherit;
   letter-spacing: inherit;
 }
+.caption .status:not(.attention) {
+  color: inherit;
+}
 .chart-stat .value {
   margin: 3px 0;
 }
