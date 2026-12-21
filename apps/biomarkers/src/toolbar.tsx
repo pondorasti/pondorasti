@@ -10,6 +10,7 @@ import type { ChartOptions } from "./plot"
 
 const toolbarIconSize = 18
 
+// Explicit tab stops keep every control reachable by Tab alongside Base UI's arrow navigation.
 export function ChartTools({
   period,
   range,
@@ -26,17 +27,18 @@ export function ChartTools({
           if (next) change({ period: next, range })
         }}
       >
-        <Toggle value="1Y" title="Last year">
+        <Toggle tabIndex={0} value="1Y" title="Last year">
           1Y
         </Toggle>
-        <Toggle value="3Y" title="Last three years">
+        <Toggle tabIndex={0} value="3Y" title="Last three years">
           3Y
         </Toggle>
-        <Toggle value="All" title="All measurements">
+        <Toggle tabIndex={0} value="All" title="All measurements">
           All
         </Toggle>
       </ToggleGroup>
       <Toolbar.Button
+        tabIndex={0}
         className="tool tool-range"
         aria-label="Reference range"
         aria-pressed={range}
@@ -85,6 +87,7 @@ function HistoryButtons() {
   return (
     <Toolbar.Group className="tool-history" aria-label="History">
       <Toolbar.Button
+        tabIndex={0}
         className="back"
         aria-label="Back"
         title="Back"
@@ -95,6 +98,7 @@ function HistoryButtons() {
         <Icon name="back" size={toolbarIconSize} />
       </Toolbar.Button>
       <Toolbar.Button
+        tabIndex={0}
         className="forward"
         aria-label="Forward"
         title="Forward"
@@ -120,6 +124,7 @@ function SidebarButton({
   const label = expanded ? "Hide sidebar" : "Show sidebar"
   return (
     <Toolbar.Button
+      tabIndex={0}
       className="tool tool-circle"
       title={label}
       aria-label={label}
@@ -135,6 +140,7 @@ function SidebarButton({
 function SearchButton({ search }: { search: () => void }) {
   return (
     <Toolbar.Button
+      tabIndex={0}
       className="tool tool-circle"
       aria-label="Search"
       title="Search (⌘K)"
@@ -162,6 +168,7 @@ const DocumentMenu = lazy(() => import("./document-menu"))
 function OriginalPDF({ href }: { href: string }) {
   return (
     <Toolbar.Link
+      tabIndex={0}
       href={href}
       target="_blank"
       rel="noreferrer"
@@ -223,6 +230,7 @@ export function DashboardToolbar({
         <div className="toolbar-path">
           {marker && reading ? (
             <Toolbar.Link
+              tabIndex={0}
               render={
                 <Link
                   to="/results/$id"
@@ -236,13 +244,18 @@ export function DashboardToolbar({
           ) : (
             marker && (
               <Toolbar.Link
+                tabIndex={0}
                 render={<Link to="/categories/$category" params={{ category: marker.cat }} />}
               >
                 {CATS[marker.cat].name}
               </Toolbar.Link>
             )
           )}
-          {report && <Toolbar.Link render={<Link to="/reports" />}>Lab Reports</Toolbar.Link>}
+          {report && (
+            <Toolbar.Link tabIndex={0} render={<Link to="/reports" />}>
+              Lab Reports
+            </Toolbar.Link>
+          )}
           {detail && <Icon name="next" size={12} />}
           <span className="toolbar-title">{title}</span>
         </div>

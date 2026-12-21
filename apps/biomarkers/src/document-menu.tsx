@@ -7,6 +7,7 @@ export default function DocumentMenu({ report }: { report: Report }) {
   return (
     <Menu.Root>
       <Toolbar.Button
+        tabIndex={0}
         render={<Menu.Trigger />}
         className="tool source-button"
         aria-label="Open Original PDFs"
