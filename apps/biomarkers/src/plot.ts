@@ -1,6 +1,28 @@
-import type { Marker } from "./labs"
+import { samplesInUnit, type Marker, type Reading } from "./labs"
 
 export type ChartOptions = { period: "1Y" | "3Y" | "All"; range: boolean }
+
+export function sparklinePlot(marker: Marker, reading: Reading) {
+  if (!reading.measure) return []
+  // An old report can use different units from the latest report. Always end
+  // at this exact reading, even if another lab collected a sample the same day.
+  const { unit, low, high, floor } = reading.measure
+  const earlier = marker.history.filter((row) => row.date < reading.date)
+  const rows = [...samplesInUnit(earlier, unit).slice(-2), reading]
+  if (rows.length < 2) return []
+
+  const values = rows.map((row) => row.measure.n)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  // Keep small fluctuations from filling the entire 14px plot height.
+  const span = Math.max(max - min, max * 0.06, floor ? 0 : (high - low) * 0.05) || 1
+  const midpoint = (min + max) / 2
+  return rows.map((row, i) => ({
+    reading: row,
+    x: 5 + (60 * i) / (rows.length - 1),
+    y: 12 + ((midpoint - row.measure.n) / span) * 14
+  }))
+}
 
 function periodRows(marker: Marker, period: ChartOptions["period"]) {
   if (period === "All") return marker.series

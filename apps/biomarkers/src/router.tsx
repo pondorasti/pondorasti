@@ -226,7 +226,7 @@ const readingRoute = createRoute({
     const { marker, reading, report } = readingRoute.useLoaderData()
     return (
       <Page title={marker.name} documentTitle={`${marker.name} · ${formatDate(reading.date)}`}>
-        <ReadingDetails reading={reading} report={report} />
+        <ReadingDetails marker={marker} reading={reading} report={report} />
       </Page>
     )
   }

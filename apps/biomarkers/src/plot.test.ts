@@ -1,6 +1,36 @@
 import { expect, test } from "vite-plus/test"
 import { hasChart, markerById, markers } from "./labs"
-import { historyPlot } from "./plot"
+import { historyPlot, sparklinePlot } from "./plot"
+
+test("sparklines show the last three comparable samples through the selected report", () => {
+  const marker = markerById.get("ferritin")!
+  const latest = sparklinePlot(marker, marker.latest)
+  expect(latest.map(({ reading }) => reading)).toEqual(marker.series.slice(-3))
+  const earlier = marker.series[2]
+  const points = sparklinePlot(marker, earlier)
+  expect(points.map(({ reading }) => reading)).toEqual(marker.series.slice(0, 3))
+  expect(points.map(({ x }) => x)).toEqual([5, 35, 65])
+  expect(points[1].y).toBeLessThan(points[2].y)
+})
+
+test("sparklines preserve each lab's range and omit single or qualitative readings", () => {
+  const marker = markerById.get("ag_ratio")!
+  const [first, second] = marker.series
+  expect(sparklinePlot(marker, first)).toEqual([])
+  const points = sparklinePlot(marker, second)
+  expect(points.map(({ reading }) => reading.status)).toEqual(["Above Range", "In Range"])
+  expect(points.map(({ x }) => x)).toEqual([5, 65])
+  const qualitative = markerById.get("ana")!
+  expect(sparklinePlot(qualitative, qualitative.latest)).toEqual([])
+})
+
+test("sparklines handle flat limits and exclude incompatible units", () => {
+  const marker = markerById.get("crp")!
+  const points = sparklinePlot(marker, marker.latest)
+  expect(points.map(({ reading }) => reading.text)).toEqual(["<1", "<1"])
+  expect(points.map(({ y }) => y)).toEqual([12, 12])
+  expect(sparklinePlot(marker, marker.series[0])).toEqual([])
+})
 
 test("chart periods end at the latest measurement, even for older datasets", () => {
   const marker = markerById.get("ferritin")!

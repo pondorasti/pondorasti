@@ -16,7 +16,9 @@ All readings and report metadata live in `src/data.ts`. Lab logos and original d
 - [Lab Reports](http://localhost:5190/reports) shows miniature distribution bars. Hover over a bar for exact counts or open the report for the full breakdown. The [compact counts version](http://localhost:5190/reports?view=counts) shows result totals and highlights out-of-range counts in orange. Both views exclude separate allergy lists from the counts.
 - The toolbar stays visible while scrolling. Chart periods and range shading are saved in the URL. Use the arrow keys to move between toolbar controls.
 - Latest Panel covers one collection. Out of Range uses the latest reading for each biomarker across all panels, regardless of age. Back in Range shows biomarkers whose latest test was in range within the past 12 months and whose immediately preceding test was out of range, even if that earlier test was older.
-- Miniature range bars use the reading and reference range from the selected report. Summary and result lists use each biomarker’s latest reading and its reference range. Green marks the reference interval and orange marks values outside it. A hollow dot marks a reported limit such as <1. Hover over a bar to see the reference range. Full charts use elapsed time, with periods ending at the last measurement. The green band and status use each result’s original reference range. Where limits differ, the shading switches halfway between the two measurements, at the same point as the hover selection. Measurements with incompatible units stay in the history and are omitted from the chart.
+- Sparklines show up to three comparable measurements, oldest to newest, evenly spaced. The larger dot is the displayed result. On lab reports and individual results, the trend ends at that collection. A single numeric reading shows only its status. Hover over a trend for dates, values, and reference ranges.
+- All Recorded Data keeps a miniature range bar for each numeric reading. In both views, green means in range and orange means outside that reading’s own reference range. A hollow dot marks a reported limit such as <1.
+- Full charts use elapsed time, with periods ending at the last measurement. The green band and status use each result’s original reference range. Where limits differ, the shading switches halfway between the two measurements, at the same point as the hover selection. Measurements with incompatible units stay in the history and are omitted from the chart.
 
 ## Navigation and controls
 
@@ -39,7 +41,7 @@ bun run --cwd apps/biomarkers build
 ```
 
 - `src/labs.ts` adapts the local records into marker histories and reports. Always identify a collection by provider and date. Use the same reading for the displayed value, status and reference range.
-- `src/plot.ts` computes chart coordinates, shading and pointer selection. `src/charts.tsx` renders the plot and the range indicators shared by lists and detail pages.
+- `src/plot.ts` computes chart coordinates, shading and pointer selection. `src/charts.tsx` renders the full chart, sparklines, and range bars.
 - `src/router.tsx` owns URL validation, lookups and scroll restoration. `src/layout.tsx` owns the sidebar, toolbar and command palette.
 - Tests check the local dataset and PDF paths. When adding records, keep every reading linked to a report and check for changed unit conventions and reference ranges.
 

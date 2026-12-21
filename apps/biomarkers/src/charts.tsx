@@ -1,7 +1,7 @@
 import { Button } from "@base-ui/react/button"
 import { useMemo, useState } from "react"
-import { formatDate, outside, type Marker, type Reading, type Sample } from "./labs"
-import { historyPlot, type ChartOptions } from "./plot"
+import { formatDate, outside, type Marker, type Reading, type Result, type Sample } from "./labs"
+import { historyPlot, sparklinePlot, type ChartOptions } from "./plot"
 
 const formatNumber = (n: number) => Number(n.toPrecision(6)).toString()
 
@@ -17,6 +17,48 @@ export function Value({ reading }: { reading: Reading }) {
 export function Status({ reading }: { reading: Reading }) {
   if (!reading.measure) return null
   return <span className={outside(reading) ? "status attention" : "status"}>{reading.status}</span>
+}
+
+function sampleLabel(reading: Sample) {
+  const { unit, range } = reading.measure
+  return `${formatDate(reading.date)}, ${reading.lab}, ${reading.text} ${unit}, ${reading.status}, reference range ${range}`
+}
+
+export function ResultTrend({ marker, reading }: Result) {
+  if (!reading.measure) return null
+  const points = sparklinePlot(marker, reading)
+  const label = points.length
+    ? points.map((point) => sampleLabel(point.reading)).join("\n")
+    : sampleLabel(reading)
+
+  return (
+    <span className="range-indicator" title={label}>
+      <Status reading={reading} />
+      {points.length > 0 && (
+        <svg width="70" height="24" viewBox="0 0 70 24" role="img" aria-label={label}>
+          <polyline
+            points={points.map(({ x, y }) => `${x},${y}`).join(" ")}
+            fill="none"
+            stroke="var(--secondary)"
+            strokeOpacity="0.75"
+            strokeWidth="1.4"
+          />
+          {points.map(({ reading: sample, x, y }, i) => (
+            <g key={sample.reportKey} transform={`translate(${x} ${y})`}>
+              <circle
+                r={i === points.length - 1 ? 3.9 : 3.3}
+                fill={outside(sample) ? "var(--orange)" : "var(--green)"}
+                stroke="var(--card)"
+                strokeWidth="2"
+                paintOrder="stroke"
+              />
+              {sample.measure.limit && <circle r="1.7" fill="var(--card)" />}
+            </g>
+          ))}
+        </svg>
+      )}
+    </span>
+  )
 }
 
 export function RangeBar({ reading }: { reading: Reading }) {
@@ -122,7 +164,7 @@ export function HistoryChart({
               className="point"
               data-limit={!!reading.measure.limit}
               aria-pressed={selected === i}
-              aria-label={`${formatDate(reading.date)}, ${reading.lab}, ${reading.text} ${reading.measure.unit}, ${reading.status}, reference range ${reading.measure.range}`}
+              aria-label={sampleLabel(reading)}
               style={{ left: x + "%", top: y + "%" }}
               onClick={() => select(i)}
               onFocus={() => select(i)}

@@ -54,6 +54,14 @@ function canonicalUnit(unit: string) {
   return unit.replace(/^IU\//, "U/").replace(/^(mc|µ|μ)g\//, "ug/")
 }
 
+// Histories are newest first, while both charts run from oldest to newest.
+export function samplesInUnit(history: Reading[], unit: string) {
+  const target = canonicalUnit(unit)
+  return history
+    .filter((r): r is Sample => !!r.measure && canonicalUnit(r.measure.unit) === target)
+    .reverse()
+}
+
 export const markers = Object.entries(REC)
   .map(([id, rows]) => {
     const { n: name, cat, fd } = M[id]
@@ -61,11 +69,7 @@ export const markers = Object.entries(REC)
       .map((row) => toReading(row, fd === "good-floor"))
       .sort((a, b) => b.date.localeCompare(a.date))
     const latest = history[0]
-    const unit = canonicalUnit(latest.measure?.unit ?? "")
-    // The table is newest first. Plot compatible measurements in chronological order.
-    const series = history
-      .filter((r): r is Sample => !!r.measure && canonicalUnit(r.measure.unit) === unit)
-      .reverse()
+    const series = samplesInUnit(history, latest.measure?.unit ?? "")
     return { id, name, cat, history, latest, series }
   })
   .sort((a, b) => a.name.localeCompare(b.name, "en"))
