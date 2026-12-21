@@ -7,7 +7,7 @@ interface IProject {
   preview?: string
 }
 
-const secrets: IProject[] = [
+const projects: IProject[] = [
   {
     name: "emojis.sh",
     description: "Generate your favorite Slack emojis with just one click.",
@@ -45,14 +45,6 @@ const secrets: IProject[] = [
     href: "https://snippets.alexandru.so/",
     preview: "/images/projects/tailwindcss-snippets.png",
   },
-  {
-    name: "microphone-wtf",
-    description: "Experimental microphone audio visualizer",
-    month: "November",
-    year: 2021,
-    href: "https://alexandru.so/secrets/microphone-wtf",
-    preview: "/images/projects/microphone.webp",
-  },
   // {
   //   name: "fishcake.io",
   //   description: "Digital hawker food",
@@ -63,6 +55,7 @@ const secrets: IProject[] = [
     name: "makeschool.fail",
     description: "Conservatory of Make School before it shutdown",
     month: "July",
+    year: 2021,
     href: "https://makeschool.fail/",
     preview: "/images/projects/make-school.png",
   },
@@ -80,52 +73,11 @@ const secrets: IProject[] = [
   //   href: "https://boringstocks.live",
   //   preview: "/images/projects/boringstocks.png",
   // },
-  // {
-  //   name: "teamo",
-  //   description: "Initial prototype of my first startup",
-  //   month: "December",
-  //   href: "https://alexandru.so/secrets/teamo",
-  //   preview: "/images/projects/teamo-design.webp",
-  // },
-  {
-    name: "teamo-design",
-    description: "Design Assets of my first startup",
-    month: "December",
-    year: 2020,
-    href: "https://alexandru.so/secrets/teamo-design",
-    preview: "/images/projects/teamo-design.png",
-  },
-  // {
-  //   name: "sushi",
-  //   description: "Just a Netflix meme...",
-  //   month: "November",
-  //   href: "https://alexandru.so/secrets/sushi",
-  //   preview: "/images/projects/sushi.webp",
-  // },
-  // {
-  //   name: "amie",
-  //   description: "An amie.so clone to hone my skills",
-  //   month: "October",
-  //   href: "https://alexandru.so/secrets/amie",
-  // },
-  // {
-  //   name: "the-rise-of-micro-computers",
-  //   description: "Fun design challenge!",
-  //   month: "September",
-  //   href: "https://alexandru.so/secrets/the-rise-of-micro-computers",
-  //   preview: "/images/projects/the-rise-of-micro-computers.png",
-  // },
-  {
-    name: "90s-portfolio",
-    description: "Portfolio inspired by Raspberry Pi's CLI",
-    month: "September",
-    href: "https://alexandru.so/secrets/90s-portfolio",
-    preview: "/images/projects/90s-portfolio.png",
-  },
   {
     name: "SimonDraws!",
     description: "Swift Student Challenge recipient of WWDC2020",
     month: "June",
+    year: 2020,
     href: "https://github.com/Pondorasti/SimonDraws",
     preview: "/images/projects/SimonDraws.webp",
   },
@@ -137,17 +89,10 @@ const secrets: IProject[] = [
     preview: "/images/projects/StonkScorer.webp",
   },
   {
-    name: "personal-website-v1",
-    description: "My first proper personal website",
-    month: "September",
-    year: 2019,
-    href: "https://alexandru.so/secrets/personal-website-v1",
-    preview: "/images/projects/personal-website-v1.png",
-  },
-  {
     name: "Envision",
     description: "Habit Tracker (iOS)",
     month: "July",
+    year: 2019,
     href: "https://www.producthunt.com/posts/envision-2",
   },
   {
@@ -158,14 +103,6 @@ const secrets: IProject[] = [
     href: "https://github.com/Pondorasti/Memoji",
     preview: "/images/projects/memoji.webp",
   },
-  {
-    name: "national-day",
-    description: "The first website I've ever created!",
-    month: "September",
-    year: 2017,
-    href: "https://alexandru.so/secrets/national-day",
-    preview: "/images/projects/national-day.png",
-  },
 ]
 
-export default secrets
+export default projects

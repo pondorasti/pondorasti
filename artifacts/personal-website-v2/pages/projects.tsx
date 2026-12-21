@@ -2,7 +2,7 @@ import { Fragment } from "react"
 import Description from "@components/Description"
 import LinkPreview from "@components/LinkPreview"
 import clsx from "clsx"
-import secrets from "@data/projects"
+import projects from "@data/projects"
 import TransitionPage from "@components/TransitionPage"
 
 const title = "Projects"
@@ -25,13 +25,13 @@ export default function Projects(): JSX.Element {
             </tr>
           </thead>
           <tbody>
-            {secrets.map((website, index) => (
+            {projects.map((website, index) => (
               <Fragment key={website.name}>
                 <tr className="absolute">
                   <td className="absolute -left-11 flex h-12 w-11 flex-col items-center justify-center p-0 pr-3">
                     <aside className={clsx("divider-y", index === 0 ? "opacity-0" : "")} />
                     {website.year && <aside className={clsx(headerStyling, "py-1")}>{website.year}</aside>}
-                    <aside className={clsx("divider-y", index + 1 === secrets.length ? "opacity-0" : "")} />
+                    <aside className={clsx("divider-y", index + 1 === projects.length ? "opacity-0" : "")} />
                   </td>
                 </tr>
                 <tr

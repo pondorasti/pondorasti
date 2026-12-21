@@ -1,3 +1,0 @@
-# Cloudflare Workers static assets. The /secrets/* rewrites in next.config.mjs are covered by
-# html_handling "drop-trailing-slash" in wrangler.jsonc (secrets/x/index.html is served at /secrets/x).
-/resume /assets/resume.pdf 200
