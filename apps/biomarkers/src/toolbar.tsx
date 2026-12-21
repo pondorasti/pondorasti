@@ -120,7 +120,7 @@ function SidebarButton({
       render={mobile ? <Drawer.Trigger /> : undefined}
       onClick={mobile ? undefined : toggle}
     >
-      <Icon name="sidebar" size={22} />
+      <Icon name="sidebar" size={20} />
     </Toolbar.Button>
   )
 }
