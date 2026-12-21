@@ -188,6 +188,8 @@ nav {
   scroll-padding-block: 6px;
 }
 nav ul {
+  display: grid;
+  row-gap: 1px;
   list-style: none;
   padding: 0;
   margin: 0;
