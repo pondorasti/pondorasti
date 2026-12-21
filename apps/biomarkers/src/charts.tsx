@@ -133,11 +133,10 @@ export function HistoryChart({
   return (
     <div className="history-chart">
       <div className="chart-stat">
-        <div>
-          <div className="caption">{selected === undefined ? "Latest" : "Selected"}</div>
-          <Value reading={active.reading} />
+        <div className="caption">
+          {selected === undefined ? "Latest" : "Selected"} · <Status reading={active.reading} />
         </div>
-        <Status reading={active.reading} />
+        <Value reading={active.reading} />
         <div className="date">{formatDate(active.reading.date)}</div>
       </div>
       {rows.length === 1 ? (

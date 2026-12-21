@@ -190,10 +190,6 @@
   }
 }
 .chart-stat {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 12px;
   margin-bottom: 23px;
 }
 .caption {
@@ -203,10 +199,10 @@
   font-size: 13px;
   letter-spacing: 0.008em;
 }
-.chart-stat .date {
-  grid-column: 1 / -1;
-  white-space: normal;
-  margin-left: 0;
+.caption .status {
+  display: inline;
+  font-size: inherit;
+  letter-spacing: inherit;
 }
 .chart-stat .value {
   margin: 3px 0;
@@ -354,9 +350,6 @@
   }
   .range-bar {
     height: 14px;
-  }
-  .chart-stat {
-    column-gap: 5px;
   }
   .history-chart {
     padding: 16px;
