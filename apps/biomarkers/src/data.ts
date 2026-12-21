@@ -14,8 +14,12 @@ export type CategoryId =
   | "immune"
   | "infect"
   | "cancer"
+/** A result past what the lab can measure, written as the report prints it: "<1.0", ">60" */
+export type Limit = `<${number}` | `>${number}`
 /** [value, "YYYY-MM-DD", source, lo, hi, unit], or [text, date, source] for qualitative results */
-export type Row = [number, string, SourceId, number, number, string] | [string, string, SourceId]
+export type Row =
+  | [number | Limit, string, SourceId, number, number, string]
+  | [string, string, SourceId]
 
 export const SOURCES: Record<SourceId, { label: string; color: string }> = {
   function: { label: "Function Health", color: "#0a0a0a" },
@@ -28,6 +32,7 @@ export const PDFS: Record<string, [string, string]> = {
   "function|2025-12-18": ["/pdfs/function-2025-12-18.pdf", "Function · Baseline panel"],
   "function|2025-12-19": ["/pdfs/function-2025-12-19.pdf", "Function · Micronutrient + allergy"],
   "function|2026-05-28": ["/pdfs/function-2026-05-28.pdf", "Function · 6-month follow-up"],
+  "function|2026-11-30": ["/pdfs/function-2026-11-30.pdf", "Function · 12-month follow-up"],
   "labcorp|2024-04-05": ["/pdfs/labcorp-2024-04-10.pdf", "Labcorp · Annual physical"],
   "quest|2025-04-11": ["/pdfs/quest-2025-04-11.pdf", "Quest · STI screen"],
   "quest|2025-04-14": ["/pdfs/quest-2025-04-14.pdf", "Quest · Comprehensive panel"],
@@ -214,6 +219,7 @@ export const M: Record<string, { n: string; cat: CategoryId; fd?: "good-floor" }
 export const REC: Record<string, Row[]> = {
   // ----- LIVER -----
   alt: [
+    [16, "2026-11-30", "function", 9, 46, "U/L"],
     [19, "2026-05-28", "function", 9, 46, "U/L"],
     [25, "2026-03-03", "quest", 9, 46, "U/L"],
     [68, "2025-12-18", "function", 9, 46, "U/L"],
@@ -222,6 +228,7 @@ export const REC: Record<string, Row[]> = {
     [15, "2023-04-05", "kaiser", 0, 47, "U/L"]
   ],
   ast: [
+    [19, "2026-11-30", "function", 10, 40, "U/L"],
     [24, "2026-05-28", "function", 10, 40, "U/L"],
     [29, "2026-03-03", "quest", 10, 40, "U/L"],
     [41, "2025-12-18", "function", 10, 40, "U/L"],
@@ -230,6 +237,7 @@ export const REC: Record<string, Row[]> = {
     [19, "2023-04-05", "kaiser", 10, 40, "U/L"]
   ],
   alk_phos: [
+    [43, "2026-11-30", "function", 36, 130, "U/L"],
     [46, "2026-05-28", "function", 36, 130, "U/L"],
     [49, "2026-03-03", "quest", 36, 130, "U/L"],
     [49, "2025-12-18", "function", 36, 130, "U/L"],
@@ -238,6 +246,7 @@ export const REC: Record<string, Row[]> = {
     [61, "2023-04-05", "kaiser", 37, 117, "U/L"]
   ],
   bilirubin_total: [
+    [0.6, "2026-11-30", "function", 0.2, 1.2, "mg/dL"],
     [0.7, "2026-05-28", "function", 0.2, 1.2, "mg/dL"],
     [0.6, "2026-03-03", "quest", 0.2, 1.2, "mg/dL"],
     [1.0, "2025-12-18", "function", 0.2, 1.2, "mg/dL"],
@@ -247,6 +256,7 @@ export const REC: Record<string, Row[]> = {
   ],
   bilirubin_direct: [[0.1, "2023-04-05", "kaiser", 0, 0.3, "mg/dL"]],
   albumin: [
+    [4.5, "2026-11-30", "function", 3.6, 5.1, "g/dL"],
     [4.9, "2026-05-28", "function", 3.6, 5.1, "g/dL"],
     [5.0, "2026-03-03", "quest", 3.6, 5.1, "g/dL"],
     [5.0, "2025-12-18", "function", 3.6, 5.1, "g/dL"],
@@ -255,6 +265,7 @@ export const REC: Record<string, Row[]> = {
     [5.2, "2023-04-05", "kaiser", 3.7, 5.7, "g/dL"]
   ],
   protein_total: [
+    [6.7, "2026-11-30", "function", 6.1, 8.1, "g/dL"],
     [7.2, "2026-05-28", "function", 6.1, 8.1, "g/dL"],
     [7.2, "2026-03-03", "quest", 6.1, 8.1, "g/dL"],
     [7.4, "2025-12-18", "function", 6.1, 8.1, "g/dL"],
@@ -262,6 +273,7 @@ export const REC: Record<string, Row[]> = {
     [7.3, "2024-04-05", "labcorp", 6.0, 8.5, "g/dL"]
   ],
   globulin: [
+    [2.2, "2026-11-30", "function", 1.9, 3.7, "g/dL"],
     [2.3, "2026-05-28", "function", 1.9, 3.7, "g/dL"],
     [2.2, "2026-03-03", "quest", 1.9, 3.7, "g/dL"],
     [2.4, "2025-12-18", "function", 1.9, 3.7, "g/dL"],
@@ -269,18 +281,29 @@ export const REC: Record<string, Row[]> = {
     [2.2, "2024-04-05", "labcorp", 1.5, 4.5, "g/dL"]
   ],
   ag_ratio: [
+    [2.0, "2026-11-30", "function", 1.0, 2.5, ""],
     [2.1, "2026-05-28", "function", 1.0, 2.5, ""],
     [2.3, "2026-03-03", "quest", 1.0, 2.5, ""],
     [2.1, "2025-12-18", "function", 1.0, 2.5, ""],
     [2.4, "2025-04-14", "quest", 1.0, 2.5, ""],
     [2.3, "2024-04-05", "labcorp", 1.2, 2.2, ""]
   ],
-  ggt: [[16, "2025-12-18", "function", 3, 70, "U/L"]],
-  amylase: [[62, "2025-12-18", "function", 21, 101, "U/L"]],
-  lipase: [[23, "2025-12-18", "function", 7, 60, "U/L"]],
+  ggt: [
+    [15, "2026-11-30", "function", 3, 70, "U/L"],
+    [16, "2025-12-18", "function", 3, 70, "U/L"]
+  ],
+  amylase: [
+    [72, "2026-11-30", "function", 21, 101, "U/L"],
+    [62, "2025-12-18", "function", 21, 101, "U/L"]
+  ],
+  lipase: [
+    [28, "2026-11-30", "function", 7, 60, "U/L"],
+    [23, "2025-12-18", "function", 7, 60, "U/L"]
+  ],
 
   // ----- KIDNEY -----
   bun: [
+    [12, "2026-11-30", "function", 7, 25, "mg/dL"],
     [15, "2026-05-28", "function", 7, 25, "mg/dL"],
     [18, "2026-03-03", "quest", 7, 25, "mg/dL"],
     [13, "2025-12-18", "function", 7, 25, "mg/dL"],
@@ -288,6 +311,7 @@ export const REC: Record<string, Row[]> = {
     [12, "2024-04-05", "labcorp", 6, 20, "mg/dL"]
   ],
   creatinine: [
+    [0.99, "2026-11-30", "function", 0.6, 1.24, "mg/dL"],
     [0.98, "2026-05-28", "function", 0.6, 1.24, "mg/dL"],
     [0.97, "2026-03-03", "quest", 0.6, 1.24, "mg/dL"],
     [0.93, "2025-12-18", "function", 0.6, 1.24, "mg/dL"],
@@ -296,12 +320,13 @@ export const REC: Record<string, Row[]> = {
     [0.98, "2023-04-05", "kaiser", 0.5, 1.34, "mg/dL"]
   ],
   egfr: [
+    [108, "2026-11-30", "function", 60, 120, "mL/min/1.73m²"],
     [110, "2026-05-28", "function", 60, 120, "mL/min/1.73m²"],
     [112, "2026-03-03", "quest", 60, 120, "mL/min/1.73m²"],
     [118, "2025-12-18", "function", 60, 120, "mL/min/1.73m²"],
     [114, "2025-04-14", "quest", 60, 120, "mL/min/1.73m²"],
     [116, "2024-04-05", "labcorp", 60, 120, "mL/min/1.73m²"],
-    [60, "2023-04-05", "kaiser", 60, 120, "mL/min/1.73m²"]
+    [">60", "2023-04-05", "kaiser", 60, 120, "mL/min/1.73m²"]
   ],
   bun_creat: [
     [15, "2026-05-28", "function", 6, 22, ""],
@@ -309,18 +334,24 @@ export const REC: Record<string, Row[]> = {
     [14, "2025-12-18", "function", 6, 22, ""],
     [13, "2024-04-05", "labcorp", 9, 20, ""]
   ],
-  uric_acid: [[5.1, "2025-12-18", "function", 4.0, 8.0, "mg/dL"]],
+  uric_acid: [
+    [4.8, "2026-11-30", "function", 4.0, 8.0, "mg/dL"],
+    [5.1, "2025-12-18", "function", 4.0, 8.0, "mg/dL"]
+  ],
   urine_sg: [
+    [1.026, "2026-11-30", "function", 1.001, 1.035, ""],
     [1.037, "2026-05-28", "function", 1.001, 1.035, ""],
     [1.006, "2025-12-18", "function", 1.001, 1.035, ""]
   ],
   urine_ph: [
+    [5.5, "2026-11-30", "function", 5.0, 8.0, ""],
     [5.5, "2026-05-28", "function", 5.0, 8.0, ""],
     [7.5, "2025-12-18", "function", 5.0, 8.0, ""]
   ],
 
   // ----- BLOOD -----
   iron: [
+    [95, "2026-11-30", "function", 50, 195, "mcg/dL"],
     [104, "2026-05-28", "function", 50, 195, "mcg/dL"],
     [116, "2026-03-03", "quest", 50, 195, "mcg/dL"],
     [180, "2025-12-18", "function", 50, 195, "mcg/dL"],
@@ -328,6 +359,7 @@ export const REC: Record<string, Row[]> = {
     [106, "2023-04-05", "kaiser", 50, 212, "ug/dL"]
   ],
   tibc: [
+    [336, "2026-11-30", "function", 250, 425, "mcg/dL"],
     [347, "2026-05-28", "function", 250, 425, "mcg/dL"],
     [351, "2026-03-03", "quest", 250, 425, "mcg/dL"],
     [386, "2025-12-18", "function", 250, 425, "mcg/dL"],
@@ -339,6 +371,7 @@ export const REC: Record<string, Row[]> = {
     [238, "2023-04-05", "kaiser", 110, 370, "ug/dL"]
   ],
   iron_sat: [
+    [28, "2026-11-30", "function", 20, 48, "%"],
     [30, "2026-05-28", "function", 20, 48, "%"],
     [33, "2026-03-03", "quest", 20, 48, "%"],
     [47, "2025-12-18", "function", 20, 48, "%"],
@@ -346,6 +379,7 @@ export const REC: Record<string, Row[]> = {
     [31, "2023-04-05", "kaiser", 14, 57, "%"]
   ],
   ferritin: [
+    [25, "2026-11-30", "function", 38, 380, "ng/mL"],
     [35, "2026-05-28", "function", 38, 380, "ng/mL"],
     [28, "2026-03-03", "quest", 38, 380, "ng/mL"],
     [30, "2025-12-18", "function", 38, 380, "ng/mL"],
@@ -353,6 +387,7 @@ export const REC: Record<string, Row[]> = {
     [52, "2023-04-05", "kaiser", 22, 365, "ng/mL"]
   ],
   wbc: [
+    [4.4, "2026-11-30", "function", 3.8, 10.8, "K/µL"],
     [5.0, "2026-05-28", "function", 3.8, 10.8, "K/µL"],
     [5.9, "2026-03-03", "quest", 3.8, 10.8, "K/µL"],
     [4.1, "2025-12-18", "function", 3.8, 10.8, "K/µL"],
@@ -361,6 +396,7 @@ export const REC: Record<string, Row[]> = {
     [9.0, "2023-04-05", "kaiser", 3.7, 11.1, "K/µL"]
   ],
   rbc: [
+    [4.99, "2026-11-30", "function", 4.2, 5.8, "M/µL"],
     [5.13, "2026-05-28", "function", 4.2, 5.8, "M/µL"],
     [5.16, "2026-03-03", "quest", 4.2, 5.8, "M/µL"],
     [5.19, "2025-12-18", "function", 4.2, 5.8, "M/µL"],
@@ -369,6 +405,7 @@ export const REC: Record<string, Row[]> = {
     [5.03, "2023-04-05", "kaiser", 4.1, 5.7, "M/µL"]
   ],
   hemoglobin: [
+    [15.0, "2026-11-30", "function", 13.2, 17.1, "g/dL"],
     [15.3, "2026-05-28", "function", 13.2, 17.1, "g/dL"],
     [15.4, "2026-03-03", "quest", 13.2, 17.1, "g/dL"],
     [15.4, "2025-12-18", "function", 13.2, 17.1, "g/dL"],
@@ -377,6 +414,7 @@ export const REC: Record<string, Row[]> = {
     [14.5, "2023-04-05", "kaiser", 13.0, 17.0, "g/dL"]
   ],
   hematocrit: [
+    [46.9, "2026-11-30", "function", 39.4, 51.1, "%"],
     [46.4, "2026-05-28", "function", 39.4, 51.1, "%"],
     [46.4, "2026-03-03", "quest", 39.4, 51.1, "%"],
     [46.5, "2025-12-18", "function", 39.4, 51.1, "%"],
@@ -385,6 +423,7 @@ export const REC: Record<string, Row[]> = {
     [44.8, "2023-04-05", "kaiser", 39.0, 51.0, "%"]
   ],
   mcv: [
+    [94.0, "2026-11-30", "function", 81.4, 101.7, "fL"],
     [90.4, "2026-05-28", "function", 81.4, 101.7, "fL"],
     [89.9, "2026-03-03", "quest", 81.4, 101.7, "fL"],
     [89.6, "2025-12-18", "function", 81.4, 101.7, "fL"],
@@ -393,6 +432,7 @@ export const REC: Record<string, Row[]> = {
     [89, "2023-04-05", "kaiser", 80, 100, "fL"]
   ],
   mch: [
+    [30.1, "2026-11-30", "function", 27.0, 33.0, "pg"],
     [29.8, "2026-05-28", "function", 27.0, 33.0, "pg"],
     [29.8, "2026-03-03", "quest", 27.0, 33.0, "pg"],
     [29.7, "2025-12-18", "function", 27.0, 33.0, "pg"],
@@ -400,6 +440,7 @@ export const REC: Record<string, Row[]> = {
     [29.9, "2024-04-05", "labcorp", 26.6, 33.0, "pg"]
   ],
   mchc: [
+    [32.0, "2026-11-30", "function", 31.6, 35.4, "g/dL"],
     [33.0, "2026-05-28", "function", 31.6, 35.4, "g/dL"],
     [33.2, "2026-03-03", "quest", 31.6, 35.4, "g/dL"],
     [33.1, "2025-12-18", "function", 31.6, 35.4, "g/dL"],
@@ -407,6 +448,7 @@ export const REC: Record<string, Row[]> = {
     [33.8, "2024-04-05", "labcorp", 31.5, 35.7, "g/dL"]
   ],
   rdw: [
+    [13.8, "2026-11-30", "function", 11.0, 15.0, "%"],
     [12.7, "2026-05-28", "function", 11.0, 15.0, "%"],
     [12.9, "2026-03-03", "quest", 11.0, 15.0, "%"],
     [12.7, "2025-12-18", "function", 11.0, 15.0, "%"],
@@ -415,6 +457,7 @@ export const REC: Record<string, Row[]> = {
     [12.9, "2023-04-05", "kaiser", 12.0, 16.5, "%"]
   ],
   platelets: [
+    [282, "2026-11-30", "function", 140, 400, "K/µL"],
     [329, "2026-05-28", "function", 140, 400, "K/µL"],
     [313, "2026-03-03", "quest", 140, 400, "K/µL"],
     [305, "2025-12-18", "function", 140, 400, "K/µL"],
@@ -423,12 +466,14 @@ export const REC: Record<string, Row[]> = {
     [350, "2023-04-05", "kaiser", 140, 400, "K/µL"]
   ],
   mpv: [
+    [10.9, "2026-11-30", "function", 7.5, 12.5, "fL"],
     [11.5, "2026-05-28", "function", 7.5, 12.5, "fL"],
     [11.3, "2026-03-03", "quest", 7.5, 12.5, "fL"],
     [11.7, "2025-12-18", "function", 7.5, 12.5, "fL"],
     [11.7, "2025-04-14", "quest", 7.5, 12.5, "fL"]
   ],
   neut_abs: [
+    [1976, "2026-11-30", "function", 1500, 7800, "cells/µL"],
     [2560, "2026-05-28", "function", 1500, 7800, "cells/µL"],
     [2519, "2026-03-03", "quest", 1500, 7800, "cells/µL"],
     [2009, "2025-12-18", "function", 1500, 7800, "cells/µL"],
@@ -436,6 +481,7 @@ export const REC: Record<string, Row[]> = {
     [2000, "2024-04-05", "labcorp", 1400, 7000, "cells/µL"]
   ],
   lymph_abs: [
+    [1958, "2026-11-30", "function", 850, 3900, "cells/µL"],
     [1905, "2026-05-28", "function", 850, 3900, "cells/µL"],
     [2738, "2026-03-03", "quest", 850, 3900, "cells/µL"],
     [1640, "2025-12-18", "function", 850, 3900, "cells/µL"],
@@ -443,6 +489,7 @@ export const REC: Record<string, Row[]> = {
     [2400, "2024-04-05", "labcorp", 700, 3100, "cells/µL"]
   ],
   mono_abs: [
+    [365, "2026-11-30", "function", 200, 950, "cells/µL"],
     [415, "2026-05-28", "function", 200, 950, "cells/µL"],
     [454, "2026-03-03", "quest", 200, 950, "cells/µL"],
     [373, "2025-12-18", "function", 200, 950, "cells/µL"],
@@ -450,6 +497,7 @@ export const REC: Record<string, Row[]> = {
     [500, "2024-04-05", "labcorp", 100, 900, "cells/µL"]
   ],
   eos_abs: [
+    [62, "2026-11-30", "function", 15, 500, "cells/µL"],
     [70, "2026-05-28", "function", 15, 500, "cells/µL"],
     [118, "2026-03-03", "quest", 15, 500, "cells/µL"],
     [29, "2025-12-18", "function", 15, 500, "cells/µL"],
@@ -457,6 +505,7 @@ export const REC: Record<string, Row[]> = {
     [100, "2024-04-05", "labcorp", 0, 400, "cells/µL"]
   ],
   baso_abs: [
+    [40, "2026-11-30", "function", 0, 200, "cells/µL"],
     [50, "2026-05-28", "function", 0, 200, "cells/µL"],
     [71, "2026-03-03", "quest", 0, 200, "cells/µL"],
     [49, "2025-12-18", "function", 0, 200, "cells/µL"],
@@ -469,6 +518,7 @@ export const REC: Record<string, Row[]> = {
 
   // ----- METAB -----
   glucose: [
+    [88, "2026-11-30", "function", 65, 99, "mg/dL"],
     [92, "2026-05-28", "function", 65, 99, "mg/dL"],
     [98, "2026-03-03", "quest", 65, 99, "mg/dL"],
     [93, "2025-12-18", "function", 65, 99, "mg/dL"],
@@ -478,15 +528,18 @@ export const REC: Record<string, Row[]> = {
     [88, "2023-04-05", "kaiser", 60, 99, "mg/dL"]
   ],
   hba1c: [
+    [5.2, "2026-11-30", "function", 4.0, 5.7, "%"],
     [5.4, "2026-05-28", "function", 4.0, 5.7, "%"],
     [5.4, "2026-03-03", "quest", 4.0, 5.7, "%"],
     [5.3, "2025-12-18", "function", 4.0, 5.7, "%"]
   ],
   insulin: [
+    [5.8, "2026-11-30", "function", 0, 18.4, "µIU/mL"],
     [6.9, "2026-05-28", "function", 0, 18.4, "µIU/mL"],
     [5.8, "2025-12-18", "function", 0, 18.4, "µIU/mL"]
   ],
   sodium: [
+    [142, "2026-11-30", "function", 135, 146, "mmol/L"],
     [141, "2026-05-28", "function", 135, 146, "mmol/L"],
     [141, "2026-03-03", "quest", 135, 146, "mmol/L"],
     [139, "2025-12-18", "function", 135, 146, "mmol/L"],
@@ -495,6 +548,7 @@ export const REC: Record<string, Row[]> = {
     [141, "2023-04-05", "kaiser", 135, 145, "mmol/L"]
   ],
   potassium: [
+    [4.0, "2026-11-30", "function", 3.5, 5.3, "mmol/L"],
     [4.3, "2026-05-28", "function", 3.5, 5.3, "mmol/L"],
     [4.5, "2026-03-03", "quest", 3.5, 5.3, "mmol/L"],
     [4.3, "2025-12-18", "function", 3.5, 5.3, "mmol/L"],
@@ -503,6 +557,7 @@ export const REC: Record<string, Row[]> = {
     [4.1, "2023-04-05", "kaiser", 3.5, 5.3, "mmol/L"]
   ],
   chloride: [
+    [103, "2026-11-30", "function", 98, 110, "mmol/L"],
     [102, "2026-05-28", "function", 98, 110, "mmol/L"],
     [104, "2026-03-03", "quest", 98, 110, "mmol/L"],
     [101, "2025-12-18", "function", 98, 110, "mmol/L"],
@@ -511,6 +566,7 @@ export const REC: Record<string, Row[]> = {
     [101, "2023-04-05", "kaiser", 100, 111, "mmol/L"]
   ],
   co2: [
+    [26, "2026-11-30", "function", 20, 32, "mmol/L"],
     [30, "2026-05-28", "function", 20, 32, "mmol/L"],
     [29, "2026-03-03", "quest", 20, 32, "mmol/L"],
     [28, "2025-12-18", "function", 20, 32, "mmol/L"],
@@ -519,16 +575,21 @@ export const REC: Record<string, Row[]> = {
     [31, "2023-04-05", "kaiser", 24, 33, "mmol/L"]
   ],
   calcium: [
+    [9.3, "2026-11-30", "function", 8.6, 10.3, "mg/dL"],
     [9.7, "2026-05-28", "function", 8.6, 10.3, "mg/dL"],
     [9.6, "2026-03-03", "quest", 8.6, 10.3, "mg/dL"],
     [9.9, "2025-12-18", "function", 8.6, 10.3, "mg/dL"],
     [9.9, "2025-04-14", "quest", 8.6, 10.3, "mg/dL"],
     [10.1, "2024-04-05", "labcorp", 8.7, 10.2, "mg/dL"]
   ],
-  leptin: [[1.0, "2025-12-18", "function", 0.3, 13.4, "ng/mL"]],
+  leptin: [
+    [0.7, "2026-11-30", "function", 0.3, 13.4, "ng/mL"],
+    [1.0, "2025-12-18", "function", 0.3, 13.4, "ng/mL"]
+  ],
 
   // ----- HEART -----
   chol_total: [
+    [145, "2026-11-30", "function", 0, 200, "mg/dL"],
     [151, "2026-05-28", "function", 0, 200, "mg/dL"],
     [153, "2026-03-03", "quest", 0, 200, "mg/dL"],
     [154, "2025-12-18", "function", 0, 200, "mg/dL"],
@@ -537,6 +598,7 @@ export const REC: Record<string, Row[]> = {
     [126, "2023-04-05", "kaiser", 0, 239, "mg/dL"]
   ],
   hdl: [
+    [57, "2026-11-30", "function", 40, 90, "mg/dL"],
     [57, "2026-05-28", "function", 40, 90, "mg/dL"],
     [62, "2026-03-03", "quest", 40, 90, "mg/dL"],
     [66, "2025-12-18", "function", 40, 90, "mg/dL"],
@@ -545,6 +607,7 @@ export const REC: Record<string, Row[]> = {
     [45, "2023-04-05", "kaiser", 40, 90, "mg/dL"]
   ],
   ldl: [
+    [73, "2026-11-30", "function", 0, 100, "mg/dL"],
     [79, "2026-05-28", "function", 0, 100, "mg/dL"],
     [77, "2026-03-03", "quest", 0, 100, "mg/dL"],
     [75, "2025-12-18", "function", 0, 100, "mg/dL"],
@@ -553,6 +616,7 @@ export const REC: Record<string, Row[]> = {
     [67, "2023-04-05", "kaiser", 0, 159, "mg/dL"]
   ],
   trig: [
+    [66, "2026-11-30", "function", 0, 150, "mg/dL"],
     [66, "2026-05-28", "function", 0, 150, "mg/dL"],
     [64, "2026-03-03", "quest", 0, 150, "mg/dL"],
     [54, "2025-12-18", "function", 0, 150, "mg/dL"],
@@ -561,53 +625,109 @@ export const REC: Record<string, Row[]> = {
     [71, "2023-04-05", "kaiser", 0, 499, "mg/dL"]
   ],
   chol_hdl: [
+    [2.5, "2026-11-30", "function", 0, 5.0, ""],
     [2.6, "2026-05-28", "function", 0, 5.0, ""],
     [2.5, "2026-03-03", "quest", 0, 5.0, ""],
     [2.3, "2025-12-18", "function", 0, 5.0, ""],
     [2.6, "2025-04-14", "quest", 0, 5.0, ""]
   ],
   non_hdl: [
+    [88, "2026-11-30", "function", 0, 130, "mg/dL"],
     [94, "2026-05-28", "function", 0, 130, "mg/dL"],
     [91, "2026-03-03", "quest", 0, 130, "mg/dL"],
     [88, "2025-12-18", "function", 0, 130, "mg/dL"],
     [87, "2025-04-14", "quest", 0, 130, "mg/dL"]
   ],
-  apob: [[59, "2025-12-18", "function", 0, 90, "mg/dL"]],
-  lpa: [[10, "2025-12-18", "function", 0, 75, "nmol/L"]],
+  apob: [
+    [62, "2026-11-30", "function", 0, 90, "mg/dL"],
+    [59, "2025-12-18", "function", 0, 90, "mg/dL"]
+  ],
+  lpa: [["<10", "2025-12-18", "function", 0, 75, "nmol/L"]],
   hs_crp: [
+    ["<0.2", "2026-11-30", "function", 0, 1.0, "mg/L"],
     [0.2, "2026-05-28", "function", 0, 1.0, "mg/L"],
     [0.2, "2025-12-18", "function", 0, 1.0, "mg/L"]
   ],
   crp: [
-    [1, "2026-06-11", "labcorp", 0, 10, "mg/L"],
-    [1, "2024-04-05", "labcorp", 0, 10, "mg/L"],
-    [0.4, "2023-04-05", "kaiser", 0, 0.5, "mg/dL"]
+    ["<1", "2026-06-11", "labcorp", 0, 10, "mg/L"],
+    ["<1", "2024-04-05", "labcorp", 0, 10, "mg/L"],
+    ["<0.4", "2023-04-05", "kaiser", 0, 0.5, "mg/dL"]
   ],
-  ldl_p: [[974, "2025-12-18", "function", 0, 1138, "nmol/L"]],
-  ldl_small: [[140, "2025-12-18", "function", 0, 142, "nmol/L"]],
-  ldl_med: [[193, "2025-12-18", "function", 0, 215, "nmol/L"]],
-  hdl_large: [[6596, "2025-12-18", "function", 6729, 17886, "nmol/L"]],
-  ldl_peak: [[221.7, "2025-12-18", "function", 222.9, 234.3, "Å"]],
+  ldl_p: [
+    [1083, "2026-11-30", "function", 0, 1138, "nmol/L"],
+    [974, "2025-12-18", "function", 0, 1138, "nmol/L"]
+  ],
+  ldl_small: [
+    [183, "2026-11-30", "function", 0, 142, "nmol/L"],
+    [140, "2025-12-18", "function", 0, 142, "nmol/L"]
+  ],
+  ldl_med: [
+    [265, "2026-11-30", "function", 0, 215, "nmol/L"],
+    [193, "2025-12-18", "function", 0, 215, "nmol/L"]
+  ],
+  hdl_large: [
+    [7687, "2026-11-30", "function", 6729, 17886, "nmol/L"],
+    [6596, "2025-12-18", "function", 6729, 17886, "nmol/L"]
+  ],
+  ldl_peak: [
+    [219.4, "2026-11-30", "function", 222.9, 234.3, "Å"],
+    [221.7, "2025-12-18", "function", 222.9, 234.3, "Å"]
+  ],
 
   // ----- HORMONE -----
-  testo_total: [[491, "2025-12-18", "function", 250, 1100, "ng/dL"]],
-  testo_free: [[87.5, "2025-12-18", "function", 35.0, 155.0, "pg/mL"]],
-  shbg: [[23, "2025-12-18", "function", 10, 50, "nmol/L"]],
-  dheas: [[461, "2025-12-18", "function", 74, 617, "mcg/dL"]],
-  estradiol: [[30, "2025-12-18", "function", 0, 39, "pg/mL"]],
-  prolactin: [[7.3, "2025-12-18", "function", 2.0, 18.0, "ng/mL"]],
-  lh: [[2.8, "2025-12-18", "function", 1.5, 9.3, "mIU/mL"]],
-  fsh: [[2.5, "2025-12-18", "function", 1.4, 12.8, "mIU/mL"]],
+  testo_total: [
+    [637, "2026-11-30", "function", 250, 1100, "ng/dL"],
+    [491, "2025-12-18", "function", 250, 1100, "ng/dL"]
+  ],
+  testo_free: [
+    [125.2, "2026-11-30", "function", 35.0, 155.0, "pg/mL"],
+    [87.5, "2025-12-18", "function", 35.0, 155.0, "pg/mL"]
+  ],
+  shbg: [
+    [21, "2026-11-30", "function", 10, 50, "nmol/L"],
+    [23, "2025-12-18", "function", 10, 50, "nmol/L"]
+  ],
+  dheas: [
+    [385, "2026-11-30", "function", 74, 617, "mcg/dL"],
+    [461, "2025-12-18", "function", 74, 617, "mcg/dL"]
+  ],
+  estradiol: [
+    [35, "2026-11-30", "function", 0, 39, "pg/mL"],
+    ["<30", "2025-12-18", "function", 0, 39, "pg/mL"]
+  ],
+  prolactin: [
+    [15.2, "2026-11-30", "function", 2.0, 18.0, "ng/mL"],
+    [7.3, "2025-12-18", "function", 2.0, 18.0, "ng/mL"]
+  ],
+  lh: [
+    [3.5, "2026-11-30", "function", 1.5, 9.3, "mIU/mL"],
+    [2.8, "2025-12-18", "function", 1.5, 9.3, "mIU/mL"]
+  ],
+  fsh: [
+    [2.4, "2026-11-30", "function", 1.4, 12.8, "mIU/mL"],
+    [2.5, "2025-12-18", "function", 1.4, 12.8, "mIU/mL"]
+  ],
   tsh: [
+    [0.77, "2026-11-30", "function", 0.4, 4.5, "mIU/L"],
     [1.21, "2026-03-03", "quest", 0.4, 4.5, "mIU/L"],
     [0.85, "2025-12-18", "function", 0.4, 4.5, "mIU/L"]
   ],
-  ft4: [[1.3, "2025-12-18", "function", 0.8, 1.8, "ng/dL"]],
-  ft3: [[3.7, "2025-12-18", "function", 2.3, 4.2, "pg/mL"]],
-  cortisol: [[8.2, "2025-12-18", "function", 1.8, 13.6, "mcg/dL"]],
+  ft4: [
+    [1.2, "2026-11-30", "function", 0.8, 1.8, "ng/dL"],
+    [1.3, "2025-12-18", "function", 0.8, 1.8, "ng/dL"]
+  ],
+  ft3: [
+    [3.7, "2026-11-30", "function", 2.3, 4.2, "pg/mL"],
+    [3.7, "2025-12-18", "function", 2.3, 4.2, "pg/mL"]
+  ],
+  cortisol: [
+    [17.1, "2026-11-30", "function", 4.0, 22.0, "mcg/dL"],
+    [8.2, "2025-12-18", "function", 1.8, 13.6, "mcg/dL"]
+  ],
 
   // ----- VITAMINS / MINERALS -----
   vit_d: [
+    [57, "2026-11-30", "function", 30, 100, "ng/mL"],
     [49, "2026-03-03", "quest", 30, 100, "ng/mL"],
     [27, "2025-12-18", "function", 30, 100, "ng/mL"],
     [49, "2025-04-14", "quest", 30, 100, "ng/mL"],
@@ -628,47 +748,91 @@ export const REC: Record<string, Row[]> = {
   folate_rbc: [[399, "2025-12-19", "function", 280, 2000, "ng/mL"]],
   vit_a: [[56, "2025-12-19", "function", 38, 98, "mcg/dL"]],
   vit_e_a: [[9.3, "2025-12-19", "function", 5.7, 19.9, "mg/L"]],
-  vit_e_bg: [[1.0, "2025-12-19", "function", 0, 4.4, "mg/L"]],
-  mma: [[262, "2025-12-18", "function", 55, 335, "nmol/L"]],
+  vit_e_bg: [["<1.0", "2025-12-19", "function", 0, 4.4, "mg/L"]],
+  mma: [
+    [162, "2026-11-30", "function", 55, 335, "nmol/L"],
+    [262, "2025-12-18", "function", 55, 335, "nmol/L"]
+  ],
   homocysteine: [
+    [8.4, "2026-11-30", "function", 0, 12.9, "µmol/L"],
     [8.5, "2026-05-28", "function", 0, 12.9, "µmol/L"],
     [14.3, "2025-12-18", "function", 0, 12.9, "µmol/L"]
   ],
   iodine: [[46, "2025-12-19", "function", 52, 109, "mcg/L"]],
   copper: [[67, "2025-12-19", "function", 80, 180, "mcg/dL"]],
   zinc: [
+    [64, "2026-11-30", "function", 60, 130, "mcg/dL"],
     [82, "2025-12-18", "function", 60, 130, "mcg/dL"],
     [91, "2024-04-05", "labcorp", 44, 115, "mcg/dL"]
   ],
   selenium: [[100, "2025-12-19", "function", 63, 160, "mcg/L"]],
-  mg_rbc: [[5.3, "2025-12-18", "function", 4.0, 6.4, "mg/dL"]],
-  chromium: [[0.4, "2025-12-19", "function", 0, 1.2, "mcg/L"]],
-  molybdenum: [[0.4, "2025-12-19", "function", 0, 2.2, "mcg/L"]],
-  lead: [[0.5, "2025-12-18", "function", 0, 3.5, "mcg/dL"]],
-  mercury: [[2.5, "2025-12-18", "function", 0, 11, "mcg/L"]],
+  mg_rbc: [
+    [4.3, "2026-11-30", "function", 4.0, 6.4, "mg/dL"],
+    [5.3, "2025-12-18", "function", 4.0, 6.4, "mg/dL"]
+  ],
+  chromium: [["<0.5", "2025-12-19", "function", 0, 1.2, "mcg/L"]],
+  molybdenum: [["<0.5", "2025-12-19", "function", 0, 2.2, "mcg/L"]],
+  lead: [
+    ["<1.0", "2026-11-30", "function", 0, 3.5, "mcg/dL"],
+    ["<1.0", "2025-12-18", "function", 0, 3.5, "mcg/dL"]
+  ],
+  mercury: [
+    ["<4", "2026-11-30", "function", 0, 10, "mcg/L"],
+    ["<5", "2025-12-18", "function", 0, 11, "mcg/L"]
+  ],
   coq10: [[0.83, "2025-12-19", "function", 0.35, 2.5, "µg/mL"]],
 
   // ----- OMEGA -----
-  omega3_total: [[2.6, "2025-12-18", "function", 3.7, 14.4, "% by wt"]],
-  epa_dpa_dha: [[2.6, "2025-12-18", "function", 5.4, 12, "% by wt"]],
-  epa: [[0.3, "2025-12-18", "function", 0.2, 2.3, "% by wt"]],
-  dpa: [[0.7, "2025-12-18", "function", 0.8, 1.8, "% by wt"]],
-  dha: [[1.7, "2025-12-18", "function", 1.4, 5.1, "% by wt"]],
-  omega6_3_ratio: [[13.6, "2025-12-18", "function", 3.7, 14.4, ""]],
+  omega3_total: [
+    [7.2, "2026-11-30", "function", 3.7, 14.4, "% by wt"],
+    [2.6, "2025-12-18", "function", 3.7, 14.4, "% by wt"]
+  ],
+  epa_dpa_dha: [
+    [7.2, "2026-11-30", "function", 5.4, 12, "% by wt"],
+    [2.6, "2025-12-18", "function", 5.4, 12, "% by wt"]
+  ],
+  epa: [
+    [1.9, "2026-11-30", "function", 0.2, 2.3, "% by wt"],
+    [0.3, "2025-12-18", "function", 0.2, 2.3, "% by wt"]
+  ],
+  dpa: [
+    [1.5, "2026-11-30", "function", 0.8, 1.8, "% by wt"],
+    [0.7, "2025-12-18", "function", 0.8, 1.8, "% by wt"]
+  ],
+  dha: [
+    [3.8, "2026-11-30", "function", 1.4, 5.1, "% by wt"],
+    [1.7, "2025-12-18", "function", 1.4, 5.1, "% by wt"]
+  ],
+  omega6_3_ratio: [
+    [5.1, "2026-11-30", "function", 3.7, 14.4, ""],
+    [13.6, "2025-12-18", "function", 3.7, 14.4, ""]
+  ],
 
   // ----- GUT -----
   calprotectin_fecal: [
     [38, "2026-06-11", "labcorp", 0, 120, "µg/g"],
-    [5, "2024-04-05", "labcorp", 0, 120, "µg/g"],
+    ["<5", "2024-04-05", "labcorp", 0, 120, "µg/g"],
     [1370, "2023-04-19", "kaiser", 0, 49, "µg/g"]
   ],
 
   // ----- IMMUNE -----
-  ana: [["Negative", "2025-12-18", "function"]],
-  rf: [["<10 IU/mL", "2025-12-18", "function"]],
+  ana: [
+    ["Negative", "2026-11-30", "function"],
+    ["Negative", "2025-12-18", "function"]
+  ],
+  rf: [
+    ["<10", "2026-11-30", "function", 0, 14, "IU/mL"],
+    ["<10", "2025-12-18", "function", 0, 14, "IU/mL"]
+  ],
   ige_total: [[76, "2025-12-18", "function", 0, 114, "kU/L"]],
-  tpo_ab: [["<1 IU/mL", "2025-12-18", "function"]],
-  tg_ab: [["<1 IU/mL", "2025-12-18", "function"]],
+  tpo_ab: [
+    [1, "2026-11-30", "function", 0, 9, "IU/mL"],
+    ["<1", "2025-12-18", "function", 0, 9, "IU/mL"]
+  ],
+  tg_ab: [
+    ["<2", "2026-11-30", "function", 0, 2, "IU/mL"],
+    ["<1", "2025-12-18", "function", 0, 1, "IU/mL"]
+  ],
 
   // ----- INFECT -----
   hiv: [["Negative", "2025-12-19", "function"]],
@@ -692,9 +856,18 @@ export const REC: Record<string, Row[]> = {
   qft_tb: [["Negative", "2023-04-05", "kaiser"]],
 
   // ----- CANCER -----
-  psa_total: [[0.5, "2025-12-18", "function", 0, 4.0, "ng/mL"]],
-  psa_free: [[0.3, "2025-12-18", "function", 0, 4.0, "ng/mL"]],
-  psa_pct_free: [[60, "2025-12-18", "function", 25, 100, "%"]]
+  psa_total: [
+    [0.6, "2026-11-30", "function", 0, 4.0, "ng/mL"],
+    [0.5, "2025-12-18", "function", 0, 4.0, "ng/mL"]
+  ],
+  psa_free: [
+    [0.3, "2026-11-30", "function", 0, 4.0, "ng/mL"],
+    [0.3, "2025-12-18", "function", 0, 4.0, "ng/mL"]
+  ],
+  psa_pct_free: [
+    [50, "2026-11-30", "function", 25, 100, "%"],
+    [60, "2025-12-18", "function", 25, 100, "%"]
+  ]
 }
 
 /* Food IgG sensitivities (Function Dec 19) */

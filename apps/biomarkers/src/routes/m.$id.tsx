@@ -6,16 +6,19 @@ import { RecordCard } from "~/components/record-card"
 import { CatIcon, catStyle, Chevron, cx, SubHeading, Tag } from "~/components/ui"
 import { CATS } from "~/data"
 import {
+  change,
   classify,
   fmt,
   fmtDate,
   isNegative,
   metricReports,
   metrics,
+  show,
   sourceName,
   statusColor,
   statusText,
-  type Metric
+  type Metric,
+  type QuantMetric
 } from "~/metrics"
 
 export const Route = createFileRoute("/m/$id")({
@@ -74,7 +77,7 @@ function Detail() {
             cls === "hi" && "text-bad"
           )}
         >
-          {m.qual ? m.cur : fmt(m.cur)}
+          {m.qual ? m.cur : show(m.latest)}
           {!m.qual && (
             <small className="font-sans text-lg font-medium tracking-normal text-ink-3">
               {m.u}
@@ -84,22 +87,16 @@ function Detail() {
         <div className="mt-2 text-[13px] font-medium text-ink-3">
           Collected {fmtDate(m.latest.d)} · {sourceName(m.latest.s)}
         </div>
-        {!m.qual && m.prev != null && (
+        {!m.qual && m.records.length >= 2 && (
           <div className="mt-3.5 flex justify-between border-t border-sep pt-3.5 text-[13px] font-medium text-ink-2">
             <span>
               Previous:{" "}
               <b className="font-semibold text-ink">
-                {fmt(m.prev)} {m.u}
+                {show(m.records[1])} {m.u}
               </b>{" "}
               on {fmtDate(m.records[1].d)}
             </span>
-            <span>
-              Change:{" "}
-              <b className="font-semibold text-ink">
-                {m.cur - m.prev >= 0 ? "+" : ""}
-                {fmt(m.cur - m.prev)} {m.u}
-              </b>
-            </span>
+            <Change m={m} />
           </div>
         )}
       </div>
@@ -169,11 +166,23 @@ function Chart({ m, color }: { m: Metric; color: string }) {
       <Card>
         <div className="eyebrow">Single measurement · {fmtDate(m.latest.d)}</div>
         <div className="mt-1.5 font-display text-[22px] leading-[1.2] font-bold tracking-[-0.01em]">
-          {fmt(m.cur)} {m.u}
+          {show(m.latest)} {m.u}
         </div>
         <RangeBar v={m.cur} lo={m.lo} hi={m.hi} cls={classify(m)} unit={m.u} hero />
       </Card>
     </>
+  )
+}
+
+function Change({ m }: { m: QuantMetric }) {
+  const delta = change(m)
+  return (
+    <span>
+      Change:{" "}
+      <b className="font-semibold text-ink">
+        {delta == null ? "—" : `${delta >= 0 ? "+" : ""}${fmt(delta)} ${m.u}`}
+      </b>
+    </span>
   )
 }
 

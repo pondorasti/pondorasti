@@ -1,7 +1,10 @@
-import { CATS, M, PDFS, REC, SOURCES, type CategoryId, type SourceId } from "./data"
+import { CATS, M, PDFS, REC, SOURCES, type CategoryId, type Limit, type SourceId } from "./data"
 
 export interface QuantReading {
+  /** The number, or for a limit result the limit itself */
   v: number
+  /** Set when the lab could only say the value is below ("<") or above (">") `v` */
+  cmp?: "<" | ">"
   d: string
   s: SourceId
   lo: number
@@ -25,7 +28,6 @@ export interface QuantMetric extends Base {
   records: QuantReading[]
   latest: QuantReading
   cur: number
-  prev: number | null
   lo: number
   hi: number
   u: string
@@ -46,13 +48,14 @@ for (const [id, raw] of Object.entries(REC)) {
   if (!def) continue
   const rows = [...raw].sort((a, b) => b[1].localeCompare(a[1])) // newest first
   const base = { id, n: def.n, cat: def.cat, fd: def.fd, date: rows[0][1] }
-  if (typeof rows[0][0] === "string") {
+  if (rows[0].length === 3) {
     const records = rows.map(([v, d, s]) => ({ v: String(v), d, s }))
     metrics[id] = { ...base, qual: true, records, latest: records[0], cur: records[0].v }
   } else {
-    const records = rows.map((row) => {
-      const [v, d, s, lo, hi, u] = row as [number, string, SourceId, number, number, string]
-      return { v, d, s, lo, hi, u }
+    const records = rows.map((row): QuantReading => {
+      const [v, d, s, lo, hi, u] = row as [number | Limit, string, SourceId, number, number, string]
+      if (typeof v === "number") return { v, d, s, lo, hi, u }
+      return { v: Number(v.slice(1)), cmp: v[0] as "<" | ">", d, s, lo, hi, u }
     })
     const latest = records[0]
     metrics[id] = {
@@ -61,7 +64,6 @@ for (const [id, raw] of Object.entries(REC)) {
       records,
       latest,
       cur: latest.v,
-      prev: records[1]?.v ?? null,
       lo: latest.lo,
       hi: latest.hi,
       u: latest.u
@@ -86,12 +88,24 @@ export function classifyVal(v: number, lo: number, hi: number, fd?: "good-floor"
   if (v > hi) return "hi"
   return "in"
 }
-export const classify = (m: Metric): Status =>
-  m.qual ? "in" : classifyVal(m.cur, m.lo, m.hi, m.fd)
+/** A limit result is only out of range when the whole possible span is: "<0.3" under a 0.5 floor, not "<10" under 14. */
+export function classifyReading(r: QuantReading, fd?: "good-floor"): Status {
+  if (r.cmp === "<") return r.v <= r.lo ? "lo" : "in"
+  if (r.cmp === ">") return fd !== "good-floor" && r.v >= r.hi ? "hi" : "in"
+  return classifyVal(r.v, r.lo, r.hi, fd)
+}
+export const classify = (m: Metric): Status => (m.qual ? "in" : classifyReading(m.latest, m.fd))
 export function fmt(n: number | string | null | undefined) {
   if (typeof n !== "number") return n == null ? "—" : n
   if (Number.isInteger(n)) return n.toString()
   return (+n.toPrecision(6)).toString()
+}
+/** A reading as the lab printed it: "8.4", "<1.0" */
+export const show = (r: QuantReading) => (r.cmp ?? "") + fmt(r.v)
+/** Difference from the reading before; null when either is a limit, since the real gap is unknown. */
+export const change = (m: QuantMetric) => {
+  const prev = m.records[1]
+  return prev && !prev.cmp && !m.latest.cmp ? m.cur - prev.v : null
 }
 export const statusText = (cls: Status) =>
   cls === "in" ? "In Range" : cls === "lo" ? "Below Range" : "Above Range"
@@ -150,7 +164,7 @@ export interface Highlight {
 export const highlights: Highlight[] = []
 {
   const { alt, homocysteine: hom, ferritin: fer, vit_d: vd } = metrics
-  if (alt && !alt.qual && alt.records.length >= 2) {
+  if (alt && !alt.qual && alt.records.length >= 2 && change(alt) != null) {
     const [r0, r1] = alt.records
     const dropped = r1.v - r0.v
     if (Math.abs(dropped) > 5)
@@ -159,10 +173,10 @@ export const highlights: Highlight[] = []
         title: "ALT trend",
         body: [
           "Latest reading ",
-          { b: `${fmt(r0.v)} ${r0.u}` },
+          { b: `${show(r0)} ${r0.u}` },
           ` on ${fmtDate(r0.d)} — ${dropped > 0 ? "down" : "up"} `,
           { b: `${fmt(Math.abs(dropped))}` },
-          ` from ${fmt(r1.v)}.`
+          ` from ${show(r1)}.`
         ]
       })
   }
@@ -172,9 +186,9 @@ export const highlights: Highlight[] = []
       title: "Homocysteine",
       body: [
         "Latest: ",
-        { b: `${fmt(hom.cur)} ${hom.u}` },
+        { b: `${show(hom.latest)} ${hom.u}` },
         ` on ${fmtDate(hom.latest.d)}. Was `,
-        { b: `${fmt(hom.prev)}` },
+        { b: show(hom.records[1]) },
         ` in ${fmtDate(hom.records[1].d).split(",")[0]}.`
       ]
     })
@@ -184,7 +198,7 @@ export const highlights: Highlight[] = []
       title: "Iron stores",
       body: [
         "Ferritin is ",
-        { b: `${fmt(fer.cur)} ${fer.u}` },
+        { b: `${show(fer.latest)} ${fer.u}` },
         ` — below the ${fmt(fer.lo)} floor as of ${fmtDate(fer.latest.d)}.`
       ]
     })
@@ -193,7 +207,7 @@ export const highlights: Highlight[] = []
       cat: "vit",
       title: "Vitamin D",
       body: [
-        { b: `${fmt(vd.cur)} ${vd.u}` },
+        { b: `${show(vd.latest)} ${vd.u}` },
         ` — below optimal (≥${fmt(vd.lo)}) on ${fmtDate(vd.latest.d)}.`
       ]
     })

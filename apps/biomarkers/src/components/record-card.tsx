@@ -1,4 +1,4 @@
-import { classifyVal, fmt, fmtDate, fmtDateShort, sourceName, type Metric } from "~/metrics"
+import { classifyReading, fmtDate, fmtDateShort, show, sourceName, type Metric } from "~/metrics"
 import { RangeBar } from "./charts"
 import { catStyle } from "./ui"
 
@@ -41,10 +41,10 @@ function Value({ m, index }: { m: Metric; index: number }) {
   return (
     <>
       <div className="mt-3.5 flex items-baseline gap-1.5 font-display text-4xl leading-none font-bold tracking-[-0.025em]">
-        {fmt(r.v)}
+        {show(r)}
         <small className="font-sans text-base font-medium text-ink-3">{r.u}</small>
       </div>
-      <RangeBar v={r.v} lo={r.lo} hi={r.hi} cls={classifyVal(r.v, r.lo, r.hi, m.fd)} />
+      <RangeBar v={r.v} lo={r.lo} hi={r.hi} cls={classifyReading(r, m.fd)} />
     </>
   )
 }

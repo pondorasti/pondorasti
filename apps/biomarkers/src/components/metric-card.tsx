@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { CATS } from "~/data"
-import { classify, fmt, fmtDate, sourceName, statusText, type Metric } from "~/metrics"
+import { classify, fmt, fmtDate, show, sourceName, statusText, type Metric } from "~/metrics"
 import { MiniRange, Spark } from "./charts"
 import { CatIcon, catStyle, Tag } from "./ui"
 
@@ -42,7 +42,7 @@ export function MetricCard({ m }: { m: Metric }) {
       ) : (
         <>
           <div className="mt-auto flex items-baseline gap-1.5 pt-3 font-display text-[30px] leading-[1.05] font-bold tracking-[-0.02em]">
-            {fmt(m.cur)}
+            {show(m.latest)}
             {m.u && <small className="font-sans text-sm font-medium text-ink-3">{m.u}</small>}
           </div>
           {m.records.length >= 2 ? <Spark m={m} /> : <MiniRange m={m} cls={cls} />}

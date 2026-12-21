@@ -1,16 +1,27 @@
 import {
-  classifyVal,
+  classifyReading,
   fmt,
   fmtDate,
   fmtDateShort,
   statusColor,
+  show,
   statusText,
   type QuantMetric,
+  type QuantReading,
   type Status
 } from "~/metrics"
 import { cx } from "./ui"
 
 const pct = (n: number) => `${n}%`
+
+/** Dot fill: a limit reading ("<1.0") is drawn hollow, since its true value is only bounded. */
+const dotStyle = (r: QuantReading, color: string, ring: number) =>
+  r.cmp
+    ? {
+        background: "var(--card)",
+        boxShadow: `inset 0 0 0 ${ring}px ${color}, 0 0 0 ${ring}px var(--card)`
+      }
+    : { background: color }
 
 /** Mini sparkline for metric cards. Left is oldest, right is newest. */
 export function Spark({ m }: { m: QuantMetric }) {
@@ -20,7 +31,7 @@ export function Spark({ m }: { m: QuantMetric }) {
   const maxV = Math.max(...vals, m.hi)
   const span = maxV - minV || 1
   const y = (v: number) => (100 * (maxV - v)) / span
-  const color = statusColor(classifyVal(rs.at(-1)!.v, m.lo, m.hi, m.fd))
+  const color = statusColor(classifyReading(rs.at(-1)!, m.fd))
   const n = rs.length
   const x = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100)
   return (
@@ -34,7 +45,7 @@ export function Spark({ m }: { m: QuantMetric }) {
           style={{
             left: i === 0 ? "1px" : i === n - 1 ? "calc(100% - 1px)" : pct(x(i)),
             top: pct(y(r.v)),
-            background: i === n - 1 ? color : "var(--ink-3)"
+            ...dotStyle(r, i === n - 1 ? color : "var(--ink-3)", 2)
           }}
         />
       ))}
@@ -95,7 +106,7 @@ export function TrendChart({ m, color }: { m: QuantMetric; color: string }) {
         {fmtDate(first.d)} → {fmtDate(last.d)} · {n} measurements
       </div>
       <div className="mt-1.5 font-display text-[22px] leading-[1.2] font-bold tracking-[-0.01em]">
-        {fmt(first.v)} → <span style={{ color }}>{fmt(last.v)}</span> {m.u}
+        {show(first)} → <span style={{ color }}>{show(last)}</span> {m.u}
       </div>
       <div className="mt-4.5">
         <div className="relative h-35">
@@ -105,20 +116,20 @@ export function TrendChart({ m, color }: { m: QuantMetric; color: string }) {
             const current = i === n - 1
             const dot = current
               ? color
-              : classifyVal(r.v, m.lo, m.hi, m.fd) === "in"
+              : classifyReading(r, m.fd) === "in"
                 ? "var(--ink-3)"
                 : "var(--warn)"
             return (
               <span
                 key={i}
                 className="absolute z-2 size-3.25 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-[0_0_0_3px_var(--card)]"
-                style={{ left: pct(x(i)), top: pct(y(r.v)), background: dot }}
+                style={{ left: pct(x(i)), top: pct(y(r.v)), ...dotStyle(r, dot, 3) }}
               >
                 <span
                   className="absolute bottom-4.5 left-1/2 -translate-x-1/2 font-display text-[13px] leading-none font-bold tracking-[-0.01em] whitespace-nowrap text-ink-2"
                   style={current ? { color: dot } : undefined}
                 >
-                  {fmt(r.v)}
+                  {show(r)}
                 </span>
               </span>
             )
