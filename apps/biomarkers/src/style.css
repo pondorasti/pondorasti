@@ -1,0 +1,568 @@
+:root {
+  color-scheme: light dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  --bg: #f2f2f7;
+  --card: #fff;
+  --text: #000;
+  --secondary: #727278;
+  --tertiary: #939399;
+  --separator: #dedee3;
+  --control: #e8e8ed;
+  --blue: #007aff;
+  --orange: #ff9500;
+  --green: #34c759;
+  --pink: #ff2d55;
+  --teal: #00a5a7;
+  --purple: #af52de;
+  --red: #ff3b30;
+  --side: #f9f9fb;
+  --accent: var(--blue);
+  --gutter: clamp(28px, 4.5vw, 84px);
+  background: var(--bg);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000;
+    --card: #1c1c1e;
+    --text: #fff;
+    --secondary: #a5a5ab;
+    --tertiary: #99999f;
+    --separator: #38383a;
+    --control: #2c2c2e;
+    --blue: #409cff;
+    --orange: #ff9f0a;
+    --green: #30d158;
+    --pink: #ff375f;
+    --teal: #31cbc9;
+    --purple: #bf5af2;
+    --red: #ff453a;
+    --side: #19191b;
+  }
+}
+[data-color="summary"],
+[data-color="heart"] {
+  --accent: var(--pink);
+}
+[data-color="blood"] {
+  --accent: var(--red);
+}
+[data-color="vit"],
+[data-color="metab"] {
+  --accent: var(--orange);
+}
+[data-color="liver"] {
+  --accent: var(--teal);
+}
+[data-color="hormone"],
+[data-color="immune"] {
+  --accent: var(--purple);
+}
+[data-color="omega"],
+[data-color="kidney"] {
+  --accent: #32ade6;
+}
+[data-color="gut"],
+[data-color="food"] {
+  --accent: var(--green);
+}
+[data-color="infect"],
+[data-color="cancer"],
+[data-color="reports"] {
+  --accent: #7164e9;
+}
+* {
+  box-sizing: border-box;
+}
+/* Keep the window stationary, including over empty space below the sidebar links. */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior-y: none;
+}
+main,
+nav,
+.commands {
+  overflow: auto;
+  overscroll-behavior-y: none;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+body {
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+input {
+  min-width: 0;
+}
+button,
+a {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+a {
+  text-decoration: none;
+  color: inherit;
+}
+button {
+  color: var(--blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+:focus-visible,
+main:focus-visible::after {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+button:active,
+a:active {
+  opacity: 0.62;
+}
+button:hover {
+  opacity: 0.78;
+}
+.symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  vertical-align: middle;
+}
+.symbol[data-symbol="chevron.right"] {
+  color: #c3c3c8;
+  margin-right: -3px;
+}
+.app {
+  display: flex;
+  position: relative;
+  height: 100dvh;
+  flex-direction: column;
+  isolation: isolate;
+}
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--side-width);
+  flex: none;
+  background: var(--side);
+  border-right: 1px solid var(--separator);
+  overflow: hidden;
+}
+.workspace > .sidebar {
+  padding-top: var(--bar-height);
+}
+.workspace > .sidebar[inert] {
+  margin-left: calc(-1 * var(--side-width));
+}
+@media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
+  .workspace > .sidebar {
+    transition: margin-left var(--sidebar-motion);
+  }
+}
+nav {
+  scrollbar-width: none;
+  padding: 6px 6px 16px;
+  scroll-padding-block: 6px;
+}
+nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 9px;
+  padding: 5px 9px;
+  min-height: 31px;
+  font-size: 14px;
+  font-weight: 450;
+}
+nav .symbol {
+  color: var(--accent);
+}
+nav a:hover {
+  background: #88889511;
+}
+nav a[aria-current] {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--blue);
+  font-weight: 600;
+}
+nav a[aria-current] .symbol {
+  color: inherit;
+}
+nav h3 {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--secondary);
+  margin: 18px 9px 5px;
+}
+main {
+  padding-top: var(--bar-height);
+  scroll-padding-top: calc(var(--bar-height) + 8px);
+  scroll-padding-bottom: 8px;
+  flex: 1;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+/* A scrollable page without links can itself receive keyboard focus. */
+main:focus-visible {
+  outline: none;
+}
+main:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: var(--bar-height) 0 0;
+  outline-offset: -3px;
+  pointer-events: none;
+}
+.app[data-expanded="true"] main:focus-visible::after {
+  left: var(--side-width);
+}
+.page {
+  max-width: calc(1040px + 2 * var(--gutter));
+  margin: auto;
+  padding: clamp(31px, 4.5vh, 58px) var(--gutter) 42px;
+}
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.14;
+}
+h1 {
+  font-size: clamp(28px, 2.5vw, 32px);
+  overflow-wrap: anywhere;
+}
+h2 {
+  font-size: 21px;
+}
+header {
+  margin-bottom: 28px;
+}
+.heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 13px;
+  align-items: baseline;
+}
+header + .heading,
+header + .report-year .heading {
+  margin-top: 0;
+}
+.card {
+  --card-radius: 21px;
+  border-radius: var(--card-radius);
+  background: var(--card);
+  min-width: 0;
+}
+.panel-link:hover,
+.group a.row:hover,
+.history-row:has(.view-reading:hover),
+.history-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--card) 95%, var(--secondary));
+}
+.card-title,
+.date,
+.view-reading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-title {
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-size: 17px;
+}
+.date,
+.muted,
+.note,
+.row small {
+  font-size: 15px;
+  color: var(--secondary);
+}
+.date {
+  margin-left: auto;
+  white-space: nowrap;
+  font-weight: 450;
+}
+.marker-info {
+  display: contents;
+}
+.group {
+  overflow: hidden;
+}
+/* Keep the entire ring inside clipped lists, including their rounded corners. */
+.group :is(.row, .view-reading):focus-visible {
+  border-radius: var(--card-radius);
+  outline-offset: -5px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 21px;
+  text-align: left;
+  width: 100%;
+  position: relative;
+  justify-content: start;
+}
+.row + .row:before,
+.history-row:first-child::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--separator);
+  transform: scaleY(0.65);
+}
+.marker-row > .symbol:first-child {
+  color: var(--accent);
+}
+.row small {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.lab-logo {
+  --size: 29px;
+  width: var(--size);
+  height: var(--size);
+  object-fit: contain;
+  margin-right: 6px;
+  flex: none;
+}
+.lab-logo[data-source="function"] {
+  filter: url("#function-ink");
+  scale: 1.27;
+}
+.lab-logo[data-source="quest"] {
+  filter: url("#quest-ink");
+  scale: 1.18;
+}
+@media (prefers-color-scheme: dark) {
+  .lab-logo[data-source="function"] {
+    filter: url("#function-ink") brightness(1.35);
+  }
+  .lab-logo[data-source="quest"] {
+    filter: url("#quest-ink") brightness(1.4);
+  }
+  .lab-logo[data-source="kaiser"] {
+    filter: brightness(1.55);
+  }
+}
+.marker-row {
+  min-height: 81px;
+}
+.row-name {
+  flex: 1;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.result {
+  text-align: right;
+  min-width: 28%;
+}
+.marker-row .symbol:last-child {
+  margin: 0;
+}
+.note,
+.empty {
+  margin: 16px 0 12px;
+  line-height: 1.4;
+}
+.empty {
+  text-align: center;
+  padding: 28px 0;
+}
+
+.detail {
+  max-width: calc(800px + 2 * var(--gutter));
+}
+.muted {
+  margin-top: 12px;
+}
+.drawer-viewport,
+.scrim {
+  position: fixed;
+  inset: 0;
+}
+.drawer-viewport {
+  display: flex;
+}
+.drawer {
+  width: min(320px, 92vw);
+  outline: none;
+  transform: translateX(var(--drawer-swipe-movement-x, 0px));
+}
+.drawer-scrim {
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+}
+.drawer:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(-100%);
+}
+.drawer-scrim:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawer:not([data-swiping]) {
+    transition: transform var(--sidebar-motion);
+  }
+  .drawer-scrim:not([data-swiping]) {
+    transition: opacity var(--sidebar-motion);
+  }
+}
+.scrim {
+  background: #11142750;
+  backdrop-filter: blur(4px);
+}
+@media (max-width: 1180px) {
+  :root {
+    --gutter: 26px;
+  }
+  .card-title {
+    font-size: 16px;
+  }
+}
+@media (max-width: 820px) {
+  nav {
+    padding: 10px 11px 16px;
+  }
+  nav a {
+    gap: 12px;
+    border-radius: 22px;
+    padding: 6px 13px;
+    min-height: clamp(35px, calc((100dvh - 163px) / 17), 49px);
+    font-size: 16px;
+  }
+  nav h3 {
+    font-size: 15px;
+    margin: 21px 13px 6px;
+  }
+  .page {
+    padding-top: 19px;
+  }
+}
+@media (max-width: 710px) {
+  :root {
+    --gutter: 16px;
+  }
+  .card {
+    --card-radius: 18px;
+  }
+  .heading {
+    margin: 25px 0 10px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  header {
+    margin-bottom: 22px;
+  }
+  .row {
+    padding: 14px 16px;
+    gap: 8px;
+    font-size: 16px;
+  }
+  .row small {
+    font-size: 13px;
+  }
+  .marker-row .result {
+    max-width: 44%;
+  }
+  .date {
+    font-size: 14px;
+  }
+}
+@media (max-width: 510px) {
+  .marker-info {
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav {
+    scroll-behavior: smooth;
+  }
+}
+/* Keep the desktop palette when a window is resized below the sidebar breakpoint. */
+@media (prefers-color-scheme: dark) and ((min-width: 821px) or (pointer: fine)) {
+  :root {
+    --bg: #181819;
+    --side: #1f1f20;
+    --card: #232324;
+    --control: #303031;
+    --secondary: #b0b0b4;
+    --tertiary: #97979c;
+  }
+  .sidebar,
+  .dashboard-toolbar {
+    --separator: #2c2c2e;
+  }
+  .sidebar nav {
+    color: #d1d1d5;
+  }
+  nav h3 {
+    color: var(--tertiary);
+  }
+  nav a:hover {
+    background: #29292a;
+    color: var(--text);
+  }
+  nav a[aria-current] {
+    background: var(--control);
+    color: var(--text);
+    font-weight: 500;
+  }
+  nav a[aria-current] .symbol {
+    color: var(--accent);
+  }
+  .card {
+    --card-radius: 14px;
+  }
+  .palette,
+  .pdf-menu,
+  .distribution-tooltip {
+    border-color: #3c3c3e;
+  }
+  .scrim {
+    background: #0004;
+  }
+  .palette-search input::placeholder {
+    color: var(--tertiary);
+  }
+  .row > .symbol[data-symbol="chevron.right"] {
+    color: var(--tertiary);
+  }
+}

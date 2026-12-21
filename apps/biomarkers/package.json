@@ -5,28 +5,26 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
+    "test": "vp test run",
+    "typecheck": "vp check --no-fmt --no-lint",
     "preview": "vp preview",
-    "deploy": "bun run build && wrangler deploy",
-    "typecheck": "vp check --no-fmt --no-lint"
+    "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@tanstack/react-router": "catalog:",
-    "@tanstack/react-start": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "catalog:",
-    "@tailwindcss/vite": "catalog:",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "wrangler": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "wrangler": "catalog:"
   }
 }

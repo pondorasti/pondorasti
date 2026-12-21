@@ -1,0 +1,376 @@
+.value {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.06;
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+.value small,
+.row .value small {
+  display: inline;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  color: var(--secondary);
+  font-weight: 500;
+}
+.status {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.attention {
+  color: light-dark(#c46d00, var(--orange));
+}
+.range-indicator {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: clamp(112px, 19%, 144px);
+}
+.range-indicator .status {
+  margin: 0;
+  text-align: center;
+}
+.range-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  height: 18px;
+}
+.range-normal,
+.range-outer {
+  position: relative;
+  height: 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 40%, transparent);
+}
+.range-normal {
+  flex: 1;
+  color: var(--green);
+}
+.range-outer {
+  width: 24%;
+  color: var(--orange);
+}
+.range-marker {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: currentColor;
+  outline: 2px solid var(--card);
+}
+.range-marker[data-limit] {
+  background: var(--card);
+  border: 3px solid currentColor;
+}
+.row .result .value {
+  font-size: 20px;
+  letter-spacing: -0.026em;
+}
+.row .value small {
+  font-size: 15px;
+}
+.single,
+.history-chart {
+  padding: 22px;
+}
+.single {
+  display: grid;
+  gap: 9px;
+}
+.single p {
+  color: var(--secondary);
+}
+.reading-detail .row {
+  justify-content: space-between;
+}
+.reading-value {
+  padding-block: 22px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.reading-value .range-indicator {
+  width: clamp(112px, 32%, 200px);
+  margin: 0;
+}
+.history {
+  container-type: inline-size;
+}
+.history table {
+  width: 100%;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.history .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) clamp(112px, 19%, 144px) minmax(
+      0,
+      1fr
+    ) 14px;
+  overflow-wrap: anywhere;
+}
+.history-status {
+  text-align: center;
+}
+.history-status .range-indicator {
+  width: 100%;
+  margin: 0;
+}
+.history [data-range="false"] .row {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 14px;
+}
+.history :is(th, td) {
+  padding: 0;
+  font-weight: inherit;
+}
+.history thead .row {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--secondary);
+  padding-block: 13px;
+}
+.reading-detail time,
+.ref {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.view-reading {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-end;
+  padding-right: var(--history-inset, 21px);
+}
+@container (max-width: 520px) {
+  .history .row {
+    grid-template-columns: minmax(0, 1.4fr) clamp(92px, 32%, 120px) minmax(0, 1fr) 14px;
+    gap: 4px 7px;
+    padding-inline: 13px;
+  }
+  .history [data-range="true"] tbody :is(.collection, .result) {
+    grid-row: 1 / 3;
+  }
+  .history [data-range="true"] tbody .result {
+    grid-column: 3;
+  }
+  .history :is(.range-heading, .ref) {
+    text-align: center;
+    grid-column: 2;
+  }
+  .history td.history-status {
+    grid-area: 2 / 2;
+  }
+  .history thead .row {
+    font-size: 13px;
+  }
+  .history thead span,
+  .history th.history-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .view-reading {
+    padding-right: 13px;
+  }
+  .collection,
+  .ref {
+    font-size: 14px;
+  }
+}
+.chart-stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  margin-bottom: 23px;
+}
+.caption {
+  font-weight: 600;
+  color: var(--secondary);
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.008em;
+}
+.chart-stat .date {
+  grid-column: 1 / -1;
+  white-space: normal;
+  margin-left: 0;
+}
+.chart-stat .value {
+  margin: 3px 0;
+}
+.plot {
+  position: relative;
+  isolation: isolate;
+  height: clamp(170px, 26vh, 282px);
+  margin: 30px 54px 50px 14px;
+  color: var(--accent);
+  touch-action: pan-y;
+}
+.gridline,
+.month,
+.plot svg,
+.cursor,
+.point {
+  position: absolute;
+}
+.gridline {
+  width: 100%;
+  left: 0;
+  border-top: 1px solid var(--separator);
+}
+.gridline span,
+.month span {
+  position: absolute;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--secondary);
+}
+.gridline span {
+  left: calc(100% + 9px);
+  transform: translateY(-50%);
+}
+.month,
+.cursor {
+  border-left: 1px dashed var(--separator);
+  inset-block: 0;
+}
+.month span {
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+}
+.cursor {
+  border-left: 1px solid var(--secondary);
+}
+.range-band {
+  fill: color-mix(in srgb, var(--green) 11%, transparent);
+}
+.plot svg {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+}
+.point {
+  transform: translate(-50%, -50%);
+  background: var(--card);
+  color: inherit;
+  width: 13px;
+  height: 13px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+}
+.point::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.point:focus-visible {
+  z-index: 1;
+}
+.point[aria-pressed="true"] {
+  box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 20%, transparent);
+}
+.point[aria-pressed="true"][data-limit="false"] {
+  background: currentColor;
+}
+.range-control {
+  display: flex;
+  color: var(--text);
+  border-top: 1px solid var(--separator);
+  width: 100%;
+  padding-top: 17px;
+  gap: 14px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.range-value {
+  color: var(--secondary);
+  margin-left: auto;
+  text-align: right;
+}
+.muted {
+  margin-top: 12px;
+}
+.shared-unit {
+  display: none;
+}
+@media (max-width: 552px) {
+  .shared-unit {
+    display: inline;
+    font-size: 13px;
+    color: var(--secondary);
+  }
+  [data-shared-unit="true"] :is(.ref span, .result .value small) {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  .reading-value {
+    padding-block: 14px;
+  }
+  .history {
+    --history-inset: 16px;
+  }
+  .row .value small {
+    font-size: 13px;
+  }
+  .row .result .value {
+    font-size: 17px;
+  }
+  .status {
+    font-size: 11px;
+  }
+  .range-bar {
+    height: 14px;
+  }
+  .chart-stat {
+    column-gap: 5px;
+  }
+  .history-chart {
+    padding: 16px;
+  }
+  .range-control {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .month.odd span {
+    display: none;
+  }
+  .plot {
+    height: 175px;
+    margin-right: 44px;
+  }
+  .gridline span,
+  .month span {
+    font-size: 11px;
+  }
+  .point {
+    width: 11px;
+    height: 11px;
+  }
+  .value {
+    font-size: 30px;
+  }
+  .value small {
+    font-size: 15px;
+  }
+}
+@media (max-width: 510px) {
+  .range-indicator {
+    width: min(100%, 110px);
+    margin-top: 6px;
+  }
+}

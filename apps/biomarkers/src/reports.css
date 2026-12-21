@@ -1,0 +1,337 @@
+.report-row {
+  gap: 8px;
+}
+.report-row .symbol {
+  color: var(--secondary);
+}
+.report-title + .symbol {
+  margin-left: auto;
+}
+.breakdown {
+  padding: 4px 21px 19px;
+}
+.distribution,
+.legend,
+.legend span {
+  display: flex;
+  align-items: center;
+}
+.distribution {
+  gap: 3px;
+}
+.distribution span {
+  height: 10px;
+  border-radius: 3px;
+}
+.legend {
+  margin-top: 13px;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  color: var(--secondary);
+}
+.legend span {
+  gap: 5px;
+}
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.legend b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-weight: 600;
+}
+.summary-categories {
+  container-type: inline-size;
+}
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.category-row:only-child {
+  grid-column: 1 / -1;
+}
+.category-grid .row::before {
+  right: 20px;
+}
+.category-row > .symbol {
+  color: var(--accent);
+}
+.category-counts,
+.category-counts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.category-counts {
+  container-type: inline-size;
+  margin-top: 5px;
+  gap: 10px;
+}
+.category-counts span {
+  white-space: nowrap;
+}
+.category-counts i {
+  flex: none;
+  min-width: 8px;
+  height: 8px;
+  border-radius: 4px;
+}
+.summary-categories .category-legend {
+  margin: 0 20px;
+  border-top: 1px solid var(--separator);
+  padding: 14px 0;
+  font-size: 14px;
+}
+@container (min-width: 640px) {
+  .category-grid .row:nth-child(2)::before {
+    display: none;
+  }
+}
+@container (max-width: 639px) {
+  .category-grid {
+    grid-template-columns: 1fr;
+  }
+  .summary-categories .category-legend {
+    justify-content: space-between;
+    margin-inline: 16px;
+    gap: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 710px) {
+  .breakdown {
+    padding: 2px 16px 17px;
+  }
+  .legend {
+    justify-content: space-between;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .legend span {
+    gap: 3px;
+  }
+}
+@media (max-width: 510px) {
+  .report-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    row-gap: 3px;
+  }
+  .report-row :is(.lab-logo, .symbol) {
+    grid-row: 1 / 3;
+  }
+  .report-row .symbol {
+    grid-column: 3;
+  }
+  .report-row .date {
+    margin: 0;
+    font-size: 13px;
+  }
+  .report-title small {
+    margin-top: 3px;
+  }
+  .legend span {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .legend b {
+    font-size: 18px;
+  }
+}
+.panel-link,
+.report-link {
+  display: block;
+}
+.report-link {
+  padding: 0;
+}
+.report-year {
+  container-type: inline-size;
+  --report-columns: auto minmax(0, 1fr) 76px 116px 80px 14px;
+}
+.report-year[data-view="bars"] {
+  --report-columns: auto minmax(0, 1fr) 104px 86px 14px;
+}
+.mini-distribution {
+  display: grid;
+  align-items: center;
+  height: 34px;
+}
+.mini-distribution .distribution {
+  gap: 2px;
+}
+.mini-distribution .distribution span {
+  height: 6px;
+  min-width: 3px;
+  border-radius: 2px;
+}
+.distribution-positioner {
+  z-index: 2;
+}
+.distribution-tooltip {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--separator);
+  background: var(--card);
+  box-shadow: 0 6px 20px #0002;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.distribution-tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--secondary);
+}
+.distribution-tooltip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.distribution-tooltip b {
+  margin-left: auto;
+  padding-left: 14px;
+  color: var(--text);
+  font-weight: 550;
+}
+.report-columns,
+.report-link .report-row {
+  display: grid;
+  grid-template-columns: var(--report-columns);
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.report-columns {
+  padding-right: min(21px, var(--gutter));
+}
+.report-columns h2 {
+  grid-column: span 2;
+}
+.report-columns span {
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+}
+.report-columns span:last-child {
+  text-align: right;
+}
+.report-stats {
+  display: contents;
+  font-size: 16px;
+  text-align: center;
+}
+.report-flag {
+  color: light-dark(#af5100, var(--orange));
+  font-weight: 550;
+}
+.report-flag::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: 0.1em;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.report-link .date {
+  grid-column: -3;
+}
+@container (min-width: 640px) {
+  .report-stats .stat-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (width < 640px) {
+  .report-columns span {
+    display: none;
+  }
+  .report-columns {
+    display: flex;
+  }
+  .report-link .report-row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    row-gap: 5px;
+  }
+  .report-link .lab-logo {
+    grid-row: 1 / 3;
+  }
+  .report-link .date {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 2px;
+    font-size: 14px;
+  }
+  .report-link .report-row .symbol {
+    grid-column: 4;
+    grid-row: 1 / 3;
+  }
+  .report-stats {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    display: flex;
+    gap: 12px;
+    color: var(--secondary);
+    font-size: 13px;
+  }
+  .report-year[data-view="bars"] .report-row {
+    grid-template-columns: auto minmax(0, 1fr) clamp(64px, 20cqi, 100px) 14px;
+    row-gap: 0;
+  }
+  .report-year[data-view="bars"] .report-title {
+    grid-row: 1 / 3;
+  }
+  .report-year[data-view="bars"] .date {
+    align-self: end;
+    margin-top: 0;
+  }
+  .mini-distribution {
+    grid-area: 2 / 3;
+    align-self: start;
+    height: 22px;
+  }
+}
+.report-summary .row {
+  gap: 9px;
+}
+.category-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.category-heading .symbol {
+  color: var(--accent);
+}
+.report-result .result {
+  max-width: 47%;
+  overflow-wrap: anywhere;
+}
+.report-result .row-name small {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  .report-summary .row {
+    flex-wrap: wrap;
+  }
+  .report-result .result .value small {
+    display: block;
+  }
+}

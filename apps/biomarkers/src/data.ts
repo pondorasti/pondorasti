@@ -27,21 +27,53 @@ export const SOURCES: Record<SourceId, { label: string; color: string }> = {
   labcorp: { label: "Labcorp", color: "#41a8e0" },
   kaiser: { label: "Kaiser Permanente", color: "#006fb9" }
 }
-/** `source|date` → [PDF path, title] */
-export const PDFS: Record<string, [string, string]> = {
-  "function|2025-12-18": ["/pdfs/function-2025-12-18.pdf", "Function · Baseline panel"],
-  "function|2025-12-19": ["/pdfs/function-2025-12-19.pdf", "Function · Micronutrient + allergy"],
-  "function|2026-05-28": ["/pdfs/function-2026-05-28.pdf", "Function · 6-month follow-up"],
-  "function|2026-11-30": ["/pdfs/function-2026-11-30.pdf", "Function · 12-month follow-up"],
-  "labcorp|2024-04-05": ["/pdfs/labcorp-2024-04-10.pdf", "Labcorp · Annual physical"],
-  "quest|2025-04-11": ["/pdfs/quest-2025-04-11.pdf", "Quest · STI screen"],
-  "quest|2025-04-14": ["/pdfs/quest-2025-04-14.pdf", "Quest · Comprehensive panel"],
-  "quest|2026-03-03": ["/pdfs/quest-2026-03-03.pdf", "Quest · Comprehensive panel"],
-  "labcorp|2026-06-11": ["/pdfs/labcorp-2026-06-11.pdf", "Labcorp · Calprotectin + CRP"],
-  "kaiser|2023-04-05": ["/pdfs/kaiser-summary.pdf", "Kaiser · Initial workup"],
-  "kaiser|2023-04-19": ["/pdfs/kaiser-summary.pdf", "Kaiser · Stool panel"],
-  "kaiser|2024-02-01": ["/pdfs/kaiser-summary.pdf", "Kaiser · Lipid + allergens"]
+// A collection can have multiple source documents. Marker-specific files take
+// precedence over the collection's primary PDF.
+function report(
+  source: SourceId,
+  date: string,
+  title: string,
+  options?: { filename?: string; additional?: { title: string; markers: string[] }[] }
+) {
+  const lab = SOURCES[source].label
+  const href = (name: string) => encodeURI(`/pdfs/${date} - ${lab} - ${name}.pdf`)
+  const primary = {
+    title,
+    href: options?.filename ? encodeURI("/pdfs/" + options.filename) : href(title)
+  }
+  const additional = (options?.additional ?? []).map((doc) => ({ ...doc, href: href(doc.title) }))
+  return {
+    key: `${source}|${date}`,
+    source,
+    lab,
+    date,
+    title,
+    documents: [primary, ...additional],
+    pdfFor: (marker: string) =>
+      additional.find((doc) => doc.markers.includes(marker))?.href ?? primary.href
+  }
 }
+
+// Kaiser supplied one patient summary generated on June 5, 2026 for all three collections.
+const kaiser = { filename: "2026-06-05 - Kaiser Permanente - Patient Health Summary.pdf" }
+export const REPORTS = [
+  report("function", "2026-11-30", "Annual Health Panel"),
+  report("labcorp", "2026-06-11", "Inflammation & Gut Health"),
+  report("function", "2026-05-28", "Midyear Health Panel"),
+  report("quest", "2026-03-03", "Bloodwork, Iron & Vitamins"),
+  report("function", "2025-12-19", "Micronutrients, Allergies & STI Screening"),
+  report("function", "2025-12-18", "Baseline Health Panel"),
+  report("quest", "2025-04-14", "Bloodwork & Cholesterol"),
+  report("quest", "2025-04-11", "Chlamydia & Gonorrhea Screening"),
+  report("labcorp", "2024-04-05", "Bloodwork & Nutritional Health", {
+    additional: [{ title: "Fecal Calprotectin", markers: ["calprotectin_fecal"] }]
+  }),
+  report("kaiser", "2024-02-01", "Cholesterol & Allergy Testing", kaiser),
+  report("kaiser", "2023-04-19", "Stool & Digestive Health", kaiser),
+  report("kaiser", "2023-04-05", "Initial Health Screening", kaiser)
+].sort((a, b) => b.date.localeCompare(a.date))
+
+export const reportByKey = new Map(REPORTS.map((report) => [report.key, report]))
 
 /* ============ CATEGORIES ============ */
 export const CATS: Record<CategoryId, { name: string; desc: string; letter: string }> = {

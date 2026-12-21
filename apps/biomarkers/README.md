@@ -1,36 +1,52 @@
 # Biomarkers
 
-Alexandru's lab results in the style of Apple Health: highlights, out-of-range flags, trends per metric, and the original lab reports.
+A React dashboard for exploring biomarker histories, lab panels and original reports.
 
-## Stack
+Run `bun install` at the repository root, then `bun run --cwd apps/biomarkers dev`. Open [localhost:5190](http://localhost:5190/).
 
-TanStack Start and Router, React, Base UI and Tailwind CSS, served by a Cloudflare Worker at [biomarkers.alexandru.so](https://biomarkers.alexandru.so). Pages are server-rendered from data bundled with the app; there is no backend.
+All readings and report metadata live in `src/data.ts`. Lab logos and original documents live in `public/logos` and `public/pdfs`. The dashboard uses the repository’s Bun dependency catalog and requires no sibling app or backend.
 
-- `src/data.ts` holds every result, transcribed from the reports in `public/pdfs`: sources, report index, categories, metric names and raw readings.
-- `src/metrics.ts` builds metrics from the readings (newest first), classifies them against their reference ranges, and derives the summary, browse and report lists.
-- Routes: `/` (Summary), `/browse`, `/reports` and `/m/$id` (one metric).
+**Privacy** — The production build includes personal results and original PDFs. Keep build output private and verify access controls on the custom domain before publishing.
 
-To add a lab panel, drop its PDF in `public/pdfs`, register it in `PDFS`, and add its readings to `REC`.
+## Using the app
 
-## Run locally
+- Click Search or press ⌘K or Ctrl+K to open the command palette. Search biomarkers, categories, pages, providers, or dated reports. Use arrow keys and Enter to navigate, or Escape to dismiss.
+- Summary and Lab Reports link to full panels by provider and collection date. When a panel has multiple PDFs, choose the document by name in the toolbar.
+- Each row in All Recorded Data opens one result for that biomarker, lab, and date. Select the report under Data Source to see the full panel and open its original PDF from the report toolbar.
+- [Lab Reports](http://localhost:5190/reports) shows miniature distribution bars. Hover over a bar for exact counts or open the report for the full breakdown. The [compact counts version](http://localhost:5190/reports?view=counts) shows result totals and highlights out-of-range counts in orange. Both views exclude separate allergy lists from the counts.
+- The toolbar stays visible while scrolling. Chart periods and range shading are saved in the URL. Use the arrow keys to move between toolbar controls.
+- Latest Panel covers one collection. Out of Range uses the latest reading for each biomarker across all panels, regardless of age. Back in Range shows biomarkers whose latest test was in range within the past 12 months and whose immediately preceding test was out of range, even if that earlier test was older.
+- Miniature range bars use the reading and reference range from the selected report. Summary and result lists use each biomarker’s latest reading and its reference range. Green marks the reference interval and orange marks values outside it. A hollow dot marks a reported limit such as <1. Hover over a bar to see the reference range. Full charts use elapsed time, with periods ending at the last measurement. The green band and status use each result’s original reference range. Where limits differ, the shading switches halfway between the two measurements, at the same point as the hover selection. Measurements with incompatible units stay in the history and are omitted from the chart.
 
-From the repository root:
+## Navigation and controls
+
+TanStack Router handles pages, search URLs, and scroll restoration. Base UI provides the toolbar, sidebar menu, drawer, command palette, chart controls, and interactive points. The plots use SVG.
+
+## Icons
+
+On macOS the development server uses Swift and AppKit to render SF Symbols in memory. Other environments and production builds use Lucide icons. No Apple fonts or symbol files are committed.
+
+## Maintenance
+
+Run these checks from the repository root.
 
 ```sh
-bun install
-bun run --cwd apps/biomarkers dev
+bun run vp check apps/biomarkers
+bun run --cwd apps/biomarkers test
+bun run --cwd apps/biomarkers build
 ```
 
-`bun run --cwd apps/biomarkers preview` serves the production build in the local Workers runtime.
+- `src/labs.ts` adapts the local records into marker histories and reports. Always identify a collection by provider and date. Use the same reading for the displayed value, status and reference range.
+- `src/plot.ts` computes chart coordinates, shading and pointer selection. `src/charts.tsx` renders the plot and the range indicators shared by lists and detail pages.
+- `src/router.tsx` owns URL validation, lookups and scroll restoration. `src/layout.tsx` owns the sidebar, toolbar and command palette.
+- Tests check the local dataset and PDF paths. When adding records, keep every reading linked to a report and check for changed unit conventions and reference ranges.
 
-## Deploy
+## Adding a lab panel
 
-Pushing to `main` deploys automatically. The `alexandru-biomarkers` Worker is connected to this repository through Cloudflare Workers Builds, which runs `bun run typecheck && bun run build` and then `npx wrangler deploy` from `apps/biomarkers`, but only when a push touches `apps/biomarkers/*` or `bun.lock`. Build logs are in the Cloudflare dashboard under the Worker's Deployments; commits get a status check on GitHub.
+Register the collection in `REPORTS`, add the readings to `REC`, and save the original document in `public/pdfs` as `YYYY-MM-DD - Lab - Title.pdf` using the collection date. Use `filename` for a shared document or `additional` for a second PDF from the same collection.
 
-To deploy by hand from your machine (with an authorized Wrangler login):
+## Production
 
-```sh
-bun run --cwd apps/biomarkers deploy
-```
+`bun run --cwd apps/biomarkers preview` serves the built dashboard locally. Cloudflare Workers serves `dist` as static assets with a single-page fallback for deep links. The Worker name and custom domain are in `wrangler.jsonc`.
 
-The deploy script builds the app and runs `wrangler deploy`. The Worker (`alexandru-biomarkers`) and its custom domain are declared in `wrangler.jsonc`; deploying configures DNS and TLS.
+The existing Workers Builds integration tracks `main` for changes to this app and `bun.lock`. The manual deployment command is `bun run --cwd apps/biomarkers deploy`.

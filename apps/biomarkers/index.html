@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Biomarkers</title>
+  </head>
+  <body>
+    <!-- The two single-color PNGs have opaque backgrounds. Use the green
+         or red channel as the alpha mask, keeping the ink at its original hue. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <filter id="function-ink" color-interpolation-filters="sRGB">
+          <feColorMatrix values="0 0 0 0 .69
+                                 0 0 0 0 .35
+                                 0 0 0 0 .20
+                                 0 -1.6 0 1.56 0" />
+        </filter>
+        <filter id="quest-ink" color-interpolation-filters="sRGB">
+          <feColorMatrix values="0 0 0 0 .13
+                                 0 0 0 0 .51
+                                 0 0 0 0 .36
+                                 -1.15 0 0 1.15 0" />
+        </filter>
+      </defs>
+    </svg>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
