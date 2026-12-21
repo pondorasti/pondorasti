@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+  <circle cx="12" cy="12" r="6.4"/>
+  <circle cx="22" cy="12" r="1.45"/>
+  <circle cx="20.66" cy="17" r="1.45"/>
+  <circle cx="17" cy="20.66" r="1.45"/>
+  <circle cx="12" cy="22" r="1.45"/>
+  <circle cx="7" cy="20.66" r="1.45"/>
+  <circle cx="3.34" cy="17" r="1.45"/>
+  <circle cx="2" cy="12" r="1.45"/>
+  <circle cx="3.34" cy="7" r="1.45"/>
+  <circle cx="7" cy="3.34" r="1.45"/>
+  <circle cx="12" cy="2" r="1.45"/>
+  <circle cx="17" cy="3.34" r="1.45"/>
+  <circle cx="20.66" cy="7" r="1.45"/>
+</svg>

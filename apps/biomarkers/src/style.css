@@ -140,9 +140,9 @@ button:hover {
   opacity: 0.78;
 }
 .symbol {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
+  background-color: currentColor;
+  mask: center / contain no-repeat;
   flex: none;
   vertical-align: middle;
 }

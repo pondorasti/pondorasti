@@ -24,7 +24,9 @@ TanStack Router handles pages, search URLs, and scroll restoration. Base UI prov
 
 ## Icons
 
-On macOS the development server uses Swift and AppKit to render SF Symbols in memory. Other environments and production builds use Lucide icons. No Apple fonts or symbol files are committed.
+The dashboard uses the original SVGs in `src/icons` in development and production. Vite inlines them as CSS masks so they inherit the surrounding text color. To add an icon, map its key in `src/symbols.ts` and add a matching monochrome `<symbol-name>.svg` with a viewBox and `currentColor`. The tests check that the collection and the map agree.
+
+On a Mac with Swift 6 and MuPDF (`brew install mupdf`), run `bun run --cwd apps/biomarkers icons:export` from the repository root. This renders the mapped SF Symbols at medium weight into `.sf-symbols/` for local reference. The folder is ignored by Git and excluded from the website. [Apple’s system image license, section 2.11](https://images.apple.com/legal/sla/docs/xcode.pdf#page=7), limits use to Apple-platform applications. Keep the web collection independent.
 
 ## Maintenance
 
