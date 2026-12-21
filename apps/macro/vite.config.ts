@@ -9,7 +9,7 @@ import { content } from "./src/content/plugin"
 export default defineConfig({
   plugins: lazyPlugins(() => [
     content(fileURLToPath(new URL("./content", import.meta.url))),
-    cloudflare({ types: { generate: false }, viteEnvironment: { name: "ssr" } }),
+    cloudflare({ viteEnvironment: { name: "ssr" } }),
     tailwindcss(),
     tanstackStart(),
     react()
