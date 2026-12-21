@@ -35,40 +35,44 @@
   align-items: center;
 }
 .dashboard-toolbar {
-  height: var(--bar-height);
-  flex: none;
-  background: var(--bar-surface);
-}
-.app > .dashboard-toolbar {
+  --tint: 100%;
+  --sidebar-surface: color-mix(in srgb, var(--side) var(--tint), transparent);
   position: absolute;
   inset: 0 0 auto;
   z-index: 1;
+  height: var(--bar-height);
   overflow: clip;
-  box-shadow: inset 0 -1px var(--separator);
 }
-/* The sidebar surface slides away while both controls stay in the toolbar. */
+/* Slide both tints together so the sidebar and page share a single blurred backdrop. */
 .app > .dashboard-toolbar::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0 calc(-1 * var(--side-width)) 0 0;
   z-index: -1;
-  width: var(--side-width);
-  background: var(--side);
-  box-shadow: inset -1px 0 var(--separator);
+  box-shadow: inset 0 -1px var(--separator);
+  background: linear-gradient(
+    to right,
+    var(--sidebar-surface) calc(var(--side-width) - 1px),
+    var(--separator) 0 var(--side-width),
+    color-mix(in srgb, var(--bar-surface) var(--tint), transparent) 0
+  );
 }
 .app[data-expanded="false"] > .dashboard-toolbar::before {
-  transform: translateX(-100%);
+  transform: translateX(calc(-1 * var(--side-width)));
+}
+.drawer .dashboard-toolbar {
+  background: var(--sidebar-surface);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .app > .dashboard-toolbar {
-    background: color-mix(in srgb, var(--bar-surface) 69%, transparent);
+  .dashboard-toolbar {
+    --tint: 69%;
     -webkit-backdrop-filter: saturate(155%) blur(18px);
     backdrop-filter: saturate(155%) blur(18px);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .app > .dashboard-toolbar {
-    background: var(--bar-surface);
+  .dashboard-toolbar {
+    --tint: 100%;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -89,7 +93,6 @@
 }
 .drawer .toolbar-side {
   width: 100%;
-  background: var(--side);
 }
 .app[data-expanded="false"] .toolbar-side {
   width: calc(2 * (var(--bar-inset) + var(--tool-size)) + 10px);
