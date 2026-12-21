@@ -8,6 +8,8 @@ import { Icon } from "./icons"
 import { CATS, type Marker, type Reading, type Report } from "./labs"
 import type { ChartOptions } from "./plot"
 
+const toolbarIconSize = 18
+
 export function ChartTools({
   period,
   range,
@@ -41,12 +43,17 @@ export function ChartTools({
         title={range ? "Hide reference range" : "Show reference range"}
         onClick={() => change({ period, range: !range })}
       >
-        <svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true">
-          <rect x="1" y="5" width="18" height="8" rx="1" fill="currentColor" opacity=".35" />
+        <svg
+          width={toolbarIconSize}
+          height={toolbarIconSize}
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <rect x="2" y="7" width="20" height="10" rx="1" fill="currentColor" opacity=".35" />
           <path
-            d="M2 4.5h16M2 13.5h16"
+            d="M3 6.5h18M3 17.5h18"
             stroke="currentColor"
-            strokeWidth="1.6"
+            strokeWidth="2"
             strokeLinecap="round"
           />
         </svg>
@@ -85,7 +92,7 @@ function HistoryButtons() {
         focusableWhenDisabled={false}
         onClick={() => history.back()}
       >
-        <Icon name="back" size={18} />
+        <Icon name="back" size={toolbarIconSize} />
       </Toolbar.Button>
       <Toolbar.Button
         className="forward"
@@ -95,7 +102,7 @@ function HistoryButtons() {
         focusableWhenDisabled={false}
         onClick={() => history.forward()}
       >
-        <Icon name="next" size={18} />
+        <Icon name="next" size={toolbarIconSize} />
       </Toolbar.Button>
     </Toolbar.Group>
   )
@@ -120,7 +127,7 @@ function SidebarButton({
       render={mobile ? <Drawer.Trigger /> : undefined}
       onClick={mobile ? undefined : toggle}
     >
-      <Icon name="sidebar" size={20} />
+      <Icon name="sidebar" size={toolbarIconSize} />
     </Toolbar.Button>
   )
 }
@@ -134,7 +141,7 @@ function SearchButton({ search }: { search: () => void }) {
       aria-haspopup="dialog"
       onClick={search}
     >
-      <Icon name="search" size={18} />
+      <Icon name="search" size={toolbarIconSize} />
     </Toolbar.Button>
   )
 }
@@ -165,7 +172,7 @@ function OriginalPDF({ href }: { href: string }) {
       <span>
         <span className="pdf-prefix">Open Original </span>PDF
       </span>
-      <Icon name="external" size={17} />
+      <Icon name="external" size={toolbarIconSize} />
     </Toolbar.Link>
   )
 }
