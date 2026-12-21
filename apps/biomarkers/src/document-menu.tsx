@@ -1,25 +1,25 @@
 import { Menu } from "@base-ui/react/menu"
 import { Toolbar } from "@base-ui/react/toolbar"
 import { Icon } from "./icons"
-import type { Report } from "./labs"
+import type { HealthRecord } from "./records"
 
-export default function DocumentMenu({ report }: { report: Report }) {
+export default function DocumentMenu({ report }: { report: HealthRecord }) {
   return (
     <Menu.Root>
       <Toolbar.Button
         tabIndex={0}
         render={<Menu.Trigger />}
         className="tool source-button"
-        aria-label="Open Original PDFs"
+        aria-label="Open PDFs"
       >
         <span>
-          <span className="pdf-prefix">Original </span>PDFs
+          <span className="pdf-prefix">Open </span>PDFs
         </span>
         <Icon name="next" size={14} />
       </Toolbar.Button>
       <Menu.Portal>
         <Menu.Positioner className="pdf-positioner" align="end" sideOffset={6}>
-          <Menu.Popup className="pdf-menu" aria-label="Original PDFs">
+          <Menu.Popup className="pdf-menu" aria-label="PDFs">
             {report.documents.map(({ href, title }) => (
               <Menu.LinkItem key={href} href={href} target="_blank" rel="noreferrer">
                 {title}

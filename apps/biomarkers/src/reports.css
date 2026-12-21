@@ -1,7 +1,7 @@
 .report-row {
   gap: 8px;
 }
-.report-row .symbol {
+.report-row > .symbol {
   color: var(--secondary);
 }
 .report-title + .symbol {
@@ -126,10 +126,10 @@
     grid-template-columns: auto 1fr auto;
     row-gap: 3px;
   }
-  .report-row :is(.lab-logo, .symbol) {
+  .report-row > :is(.lab-logo, .symbol) {
     grid-row: 1 / 3;
   }
-  .report-row .symbol {
+  .report-row > .symbol {
     grid-column: 3;
   }
   .report-row .date {
@@ -280,7 +280,7 @@
     margin-top: 2px;
     font-size: 14px;
   }
-  .report-link .report-row .symbol {
+  .report-link .report-row > .symbol {
     grid-column: 4;
     grid-row: 1 / 3;
   }
@@ -333,5 +333,34 @@
   }
   .report-result .result .value small {
     display: block;
+  }
+}
+.study-icon {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 28%;
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.study-icon .symbol[data-symbol] {
+  grid-area: auto;
+  color: var(--accent);
+}
+.study-description {
+  font-size: 14px;
+  color: var(--secondary);
+  text-align: center;
+}
+.report-year[data-view="counts"] .study-description {
+  grid-column: 3 / 5;
+}
+@container (width < 640px) {
+  .report-year[data-view="counts"] .study-description {
+    grid-column: 2 / 4;
+    text-align: left;
+  }
+  .report-year[data-view="bars"] .study-description {
+    grid-area: 2 / 3;
+    text-align: right;
+    font-size: 13px;
   }
 }

@@ -56,7 +56,7 @@
 .command .symbol:first-child {
   color: var(--accent);
 }
-.command .symbol:last-child {
+.command > .symbol:last-child {
   margin-left: auto;
 }
 .command small {

@@ -18,6 +18,8 @@ import {
   latestByCategory,
   searchMarkers
 } from "./labs"
+import { findRecord } from "./records"
+import { StudyDetails } from "./study"
 import { Layout } from "./layout"
 import { ChartTools } from "./toolbar"
 import type { ChartOptions } from "./plot"
@@ -134,7 +136,7 @@ const reportsRoute = createRoute({
   component: function ReportsPage() {
     const { view } = reportsRoute.useSearch()
     return (
-      <Page title="Lab Reports">
+      <Page title="Records">
         <Reports view={view ?? "bars"} />
       </Page>
     )
@@ -144,7 +146,7 @@ const reportRoute = createRoute({
   getParentRoute: parent,
   path: "/reports/$source/$date",
   loader: ({ params }) => {
-    const report = findReport(params.source, params.date)
+    const report = findRecord(params.source, params.date)
     if (!report) throw notFound()
     return report
   },
@@ -152,7 +154,11 @@ const reportRoute = createRoute({
     const report = reportRoute.useLoaderData()
     return (
       <Page title={report.title}>
-        <ReportDetails report={report} />
+        {"kind" in report ? (
+          <StudyDetails key={report.key} study={report} />
+        ) : (
+          <ReportDetails report={report} />
+        )}
       </Page>
     )
   }

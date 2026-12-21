@@ -1,5 +1,8 @@
-import { existsSync } from "node:fs"
+import { readdirSync } from "node:fs"
+import { relative, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { expect, test } from "vite-plus/test"
+import { records, findRecord } from "./records"
 import { REC } from "./data"
 import {
   findReport,
@@ -30,13 +33,24 @@ test("each recorded result has one report and a unique detail URL", () => {
   expect(paths.size).toBe(Object.values(REC).flat().length)
 })
 
-test("all original documents resolve locally, including multi-document panels", () => {
-  for (const { documents } of reports) {
-    for (const { href } of documents) {
-      const file = new URL("../public" + href, import.meta.url)
-      expect(existsSync(file)).toBe(true)
-    }
+test("each record has a unique route and every published file belongs to a record", () => {
+  const files = new Set<string>()
+  for (const record of records) {
+    expect(findRecord(record.source, record.date)).toBe(record)
+    const images = "series" in record ? record.series.flatMap(({ images }) => images) : []
+    expect(record.documents.length + images.length).toBeGreaterThan(0)
+    for (const { href } of record.documents) files.add(decodeURI(href))
+    for (const image of images) files.add(image)
   }
+  const root = fileURLToPath(new URL("../public/", import.meta.url))
+  const published = ["pdfs", "images"].flatMap((dir) =>
+    readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map(
+        (entry) => "/" + relative(root, join(entry.parentPath, entry.name)).replaceAll("\\", "/")
+      )
+  )
+  expect(files).toEqual(new Set(published))
   expect(findReport("labcorp", "2024-04-05")?.documents).toHaveLength(2)
 })
 

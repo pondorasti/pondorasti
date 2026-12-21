@@ -1,6 +1,8 @@
 :root {
   color-scheme: light dark;
-  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-family: "Inter Variable", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   --bg: #f2f2f7;
   --card: #fff;
@@ -52,6 +54,7 @@
 [data-color="metab"] {
   --accent: var(--orange);
 }
+[data-color="imaging"],
 [data-color="liver"] {
   --accent: var(--teal);
 }
@@ -209,12 +212,9 @@ nav a:hover {
   background: #88889511;
 }
 nav a[aria-current] {
-  background: color-mix(in srgb, var(--blue) 12%, transparent);
-  color: var(--blue);
-  font-weight: 600;
-}
-nav a[aria-current] .symbol {
-  color: inherit;
+  background: var(--control);
+  color: var(--text);
+  font-weight: 500;
 }
 nav h3 {
   font-weight: 600;
@@ -538,17 +538,9 @@ header + .report-year .heading {
   nav h3 {
     color: var(--tertiary);
   }
-  nav a:hover {
+  nav a:hover:not([aria-current]) {
     background: #29292a;
     color: var(--text);
-  }
-  nav a[aria-current] {
-    background: var(--control);
-    color: var(--text);
-    font-weight: 500;
-  }
-  nav a[aria-current] .symbol {
-    color: var(--accent);
   }
   .card {
     --card-radius: 14px;

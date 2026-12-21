@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
-import { formatDate, groupByCategory, outside, reports, type Report } from "./labs"
-import { Icon, LabLogo } from "./icons"
+import { formatDate, groupByCategory, outside, type Report } from "./labs"
+import { records, type HealthRecord } from "./records"
+import { Icon, RecordIcon } from "./icons"
 import { Breakdown, MiniDistribution } from "./distribution"
 import { CategoryOverview, CategorySections } from "./results"
 import { ReportAllergies } from "./allergies"
@@ -10,12 +11,13 @@ export function ReportRow({
   report,
   view
 }: {
-  report: Report
+  report: HealthRecord
   view: ReportView | "summary" | "source"
 }) {
   const summary = view === "summary"
-  const { results } = report
-  const flagCount = view === "counts" ? results.filter(({ reading }) => outside(reading)).length : 0
+  const results = "results" in report ? report.results : null
+  const flagCount =
+    view === "counts" && results ? results.filter(({ reading }) => outside(reading)).length : 0
   return (
     <Link
       className={summary || view === "source" ? "card group panel-link" : "row report-link"}
@@ -23,13 +25,14 @@ export function ReportRow({
       params={{ source: report.source, date: report.date }}
     >
       <div className="row report-row">
-        <LabLogo report={report} />
+        <RecordIcon report={report} />
         <span className="report-title">
           {report.title}
           <small>{report.lab}</small>
         </span>
-        {view === "bars" && <MiniDistribution rows={results} />}
-        {view === "counts" && (
+        {"kind" in report && <span className="study-description">{report.description}</span>}
+        {results && view === "bars" && <MiniDistribution rows={results} />}
+        {results && view === "counts" && (
           <span className="report-stats">
             <span>
               {results.length}
@@ -50,12 +53,12 @@ export function ReportRow({
         )}
         <Icon name="next" size={14} />
       </div>
-      {summary && <Breakdown rows={results} />}
+      {summary && results && <Breakdown rows={results} />}
     </Link>
   )
 }
 
-const reportsByYear = Map.groupBy(reports, (report) => report.date.slice(0, 4))
+const reportsByYear = Map.groupBy(records, (report) => report.date.slice(0, 4))
 
 export function Reports({ view }: { view: ReportView }) {
   return Array.from(reportsByYear, ([year, collections]) => (
@@ -85,7 +88,7 @@ export function ReportDetails({ report }: { report: Report }) {
     <>
       <div className="card report-summary">
         <div className="row">
-          <LabLogo report={report} />
+          <RecordIcon report={report} />
           <div>
             {report.lab}
             <small>

@@ -3,14 +3,15 @@ import { Dialog } from "@base-ui/react/dialog"
 import { Autocomplete } from "@base-ui/react/autocomplete"
 import { useRouter } from "@tanstack/react-router"
 import { nav } from "./sidebar"
-import { categories, CATS, reports, formatDate, searchMarkers, type Report } from "./labs"
-import { LabLogo, Icon, type SymbolName } from "./icons"
+import { categories, CATS, formatDate, searchMarkers } from "./labs"
+import { records, type HealthRecord } from "./records"
+import { RecordIcon, Icon, type SymbolName } from "./icons"
 
 type Command = {
   label: string
   hint?: string
   icon: SymbolName
-  report?: Report
+  report?: HealthRecord
   run: () => void
 }
 
@@ -49,11 +50,18 @@ export default function CommandPalette({ close }: { close: () => void }) {
     return words.every((word) => text.includes(word))
   }
   const pages: Command[] = nav
-    .filter(([, label]) => matches(label))
+    .filter(([to, label]) => matches(label, to === "/reports" ? "lab reports" : ""))
     .map(([to, label, icon]) => ({ icon, label, run: () => router.navigate({ to }) }))
-  const labs: Command[] = reports
+  const matchingRecords: Command[] = records
     .filter((r) =>
-      matches(r.lab, r.date, formatDate(r.date), ...r.documents.map((doc) => doc.title))
+      matches(
+        r.title,
+        r.lab,
+        r.date,
+        "kind" in r ? r.kind : "lab",
+        formatDate(r.date),
+        ...r.documents.map((doc) => doc.title)
+      )
     )
     .map((report) => ({
       label: report.title,
@@ -85,7 +93,7 @@ export default function CommandPalette({ close }: { close: () => void }) {
     { label: "Pages", items: pages },
     { label: "Categories", items: sections },
     { label: "Biomarkers", items: results },
-    { label: "Lab Reports", items: labs }
+    { label: "Records", items: matchingRecords }
   ].filter((group) => group.items.length)
   const input = useRef<HTMLInputElement>(null)
   return (
@@ -108,7 +116,7 @@ export default function CommandPalette({ close }: { close: () => void }) {
             ref={input}
             onKeyDown={handleNavigation}
             aria-label="Search Biomarkers"
-            placeholder="Search biomarkers, reports, and pages…"
+            placeholder="Search biomarkers, records, and pages…"
           />
         </div>
         <Autocomplete.Empty className="palette-empty">No matching results</Autocomplete.Empty>
@@ -131,7 +139,7 @@ export default function CommandPalette({ close }: { close: () => void }) {
                     }}
                   >
                     {item.report ? (
-                      <LabLogo report={item.report} />
+                      <RecordIcon report={item.report} compact />
                     ) : (
                       <Icon name={item.icon} size={19} />
                     )}

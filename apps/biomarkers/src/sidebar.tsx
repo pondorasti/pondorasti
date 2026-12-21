@@ -7,7 +7,7 @@ import { DrawerToolbar } from "./toolbar"
 export const nav = [
   ["/", "Summary", "summary"],
   ["/results", "All Results", "results"],
-  ["/reports", "Lab Reports", "reports"],
+  ["/reports", "Records", "reports"],
   ["/allergies", "Allergies & Food", "food"]
 ] as const
 

@@ -1,4 +1,5 @@
-import type { Marker, Report } from "./labs"
+import type { Marker } from "./labs"
+import type { HealthRecord } from "./records"
 import { symbols } from "./symbols"
 
 const icons = import.meta.glob<string>("./icons/*.svg", {
@@ -26,13 +27,29 @@ export function Icon({ name, size = 20 }: { name: SymbolName; size?: number }) {
   )
 }
 
-const logos: Record<Report["source"], string> = {
+const logos: Partial<Record<HealthRecord["source"], string>> = {
   function: "/logos/function.png",
   labcorp: "/logos/labcorp-mark.svg",
   quest: "/logos/quest.png",
   kaiser: "/logos/kaiser-mark.svg"
 }
 
-export function LabLogo({ report }: { report: Report }) {
-  return <img className="lab-logo" data-source={report.source} src={logos[report.source]} alt="" />
+export function RecordIcon({
+  report,
+  compact = false
+}: {
+  report: HealthRecord
+  compact?: boolean
+}) {
+  const source = report.source
+  if (!logos[source] && "kind" in report) {
+    const icon =
+      report.kind === "echo" ? "heart" : report.kind === "document" ? "reports" : "imaging"
+    return (
+      <span className="lab-logo study-icon" data-color={icon}>
+        <Icon name={icon} size={compact ? 15 : 19} />
+      </span>
+    )
+  }
+  return <img className="lab-logo" data-source={source} src={logos[source]} alt="" />
 }

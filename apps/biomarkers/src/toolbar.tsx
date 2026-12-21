@@ -5,7 +5,8 @@ import { ToggleGroup } from "@base-ui/react/toggle-group"
 import { Link } from "@tanstack/react-router"
 import { lazy, Suspense, type ReactNode } from "react"
 import { Icon } from "./icons"
-import { CATS, type Marker, type Reading, type Report } from "./labs"
+import { CATS, type Marker, type Reading } from "./labs"
+import type { HealthRecord } from "./records"
 import type { ChartOptions } from "./plot"
 
 const toolbarIconSize = 18
@@ -118,7 +119,7 @@ export function DrawerToolbar({ close, search }: { close: () => void; search: ()
 
 const DocumentMenu = lazy(() => import("./document-menu"))
 
-function OriginalPDF({ href }: { href: string }) {
+function PDFLink({ href }: { href: string }) {
   return (
     <Toolbar.Link
       tabIndex={0}
@@ -126,20 +127,21 @@ function OriginalPDF({ href }: { href: string }) {
       target="_blank"
       rel="noreferrer"
       className="tool source-button"
-      aria-label="Open Original PDF"
-      title="Open Original PDF"
+      aria-label="Open PDF"
+      title="Open PDF"
     >
       <span>
-        <span className="pdf-prefix">Open Original </span>PDF
+        <span className="pdf-prefix">Open </span>PDF
       </span>
       <Icon name="external" size={toolbarIconSize} />
     </Toolbar.Link>
   )
 }
 
-function ReportDocuments({ report }: { report: Report }) {
+function ReportDocuments({ report }: { report: HealthRecord }) {
+  if (!report.documents.length) return null
   if (report.documents.length === 1) {
-    return <OriginalPDF href={report.documents[0].href} />
+    return <PDFLink href={report.documents[0].href} />
   }
   return (
     <Suspense fallback={null}>
@@ -156,7 +158,7 @@ type ToolbarProps = {
   title: string
   marker?: Marker
   reading?: Reading
-  report?: Report
+  report?: HealthRecord
   children?: ReactNode
 }
 
@@ -205,7 +207,7 @@ export function DashboardToolbar({
           )}
           {report && (
             <Toolbar.Link tabIndex={0} render={<Link to="/reports" />}>
-              Lab Reports
+              Records
             </Toolbar.Link>
           )}
           {detail && <Icon name="next" size={12} />}

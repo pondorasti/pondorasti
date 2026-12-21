@@ -1,19 +1,19 @@
 # Biomarkers
 
-A React dashboard for exploring biomarker histories, lab panels and original reports.
+A React dashboard for exploring biomarker histories, lab panels, echocardiograms and imaging studies.
 
 Run `bun install` at the repository root, then `bun run --cwd apps/biomarkers dev`. Open [localhost:5190](http://localhost:5190/).
 
-All readings and report metadata live in `src/data.ts`. Lab logos and original documents live in `public/logos` and `public/pdfs`. The dashboard uses the repository’s Bun dependency catalog and requires no sibling app or backend.
+Lab readings and panel metadata live in `src/data.ts`. `src/records.ts` combines panels with imaging and document records by date. The dashboard uses the repository’s Bun dependency catalog and requires no sibling app or backend.
 
-**Privacy** — The production build includes personal results and original PDFs. Keep build output private and verify access controls on the custom domain before publishing.
+**Privacy** — The repository and dashboard are public. The medical content, name and dates remain identifiable. Only add reviewed, redacted copies. Keep raw files, signed forms, intake sheets and DICOM files outside the repository. Check visible text, scanned pages, barcodes, image headers, hidden text and metadata before committing. Replacing files leaves earlier versions in Git history.
 
 ## Using the app
 
-- Click Search or press ⌘K or Ctrl+K to open the command palette. Search biomarkers, categories, pages, providers, or dated reports. Use arrow keys and Enter to navigate, or Escape to dismiss.
-- Summary and Lab Reports link to full panels by provider and collection date. When a panel has multiple PDFs, choose the document by name in the toolbar.
-- Each row in All Recorded Data opens one result for that biomarker, lab, and date. Select the report under Data Source to see the full panel and open its original PDF from the report toolbar.
-- [Lab Reports](http://localhost:5190/reports) shows miniature distribution bars. Hover over a bar for exact counts or open the report for the full breakdown. The [compact counts version](http://localhost:5190/reports?view=counts) shows result totals and highlights out-of-range counts in orange. Both views exclude separate allergy lists from the counts.
+- Click Search or press ⌘K or Ctrl+K to open the command palette. Search biomarkers, categories, pages, providers, or dated records. Use arrow keys and Enter to navigate, or Escape to dismiss.
+- Records groups lab panels, PDFs and images by year. Select a study to read the report or browse its images. Use the series menu and slider to switch views or step through MRI slices. When a panel has multiple PDFs, choose the document by name in the toolbar.
+- Each row in All Recorded Data opens one result for that biomarker, lab, and date. Select the report under Data Source to see the full panel and open its PDF from the report toolbar.
+- [Records](http://localhost:5190/reports) shows miniature distribution bars for lab panels. Hover over a bar for exact counts or open the report for the full breakdown. The [compact counts version](http://localhost:5190/reports?view=counts) shows result totals and highlights out-of-range counts in orange. Both views exclude separate allergy lists from the counts.
 - The toolbar stays visible while scrolling. Chart periods and range shading are saved in the URL. Use Tab and Shift+Tab to move through individual toolbar controls, or use the left and right arrow keys within the toolbar.
 - Latest Panel covers one collection. Out of Range uses the latest reading for each biomarker across all panels, regardless of age. Back in Range shows biomarkers whose latest test was in range within the past 12 months and whose immediately preceding test was out of range, even if that earlier test was older.
 - Sparklines show up to three comparable measurements, oldest to newest, evenly spaced. The larger dot is the displayed result. On lab reports, the trend ends at that collection. A single numeric reading shows only its status. Hover over a trend for dates, values, and reference ranges.
@@ -47,7 +47,11 @@ bun run --cwd apps/biomarkers build
 
 ## Adding a lab panel
 
-Register the collection in `REPORTS`, add the readings to `REC`, and save the original document in `public/pdfs` as `YYYY-MM-DD - Lab - Title.pdf` using the collection date. Use `filename` for a shared document or `additional` for a second PDF from the same collection.
+Register the collection in `REPORTS`, add the readings to `REC`, and save the reviewed PDF in `public/pdfs` as `YYYY-MM-DD - Lab - Title.pdf` using the collection date. Use `filename` for a shared document or `additional` for a second PDF from the same collection.
+
+## Adding other records
+
+Add the provider and dated study to `src/records.ts`. Save reviewed PDFs in `public/pdfs` using the study date, provider and title. Export each image as a metadata-free JPEG under `public/images`. Check the pixels for identifying text. The viewer uses one image per X-ray view and an ordered set of slices per MRI series. These previews are for browsing. Keep the full diagnostic studies separately.
 
 ## Production
 

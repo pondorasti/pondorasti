@@ -3,7 +3,8 @@ import { Dialog } from "@base-ui/react/dialog"
 import { Drawer } from "@base-ui/react/drawer"
 import { useMediaQuery } from "@base-ui/react/unstable-use-media-query"
 import { Outlet, useLocation } from "@tanstack/react-router"
-import { CATS, formatDate, type Marker, type Reading, type Report } from "./labs"
+import { CATS, formatDate, type Marker, type Reading } from "./labs"
+import type { HealthRecord } from "./records"
 import { DashboardToolbar } from "./toolbar"
 import { nav, Sidebar } from "./sidebar"
 
@@ -12,7 +13,7 @@ const CommandPalette = lazy(() => import("./palette"))
 type LayoutProps = {
   marker?: Marker
   reading?: Reading
-  report?: Report
+  report?: HealthRecord
   category?: Marker["cat"]
   children?: ReactNode
 }
