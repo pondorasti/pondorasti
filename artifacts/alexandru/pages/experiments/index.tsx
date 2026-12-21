@@ -1,4 +1,3 @@
-import Image from "next/image"
 import Description from "@components/Description"
 import TransitionPage from "@components/TransitionPage"
 import BrowserFrame, { transition } from "@components/Experiments/BrowserFrame"
@@ -43,19 +42,6 @@ export default function Experiments(): JSX.Element {
           <div className={clsx("m-auto invert-0 group-hover:invert-0 sm:invert-[0.50]", transition)}>
             <LiquidBlob animateOnHover />
           </div>
-        </BrowserFrame>
-
-        <BrowserFrame
-          href="/secrets/github-contributions"
-          title="Github Contributions"
-          containerClassName="relative m-auto h-full w-full max-w-sm sm:max-w-md grayscale-0 group-hover:grayscale-0 sm:grayscale"
-        >
-          <Image
-            src="/images/experiments/github-contributions.svg"
-            alt="github contributions graph"
-            layout="fill"
-            className="dark-img-invert"
-          />
         </BrowserFrame>
       </div>
     </TransitionPage>

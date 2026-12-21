@@ -54,20 +54,12 @@ export default withMDX({
         destination: "/assets/resume.pdf",
       },
       {
-        source: "/shokugeki",
-        destination: "/secrets/shokugeki/index.html",
-      },
-      {
         source: "/secrets/teamo",
         destination: "/secrets/teamo/index.html",
       },
       {
         source: "/secrets/teamo-design",
         destination: "/secrets/teamo-design/index.html",
-      },
-      {
-        source: "/secrets/github-contributions",
-        destination: "/secrets/github-contributions/index.html",
       },
       {
         source: "/secrets/sushi",
