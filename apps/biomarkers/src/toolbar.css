@@ -77,6 +77,10 @@
 .toolbar-main {
   height: 100%;
 }
+/* Center above the inset separator without rounding away the half-pixel offset. */
+.app > .dashboard-toolbar > :is(.toolbar-side, .toolbar-main) {
+  translate: 0 -0.5px;
+}
 .toolbar-side {
   width: var(--side-width);
   flex: none;
@@ -117,10 +121,15 @@
   gap: 11px;
   white-space: nowrap;
 }
-.toolbar-path a {
-  color: var(--secondary);
+.toolbar-path a,
+.toolbar-title {
+  position: relative;
+  top: -1px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.toolbar-path a {
+  color: var(--secondary);
 }
 .toolbar-path a:hover {
   color: var(--text);
@@ -128,10 +137,6 @@
 .toolbar-path .symbol[data-symbol] {
   color: var(--tertiary);
   margin: 0;
-}
-.toolbar-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .toolbar-actions {
   margin-left: auto;
