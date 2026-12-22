@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { CATS, formatDate, latestByCategory, type Marker, type Reading } from "./labs"
 import { Icon, markerIcon } from "./icons"
-import { ResultTrend, Value } from "./charts"
+import { RangeBar, ResultTrend, Value } from "./charts"
 import { resultCounts, resultTypes } from "./distribution"
 
 type CategoryProps = {
@@ -64,7 +64,7 @@ function ResultRow({
             <small>{formatDate(reading.date)}</small>
           )}
         </div>
-        <ResultTrend marker={marker} reading={reading} />
+        {panelReading ? <RangeBar reading={panelReading} /> : <ResultTrend marker={marker} />}
       </div>
       <div className="result">
         <Value reading={reading} />

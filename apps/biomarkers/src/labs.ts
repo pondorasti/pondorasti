@@ -55,7 +55,7 @@ function canonicalUnit(unit: string) {
 }
 
 // Histories are newest first, while both charts run from oldest to newest.
-export function samplesInUnit(history: Reading[], unit: string) {
+function samplesInUnit(history: Reading[], unit: string) {
   const target = canonicalUnit(unit)
   return history
     .filter((r): r is Sample => !!r.measure && canonicalUnit(r.measure.unit) === target)

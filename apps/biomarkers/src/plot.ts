@@ -1,4 +1,4 @@
-import { samplesInUnit, type Marker, type Reading } from "./labs"
+import type { Marker, Sample } from "./labs"
 
 export type ChartOptions = { period: "1Y" | "3Y" | "All"; range: boolean }
 
@@ -40,14 +40,10 @@ export function labelOffsets(points: LabelAnchor[], height: number) {
   })
 }
 
-export function sparklinePlot(marker: Marker, reading: Reading) {
-  if (!reading.measure) return []
-  // An old report can use different units from the latest report. Always end
-  // at this exact reading, even if another lab collected a sample the same day.
-  const { unit, low, high, floor } = reading.measure
-  const earlier = marker.history.filter((row) => row.date < reading.date)
-  const rows = [...samplesInUnit(earlier, unit).slice(-2), reading]
-  if (rows.length < 2) return []
+export function sparklinePlot(series: Sample[]) {
+  if (series.length < 2) return []
+  const rows = series.slice(-3)
+  const { low, high, floor } = rows[rows.length - 1].measure
 
   const values = rows.map((row) => row.measure.n)
   const min = Math.min(...values)

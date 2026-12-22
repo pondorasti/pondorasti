@@ -1,6 +1,6 @@
 import { Button } from "@base-ui/react/button"
 import { useLayoutEffect, useMemo, useRef, useState } from "react"
-import { formatDate, outside, type Marker, type Reading, type Result, type Sample } from "./labs"
+import { formatDate, outside, type Marker, type Reading, type Sample } from "./labs"
 import { historyPlot, labelOffsets, sparklinePlot, type ChartOptions } from "./plot"
 
 const formatNumber = (n: number) => Number(n.toPrecision(6)).toString()
@@ -28,9 +28,10 @@ function pointColor(reading: Sample) {
   return outside(reading) ? "var(--orange)" : "var(--green)"
 }
 
-export function ResultTrend({ marker, reading }: Result) {
+export function ResultTrend({ marker }: { marker: Marker }) {
+  const reading = marker.latest
   if (!reading.measure) return null
-  const points = sparklinePlot(marker, reading)
+  const points = sparklinePlot(marker.series)
   const label = points.length
     ? points.map((point) => sampleLabel(point.reading)).join("\n")
     : sampleLabel(reading)

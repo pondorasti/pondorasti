@@ -30,7 +30,6 @@ export function ReportRow({
           {report.title}
           <small>{report.lab}</small>
         </span>
-        {"kind" in report && <span className="study-description">{report.description}</span>}
         {results && view === "bars" && <MiniDistribution rows={results} />}
         {results && view === "counts" && (
           <span className="report-stats">
