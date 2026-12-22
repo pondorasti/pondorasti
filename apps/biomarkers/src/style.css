@@ -54,7 +54,6 @@
 [data-color="metab"] {
   --accent: var(--orange);
 }
-[data-color="imaging"],
 [data-color="liver"] {
   --accent: var(--teal);
 }
@@ -354,7 +353,7 @@ header + .report-year .heading {
   font-weight: 400;
   margin-top: 4px;
 }
-.lab-logo {
+.provider-logo {
   --size: 29px;
   width: var(--size);
   height: var(--size);
@@ -362,22 +361,29 @@ header + .report-year .heading {
   margin-right: 6px;
   flex: none;
 }
-.lab-logo[data-source="function"] {
+.provider-logo[data-source="function"] {
   filter: url("#function-ink");
   scale: 1.27;
 }
-.lab-logo[data-source="quest"] {
+.provider-logo[data-source="quest"] {
   filter: url("#quest-ink");
   scale: 1.18;
 }
+.provider-logo[data-source="elevate"] {
+  /* The circular mark occupies the left 96 × 96 px of the 199 × 120 wordmark. */
+  object-fit: cover;
+  object-position: left center;
+  clip-path: circle(39% at 40% 47.5%);
+  transform: scale(1.25) translate(10%, 2.5%);
+}
 @media (prefers-color-scheme: dark) {
-  .lab-logo[data-source="function"] {
+  .provider-logo[data-source="function"] {
     filter: url("#function-ink") brightness(1.35);
   }
-  .lab-logo[data-source="quest"] {
+  .provider-logo[data-source="quest"] {
     filter: url("#quest-ink") brightness(1.4);
   }
-  .lab-logo[data-source="kaiser"] {
+  .provider-logo[data-source="kaiser"] {
     filter: brightness(1.55);
   }
 }

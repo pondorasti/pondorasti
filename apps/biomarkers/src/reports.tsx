@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { formatDate, groupByCategory, outside, type Report } from "./labs"
 import { records, type HealthRecord } from "./records"
-import { Icon, RecordIcon } from "./icons"
+import { Icon, ProviderLogo } from "./icons"
 import { Breakdown, MiniDistribution } from "./distribution"
 import { CategoryOverview, CategorySections } from "./results"
 import { ReportAllergies } from "./allergies"
@@ -25,7 +25,7 @@ export function ReportRow({
       params={{ source: report.source, date: report.date }}
     >
       <div className="row report-row">
-        <RecordIcon report={report} />
+        <ProviderLogo source={report.source} />
         <span className="report-title">
           {report.title}
           <small>{report.lab}</small>
@@ -88,7 +88,7 @@ export function ReportDetails({ report }: { report: Report }) {
     <>
       <div className="card report-summary">
         <div className="row">
-          <RecordIcon report={report} />
+          <ProviderLogo source={report.source} />
           <div>
             {report.lab}
             <small>

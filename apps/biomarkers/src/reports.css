@@ -126,7 +126,7 @@
     grid-template-columns: auto 1fr auto;
     row-gap: 3px;
   }
-  .report-row > :is(.lab-logo, .symbol) {
+  .report-row > :is(.provider-logo, .symbol) {
     grid-row: 1 / 3;
   }
   .report-row > .symbol {
@@ -270,7 +270,7 @@
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     row-gap: 5px;
   }
-  .report-link .lab-logo {
+  .report-link .provider-logo {
     grid-row: 1 / 3;
   }
   .report-link .date {
@@ -334,16 +334,6 @@
   .report-result .result .value small {
     display: block;
   }
-}
-.study-icon {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 28%;
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-}
-.study-icon .symbol[data-symbol] {
-  grid-area: auto;
-  color: var(--accent);
 }
 .study-description {
   font-size: 14px;

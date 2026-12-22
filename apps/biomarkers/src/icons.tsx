@@ -27,29 +27,17 @@ export function Icon({ name, size = 20 }: { name: SymbolName; size?: number }) {
   )
 }
 
-const logos: Partial<Record<HealthRecord["source"], string>> = {
+export const providerLogos: Record<HealthRecord["source"], string> = {
   function: "/logos/function.png",
   labcorp: "/logos/labcorp-mark.svg",
   quest: "/logos/quest.png",
-  kaiser: "/logos/kaiser-mark.svg"
+  kaiser: "/logos/kaiser-mark.svg",
+  medlife: "/logos/medlife.png",
+  sutter: "/logos/sutter.png",
+  elevate: "/logos/elevate.jpg",
+  cpo: "/logos/cpo.png"
 }
 
-export function RecordIcon({
-  report,
-  compact = false
-}: {
-  report: HealthRecord
-  compact?: boolean
-}) {
-  const source = report.source
-  if (!logos[source] && "kind" in report) {
-    const icon =
-      report.kind === "echo" ? "heart" : report.kind === "document" ? "reports" : "imaging"
-    return (
-      <span className="lab-logo study-icon" data-color={icon}>
-        <Icon name={icon} size={compact ? 15 : 19} />
-      </span>
-    )
-  }
-  return <img className="lab-logo" data-source={source} src={logos[source]} alt="" />
+export function ProviderLogo({ source }: { source: HealthRecord["source"] }) {
+  return <img className="provider-logo" data-source={source} src={providerLogos[source]} alt="" />
 }

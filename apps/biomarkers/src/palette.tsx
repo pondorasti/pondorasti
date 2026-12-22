@@ -5,7 +5,7 @@ import { useRouter } from "@tanstack/react-router"
 import { nav } from "./sidebar"
 import { categories, CATS, formatDate, searchMarkers } from "./labs"
 import { records, type HealthRecord } from "./records"
-import { RecordIcon, Icon, type SymbolName } from "./icons"
+import { ProviderLogo, Icon, type SymbolName } from "./icons"
 
 type Command = {
   label: string
@@ -139,7 +139,7 @@ export default function CommandPalette({ close }: { close: () => void }) {
                     }}
                   >
                     {item.report ? (
-                      <RecordIcon report={item.report} compact />
+                      <ProviderLogo source={item.report.source} />
                     ) : (
                       <Icon name={item.icon} size={19} />
                     )}

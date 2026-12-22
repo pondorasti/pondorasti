@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { formatDate } from "./labs"
-import { Icon, RecordIcon } from "./icons"
+import { Icon, ProviderLogo } from "./icons"
 import type { Study } from "./records"
 import "./study.css"
 
@@ -81,7 +81,7 @@ export function StudyDetails({ study }: { study: Study }) {
     <div className="study">
       <div className="card report-summary">
         <div className="row">
-          <RecordIcon report={study} />
+          <ProviderLogo source={study.source} />
           <div>
             {study.lab}
             <small>

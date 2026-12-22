@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { expect, test } from "vite-plus/test"
+import { providerLogos } from "./icons"
 import { symbols } from "./symbols"
 
 test("the web collection has one monochrome SVG per distinct symbol", () => {
@@ -13,4 +14,11 @@ test("the web collection has one monochrome SVG per distinct symbol", () => {
     expect(svg).toContain("currentColor")
     expect(svg).not.toMatch(/<image|<script|data:image/i)
   }
+})
+
+test("each provider has a dedicated local logo", () => {
+  const files = readdirSync(new URL("../public/logos/", import.meta.url))
+  const logos = Object.values(providerLogos)
+  expect(new Set(logos).size).toBe(logos.length)
+  expect(new Set(logos)).toEqual(new Set(files.map((file) => "/logos/" + file)))
 })

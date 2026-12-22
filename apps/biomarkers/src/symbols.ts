@@ -9,7 +9,6 @@ export const symbols = {
   external: "arrow.up.right",
   heart: "heart.fill",
   liver: "cross.case.fill",
-  imaging: "cross.case.fill",
   kidney: "humidity.fill",
   blood: "drop.fill",
   metab: "flame.fill",
