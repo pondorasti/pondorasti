@@ -2,7 +2,7 @@
 brand: "Herman Miller"
 name: "Eames Lounge Chair and Ottoman"
 status: wishlist
-tag: office
+tag: bedroom
 link: "https://www.hermanmiller.com/en_lac/products/seating/lounge-seating/eames-lounge-chair-and-ottoman/"
 ---
 

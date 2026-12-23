@@ -3,7 +3,7 @@ brand: "Ergotron"
 name: "HX Desk Monitor Arm"
 variant: "White"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.amazon.com/dp/B01N5FTCJE"
 ---
 

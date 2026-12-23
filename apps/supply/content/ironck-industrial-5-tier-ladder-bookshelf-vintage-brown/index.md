@@ -3,7 +3,7 @@ brand: "IRONCK"
 name: "Industrial 5-Tier Ladder Bookshelf"
 variant: "Vintage Brown"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.amazon.com/dp/B09BZ26SHR"
 ---
 

@@ -3,7 +3,7 @@ brand: "LG"
 name: "34″ UltraWide WQHD Monitor"
 variant: "34WN80C-B"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.lg.com/us/monitors/lg-34wn80c-b-ultrawide-monitor"
 ---
 

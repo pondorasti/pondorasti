@@ -2,7 +2,7 @@
 brand: "Apple"
 name: "Magic Trackpad 2"
 status: owned
-tag: office
+tag: bedroom
 link: "https://web.archive.org/web/20210516210528/https://www.apple.com/shop/product/MRMF2LL/A/magic-trackpad-2-space-gray"
 ---
 
