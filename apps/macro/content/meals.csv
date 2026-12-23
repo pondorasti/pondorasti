@@ -539,7 +539,7 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 2026-12-22,08:59,breakfast,Orange juice (8 oz),110,2,26,0.5,0.5
 2026-12-22,10:53,breakfast,Trader Joe's vanilla Greek yogurt (160g),169.4,11.3,16,6.6,0
 2026-12-22,10:53,breakfast,Blueberries (70g),40,0.5,10.2,0.2,1.7
-2026-12-22,18:24,lunch,Dumpling Home boiled pork dumplings (2 pieces; est),120,5,12,5.5,0.5
-2026-12-22,18:24,lunch,Dumpling Home dan dan dry noodles (half a shared order; est),375,13,48,15,3
-2026-12-22,18:24,lunch,Dumpling Home pan-fried pork buns (3 pieces; est),210,9,19.5,10.5,0.8
-2026-12-22,18:24,lunch,Dumpling Home Coke (12 oz can),140,0,39,0,0
+2026-12-22,13:00,lunch,Dumpling Home boiled pork dumplings (2 pieces; est; time est),120,5,12,5.5,0.5
+2026-12-22,13:00,lunch,Dumpling Home dan dan dry noodles (half a shared order; est; time est),375,13,48,15,3
+2026-12-22,13:00,lunch,Dumpling Home pan-fried pork buns (3 pieces; est; time est),210,9,19.5,10.5,0.8
+2026-12-22,13:00,lunch,Dumpling Home Coke (12 oz can; time est),140,0,39,0,0
