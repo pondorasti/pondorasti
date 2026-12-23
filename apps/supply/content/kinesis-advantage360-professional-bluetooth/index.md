@@ -3,7 +3,7 @@ brand: "Kinesis"
 name: "Advantage360 Professional"
 variant: "Bluetooth"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.amazon.com/dp/B0CT444BH6"
 ---
 

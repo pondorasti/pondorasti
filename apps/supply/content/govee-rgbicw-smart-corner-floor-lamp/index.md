@@ -2,7 +2,7 @@
 brand: "Govee"
 name: "RGBICW Smart Corner Floor Lamp"
 status: owned
-tag: office
+tag: bedroom
 link: "https://us.govee.com/products/govee-rgbicw-smart-corner-floor-lamp"
 ---
 

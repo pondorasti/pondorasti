@@ -2,7 +2,7 @@
 brand: "BenQ"
 name: "ScreenBar Halo"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.amazon.com/dp/B08WT889V3"
 ---
 

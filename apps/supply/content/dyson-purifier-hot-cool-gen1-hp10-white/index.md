@@ -3,7 +3,7 @@ brand: "Dyson"
 name: "Purifier Hot+Cool Gen1 HP10"
 variant: "White"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.amazon.com/dp/B0CDQW6Q7W"
 ---
 

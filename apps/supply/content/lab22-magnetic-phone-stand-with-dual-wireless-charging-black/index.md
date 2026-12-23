@@ -3,7 +3,7 @@ brand: "LAB22"
 name: "Magnetic Phone Stand with Dual Wireless Charging"
 variant: "Black"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.kickstarter.com/projects/lab22/lab22-by-sara-dietschy-adjustable-ipad-and-phone-stands/description"
 ---
 

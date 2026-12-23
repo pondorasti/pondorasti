@@ -3,7 +3,7 @@ brand: "Ergotron"
 name: "LX Desk Monitor Arm"
 variant: "White"
 status: owned
-tag: office
+tag: bedroom
 link: "https://www.amazon.com/dp/B01FW15TV6"
 ---
 
