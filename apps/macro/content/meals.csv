@@ -565,3 +565,6 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 2026-12-25,16:42,snack,Lotus Biscoff cookie (1 cookie 7.8g),38,0.3,5.8,1.5,0.1
 2026-12-25,16:50,lunch,Homemade risotto with salmon and porcini mushrooms (1 bowl ~1.5 cups; est),550,28,60,20,2
 2026-12-25,17:15,snack,Leftover half usual protein shake with banana and peanut butter,305,29.5,26.5,10,2
+2026-12-25,23:59,dinner,Lamb rib chops (3 chops; est; eaten ~midnight before bed),390,33,0,28,0
+2026-12-25,23:59,dinner,Homemade risotto with salmon and porcini mushrooms (1 bowl ~1.5 cups; est; eaten ~midnight before bed),550,28,60,20,2
+2026-12-25,23:59,dessert,Lady M mille crepe cake (1 slice; est; eaten ~midnight before bed),400,7,35,27,0.5
