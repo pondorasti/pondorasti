@@ -568,5 +568,5 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 2026-12-25,23:59,dinner,Lamb rib chops (3 chops; est; eaten ~midnight before bed),390,33,0,28,0
 2026-12-25,23:59,dinner,Homemade risotto with salmon and porcini mushrooms (1 bowl ~1.5 cups; est; eaten ~midnight before bed),550,28,60,20,2
 2026-12-25,23:59,dessert,Lady M mille crepe cake (1 slice; est; eaten ~midnight before bed),400,7,35,27,0.5
-2026-12-26,18:55,lunch,Nippon Curry pork katsu curry (half the rice; est),900,35,90,45,4
-2026-12-26,18:55,lunch,Coke (12 oz can; est),140,0,39,0,0
+2026-12-26,14:00,lunch,Nippon Curry pork katsu curry (half the rice; est; time est),900,35,90,45,4
+2026-12-26,14:00,lunch,Coke (12 oz can; est; time est),140,0,39,0,0
