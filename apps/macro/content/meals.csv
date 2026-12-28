@@ -577,5 +577,5 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 2026-12-27,13:09,breakfast,Whole milk (1 glass 8 oz; est),150,8,12,8,0
 2026-12-27,16:53,lunch,CookUnity Lobster Ravioli with Garlic Cream Sauce & Spinach (397g; label 878 kcal; fiber est),878,34,55,57.1,3
 2026-12-27,20:23,dessert,Chocolate chunk cookie ice cream sandwich (1 sandwich 110g; label fiber less than 1g estimated as 0.5g),370,5,51,19,0.5
-2026-12-27,23:37,dinner,Trader Joe's chicken gyoza potstickers (1 serving 4 pieces 80g; amount assumed),130,7,20,2,1
-2026-12-27,23:37,dinner,Trader Joe's salted edamame (1 serving 1/2 cup 85g edible; amount assumed),120,8,12,3.5,4
+2026-12-27,23:37,dinner,Trader Joe's chicken gyoza potstickers (1 serving 4 pieces 80g),130,7,20,2,1
+2026-12-27,23:37,dinner,Trader Joe's salted edamame (1 serving 1/2 cup 85g edible),120,8,12,3.5,4
