@@ -1,7 +1,7 @@
 ---
 brand: "RØDE"
 name: "VideoMic GO II Helix"
-status: owned
+status: retired
 tag: office
 link: "https://rode.com/en-us/products/videomic-go-ii?variant_sku=VMGOIIH"
 ---
@@ -18,3 +18,8 @@ link: "https://rode.com/en-us/products/videomic-go-ii?variant_sku=VMGOIIH"
 - Power: From the connected device; no battery
 - Includes: HELIX isolation mount, windshield
 - Purchased: December 19, 2026
+- Replaced by: Shure MV7+
+
+I originally wanted a mic I could leave under my monitor. Even with it about 10 cm from my mouth, it picked up my computer fan and the TV. Voice Isolation on macOS took care of the fan, but my voice sometimes sounded robotic when it tried to filter out dialogue from the TV.
+
+Since I was already using a boom arm, I switched to the Shure MV7+ for close-up use and its built-in noise reduction.
