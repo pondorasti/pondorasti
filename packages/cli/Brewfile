@@ -12,18 +12,13 @@ brew "neovim"                             # Hyperextensible Vim-based text edito
 brew "gh"                                 # GitHub CLI - work with issues, PRs, releases, and more from the terminal
 brew "tmux"                               # Terminal multiplexer - multiple terminal sessions in one window
 brew "uv"                                 # Fast Python package and project manager
-brew "rustup"                             # Rust toolchain installer - follows each repo's rust-toolchain.toml
 brew "vite-plus"                          # Vite+ (vp) - unified web toolchain that also manages Node.js and package managers
-brew "rbenv"                              # Ruby version manager - simple, lightweight Ruby environment manager
 brew "stripe/stripe-cli/stripe"           # Stripe CLI for testing and managing Stripe resources
-brew "supabase"                           # Supabase CLI for local development and deployment
 brew "flyctl"                             # Fly.io CLI for app deployment and infrastructure management
-brew "cloudflare-wrangler"                # Cloudflare Wrangler CLI for Workers development and deployment
 brew "mysql"                              # Open source relational database management system
 brew "postgresql@18"                      # Object-relational database system
 brew "redis"                              # In-memory data store - caching, queues, pub/sub, and lightweight database use cases
 brew "anomalyco/tap/opencode-v2"          # Open source code editor/IDE
-brew "herdr"                              # Terminal-based agent multiplexer
 
 # System Monitoring
 brew "fastfetch"                          # System information tool - displays system info with style
@@ -58,14 +53,9 @@ cask "android-studio"                     # Official IDE for Android app develop
 cask "tableplus"                          # Modern, native database management tool
 
 ## Productivity
-cask "raycast"                            # Productivity launcher with extensions - replaces Spotlight with superpowers
 cask "1password"                          # Password manager and secure wallet
 cask "1password-cli"                      # 1Password CLI for scripting and automation
 cask "cleanshot"                          # Advanced screenshot and screen recording tool
-cask "linear"                             # Modern project management and issue tracking for product teams
-cask "notion"                             # All-in-one workspace for notes, docs, and collaboration
-cask "notion-cli"                         # Notion CLI for API requests and Workers management
-cask "notion-calendar"                    # Calendar app integrated with Notion
 
 ## Communication
 cask "discord"                            # Voice, video, and text communication
@@ -77,10 +67,6 @@ cask "firefox"                            # Privacy-focused web browser
 ## Networking
 cask "cloudflare-warp"                    # Fast, secure VPN and DNS resolver
 cask "tailscale-app"                      # Zero config VPN for secure networking between devices
-
-## Design
-cask "figma"                              # Collaborative design and prototyping tool
-cask "pixelsnap"                          # Measure anything on your screen with pixel precision
 
 ## Games
 cask "powder"                             # The Powder Toy - physics sandbox game
