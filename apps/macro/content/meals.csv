@@ -595,3 +595,5 @@ date,time,meal,item,kcal,protein_g,carbs_g,fat_g,fiber_g
 2026-12-30,20:50,dinner,Shanghai dinner shared (kung pao chicken + Shanghai fried noodles + crab tofu + xiao long bao; user est ~600 kcal),600,30,60,26,3
 2026-12-30,23:59,snack,Coca-Cola strawberry flavored cola (1 bottle 500 ml; eaten ~1:30am before bed),220,0,59,0,0
 2026-12-30,23:59,snack,Vanilla persimmon (1 fruit ~150g; est; eaten ~02:36 before bed),105,0.9,28,0.3,5.4
+2026-12-30,23:59,snack,Doritos Nacho Cheese (half a bag; assumed 2.75 oz bag so ~1.4 oz / 39g; eaten ~2:30am before bed),195,3,25,10,1.5
+2026-12-30,23:59,dessert,Ice cream (1 scoop ~1/2 cup; est; eaten ~2:30am before bed),140,2.5,16,7.5,0.5
