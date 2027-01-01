@@ -3,7 +3,7 @@ brand: "Apple"
 name: "Mac mini"
 variant: "M5 Pro"
 status: owned
-tag: technology
+tag: office
 link: "https://support.apple.com/en-us/128108"
 ---
 
